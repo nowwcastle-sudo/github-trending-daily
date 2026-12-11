@@ -5,12 +5,51 @@ on:
       - '.github/workflows/**'
 permissions:
   contents: read
-  pull-requests: write
 jobs:
-  lint:
+  lint-read-only:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: ollieb89/workflow-guardian@459c0294102e1bf4d79794e6da19d14c7acfddc5 # v1.1.1 (README의 @v1 태그는 저장소에 없음)
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Lint changed workflows without write permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          # pull_request checks out a merge commit; its first parent is the base.
+          git diff --name-only --diff-filter=ACMR -z HEAD^1 HEAD -- .github/workflows/ > "$tmp/changed"
+          workflows=()
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              *.yml|*.yaml) workflows+=("$file") ;;
+            esac
+          done < "$tmp/changed"
+          if (("${#workflows[@]}" == 0)); then
+            exit 0
+          fi
+          curl --fail --silent --show-error --location --retry 2 \
+            'https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz' \
+            --output "$tmp/actionlint.tar.gz"
+          (
+            cd "$tmp"
+            printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' actionlint.tar.gz | sha256sum --check --status
+            tar -xzf actionlint.tar.gz actionlint
+          )
+          "$tmp/actionlint" "${workflows[@]}"
+  lint:
+    # Fork and Dependabot tokens cannot write PR comments.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: ollieb89/workflow-guardian@459c0294102e1bf4d79794e6da19d14c7acfddc5 # v1.1.1
         with:
           github-token: ${{ github.token }}
