@@ -1,0 +1,16 @@
+name: Lint Workflows
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ollieb89/workflow-guardian@459c0294102e1bf4d79794e6da19d14c7acfddc5 # v1.1.1 (README의 @v1 태그는 저장소에 없음)
+        with:
+          github-token: ${{ github.token }}
