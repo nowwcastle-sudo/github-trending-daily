@@ -170,4 +170,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/probe-production.mjs --base-url "${{ steps.deployment.outputs.page_url }}" --source-sha "$SOURCE_SHA" --snapshot-id "$SNAPSHOT_ID" --artifact-contract "$ARTIFACT_CONTRACT"
+          # Node 24 undici intermittently aborts with `assert(!this.paused)`; retry the probe.
+          for attempt in 1 2 3; do
+            if node scripts/probe-production.mjs --base-url "${{ steps.deployment.outputs.page_url }}" --source-sha "$SOURCE_SHA" --snapshot-id "$SNAPSHOT_ID" --artifact-contract "$ARTIFACT_CONTRACT"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::production probe attempt $attempt failed; retrying in 30s"
+              sleep 30
+            fi
+          done
+          echo "::error::production probe failed after 3 attempts"
+          exit 1
