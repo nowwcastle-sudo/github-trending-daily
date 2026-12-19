@@ -373,6 +373,7 @@ test("excluded repositories never reach the candidate set", async () => {
   assert.equal(repositoryExclusion("CLShortFuse/RenoDX")?.decidedOn, REPOSITORY_EXCLUSIONS["clshortfuse/renodx"].decidedOn);
   assert.equal(repositoryExclusion("NousResearch/Hermes-Agent")?.decidedOn, REPOSITORY_EXCLUSIONS["nousresearch/hermes-agent"].decidedOn);
   assert.equal(repositoryExclusion("Yetone/Magpie")?.decidedOn, "2026-11-27");
+  assert.equal(repositoryExclusion("StablyAI/Orca")?.decidedOn, "2026-12-19");
   assert.equal(repositoryExclusion("owner/not-excluded"), null);
 
   // A trending page that lists an excluded slug yields a candidate set without it,
