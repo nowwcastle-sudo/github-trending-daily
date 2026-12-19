@@ -69,6 +69,11 @@ export const REPOSITORY_EXCLUSIONS = Object.freeze({
     decidedOn: "2026-11-11",
     revisit: "when commit churn stabilizes or the collector supports fast-forward ancestry resolution without linear pagination",
   }),
+  "stablyai/orca": Object.freeze({
+    reason: "Repository pushed 17,344 commits ahead of the recorded observation head after its 2026-10-28 re-entry, exceeding the collector's 80-page (8,000 commits) continuity scan contract and causing 'Commit continuity gap' failures in Collect complete repository events",
+    decidedOn: "2026-12-19",
+    revisit: "when commit churn stabilizes or the collector supports fast-forward ancestry resolution without linear pagination",
+  }),
 });
 
 export function repositoryExclusion(slug) {
