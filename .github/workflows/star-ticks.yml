@@ -30,6 +30,8 @@ permissions: {}
 concurrency:
   group: daily-refresh
   cancel-in-progress: false
+  # Without this a queued tick cancels a pending refresh in the shared group.
+  queue: max
 
 jobs:
   tick:
@@ -153,9 +155,11 @@ jobs:
           python scripts/derive_repository_artifacts.py export-contract --database "${RUNNER_TEMP}/repository-observations.sqlite" --snapshot-id "$SNAPSHOT_ID" --contract-out "$ARTIFACT_CONTRACT"
           node scripts/build-pages-artifact.mjs --source "." --out "${RUNNER_TEMP}/pages-artifact" --source-sha "$SOURCE_SHA" --snapshot-id "$SNAPSHOT_ID" --artifact-contract "$ARTIFACT_CONTRACT"
           node scripts/probe-production.mjs --artifact-dir "${RUNNER_TEMP}/pages-artifact" --source-sha "$SOURCE_SHA" --snapshot-id "$SNAPSHOT_ID" --artifact-contract "$ARTIFACT_CONTRACT"
-          echo "SOURCE_SHA=$SOURCE_SHA" >> "$GITHUB_ENV"
-          echo "SNAPSHOT_ID=$SNAPSHOT_ID" >> "$GITHUB_ENV"
-          echo "ARTIFACT_CONTRACT=$ARTIFACT_CONTRACT" >> "$GITHUB_ENV"
+          {
+            echo "SOURCE_SHA=$SOURCE_SHA"
+            echo "SNAPSHOT_ID=$SNAPSHOT_ID"
+            echo "ARTIFACT_CONTRACT=$ARTIFACT_CONTRACT"
+          } >> "$GITHUB_ENV"
       - name: Upload Pages artifact
         if: ${{ steps.collect.outputs.skipped != 'true' && steps.commit.outputs.committed == 'true' }}
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
