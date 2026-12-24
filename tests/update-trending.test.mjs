@@ -31,10 +31,10 @@ import {
   renderFrozenCandidate,
   renderItemListJsonLd,
   renderNoscriptList,
-  REPOSITORY_EXCLUSIONS,
-  repositoryExclusion,
   runTrendingUpdate,
 } from "../scripts/update-trending.mjs";
+
+import { parseFrozenFactsBytes, runFrozenEventCollection } from "../scripts/collect-repository-events.mjs";
 
 const fixture = name => readFile(new URL(`fixtures/${name}`, import.meta.url), "utf8");
 
@@ -356,63 +356,6 @@ test("fails closed on malformed, duplicate, and invalid-gain pages", async () =>
   );
 });
 
-test("excluded repositories never reach the candidate set", async () => {
-  const excluded = Object.keys(REPOSITORY_EXCLUSIONS);
-  assert.ok(excluded.length >= 1);
-  for (const slug of excluded) {
-    assert.equal(slug, slug.toLowerCase(), "exclusion keys are canonical lowercase slugs");
-    assert.match(slug, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/);
-    const entry = REPOSITORY_EXCLUSIONS[slug];
-    assert.equal(typeof entry.reason, "string");
-    assert.ok(entry.reason.length > 20, "an exclusion states why");
-    assert.match(entry.decidedOn, /^\d{4}-\d{2}-\d{2}$/);
-    assert.equal(typeof entry.revisit, "string");
-    assert.ok(Object.isFrozen(entry));
-  }
-  assert.ok(Object.isFrozen(REPOSITORY_EXCLUSIONS));
-  assert.equal(repositoryExclusion("CLShortFuse/RenoDX")?.decidedOn, REPOSITORY_EXCLUSIONS["clshortfuse/renodx"].decidedOn);
-  assert.equal(repositoryExclusion("NousResearch/Hermes-Agent")?.decidedOn, REPOSITORY_EXCLUSIONS["nousresearch/hermes-agent"].decidedOn);
-  assert.equal(repositoryExclusion("Yetone/Magpie")?.decidedOn, "2026-11-27");
-  assert.equal(repositoryExclusion("StablyAI/Orca")?.decidedOn, "2026-12-19");
-  assert.equal(repositoryExclusion("Earendil-Works/Pi")?.decidedOn, "2026-12-24");
-  assert.equal(repositoryExclusion("owner/not-excluded"), null);
-
-  // A trending page that lists an excluded slug yields a candidate set without it,
-  // and the excluded entry does not consume one of the 75 candidate slots.
-  const [target] = excluded;
-  const rows = Array.from({ length: 11 }, (_, index) => ({ slug: `owner/repo-${index}`, stars_daily: 100 - index }));
-  rows.splice(3, 0, { slug: target, stars_daily: 999 });
-  const periods = {
-    daily: rows,
-    weekly: rows.map(({ slug, stars_daily }) => ({ slug, stars_weekly: stars_daily })),
-    monthly: rows.map(({ slug, stars_daily }) => ({ slug, stars_monthly: stars_daily })),
-  };
-  const merged = mergeTrendingPeriods(periods);
-  assert.equal(merged.length, rows.length - 1);
-  assert.equal(merged.some(repo => repo.slug.toLowerCase() === target), false);
-  assert.deepEqual(
-    merged.map(repo => repo.slug),
-    rows.map(row => row.slug).filter(slug => slug.toLowerCase() !== target),
-  );
-  // The excluded slug held position 4 on every period page. The recorder requires
-  // gapless ranks per snapshot, so the admitted candidates are renumbered 1..n in
-  // their original order (2026-09-05 publish failure: "rank_daily ranks must be gapless").
-  for (const period of ["daily", "weekly", "monthly"]) {
-    assert.deepEqual(merged.map(repo => repo[`rank_${period}`]), merged.map((_, index) => index + 1), `${period} ranks are gapless after the exclusion`);
-  }
-
-  // The union gate counts admitted candidates, not excluded ones: 10 real plus
-  // the excluded slug is still an under-size union.
-  const short = [
-    ...Array.from({ length: 9 }, (_, index) => ({ slug: `owner/short-${index}`, stars_daily: 50 - index })),
-    { slug: target, stars_daily: 999 },
-  ];
-  assert.throws(() => mergeTrendingPeriods({
-    daily: short,
-    weekly: short.map(({ slug, stars_daily }) => ({ slug, stars_weekly: stars_daily })),
-    monthly: short.map(({ slug, stars_daily }) => ({ slug, stars_monthly: stars_daily })),
-  }), /union size 9 is outside 10-75/);
-});
 
 test("fails closed when a page or union violates size gates", async () => {
   const daily = parseTrendingHtml(await fixture("trending-daily.html"), "daily");
@@ -1430,7 +1373,7 @@ test("latest release uses a validated side map with explicit absence and fail-cl
         ? jsonResponse(200, { published_at: "2026-02-30T00:00:00Z" })
         : invalidRest(url, options),
     }),
-    error => error.message === "GitHub metadata unavailable for owner/repo-0"
+    error => error.message.includes("GitHub metadata unavailable for owner/repo-0")
       && error.cause === undefined,
   );
 
@@ -1449,7 +1392,7 @@ test("latest release uses a validated side map with explicit absence and fail-cl
     }),
     /GitHub metadata unavailable/,
   );
-  assert.equal(attempts, 3);
+  assert.equal(attempts, 30); // bounded per repository: 10 candidates x 3 attempts, then the ratio stops the run
 });
 
 test("fails request-count and canonical-value gates instead of publishing partial facts", async () => {
@@ -1507,7 +1450,7 @@ test("terminal errors do not include the authorization token", async () => {
     message = error.message;
   }
 
-  assert.match(message, /GitHub metadata unavailable/);
+  assert.match(message, /GitHub rejected the token/);
   assert.doesNotMatch(message, /super-secret-token/);
 });
 
@@ -1975,64 +1918,76 @@ test("page snapshots require one complete run-context identity triple", () => {
   );
 });
 
-test("collectFrozenFacts preflight skips repositories exceeding the commit continuity cap and renumbers ranks gaplessly", async t => {
-  const directory = await mkdtemp(join(tmpdir(), "trending-preflight-gap-"));
+test("full refresh survives a broken repository in each stage and keeps only the others", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "quarantine-e2e-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const makeHtml = (slugs, label) => slugs.map((slug, idx) =>
-    `<article class="Box-row"><h2><a href="/${slug}">${slug}</a></h2><span>${100 - idx} stars ${label}</span></article>`
-  ).join("\n");
-  const slugs = Array.from({ length: 11 }, (_, i) => `owner/preflight-${i}`);
-  const trending = {
-    "https://github.com/trending?since=daily": makeHtml(slugs, "today"),
-    "https://github.com/trending?since=weekly": makeHtml(slugs, "this week"),
-    "https://github.com/trending?since=monthly": makeHtml(slugs, "this month"),
-  };
+  const slugs = Array.from({ length: 12 }, (_, index) => `owner/e2e-${index}`);
+  const html = label => slugs.map((slug, index) => `<article class="Box-row"><h2><a href="/${slug}">${slug}</a></h2><span>${100 - index} stars ${label}</span></article>`).join("");
   const rest = successfulGithubFetch();
-  const priorSha = "1".repeat(40);
-  const priorHeadsPath = join(directory, "prior-heads.json");
-  await writeFile(priorHeadsPath, JSON.stringify({
-    version: 1,
-    snapshotId: "20260822150000-aaaaaaaaaaaaaaaa",
-    scope: "all_historical",
-    parentDatabaseSha256: "2".repeat(64),
-    snapshotSeq: 1,
-    headCount: 2,
-    headsSha256: "3".repeat(64),
-    heads: {
-      "owner/preflight-2": { branch: "main", headSha: priorSha },
-      "owner/preflight-3": { branch: "main", headSha: priorSha },
-    },
-  }));
-  const factsOut = join(directory, "facts.json");
-  const budgetStatePath = join(directory, "budget.json");
   const origin = Date.parse("2026-08-23T00:00:00Z");
-  const payload = await collectFrozenFacts({
-    factsOut,
+  const fetchImpl = async (url, options) => {
+    const parsed = new URL(url);
+    if (parsed.hostname === "github.com") return new Response(html({ daily: "today", weekly: "this week", monthly: "this month" }[parsed.searchParams.get("since")]), { status: 200 });
+    // e2e-2 was deleted before the facts stage; e2e-5 went private between facts and events.
+    if (parsed.pathname === "/repos/owner/e2e-2") return jsonResponse(404, { message: "Not Found" });
+    if (parsed.pathname === "/repos/owner/e2e-5/releases") return new Response("{}", { status: 404 });
+    if (parsed.pathname.endsWith("/releases")) return new Response("[]", { status: 200 });
+    if (parsed.pathname.endsWith("/releases/latest")) return new Response("{}", { status: 404 });
+    return rest(url, options);
+  };
+  const factsPath = join(directory, "facts.json");
+  const eventsOut = join(directory, "events.json");
+  const budgetStatePath = join(directory, "budget.json");
+  const priorHeadsPath = join(directory, "prior-heads.json");
+  const parentEvidencePath = join(directory, "parent-evidence.json");
+  const facts = await collectFrozenFacts({
+    factsOut: factsPath,
     budgetStatePath,
-    priorHeadsPath,
-    context: createRunContext(new Date(origin), { snapshotId: "20260822150000-aaaaaaaaaaaaaaaa", sourceSha: "a".repeat(40) }),
+    context: createRunContext(new Date(origin)),
     inputSourceSha: "b".repeat(40),
     hydrationSourceSha: "a".repeat(40),
-    productionManifestStatus: "verified_v1",
-    productionManifestSha256: "c".repeat(64),
+    productionManifestStatus: "verified_404",
+    productionManifestSha256: null,
     eventOriginEpochMs: origin,
     now: () => origin,
-    fetchImpl: async (url, options) => {
-      if (trending[url]) return new Response(trending[url], { status: 200, headers: { "content-type": "text/html" } });
-      if (url.includes("/repos/owner/preflight-2/compare/")) {
-        return jsonResponse(200, { status: "ahead", ahead_by: 9753, behind_by: 0 });
-      }
-      if (url.includes("/repos/owner/preflight-3/compare/")) {
-        return jsonResponse(200, { status: "ahead", ahead_by: 42, behind_by: 0 });
-      }
-      return rest(url, options);
-    },
+    fetchImpl,
   });
-  assert.equal(payload.repositories.length, 10);
-  assert.equal(payload.repositories.some(r => r.slug === "owner/preflight-2"), false);
-  assert.equal(payload.repositories.some(r => r.slug === "owner/preflight-3"), true);
-  assert.deepEqual(payload.repositories.map(r => r.display_rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(facts.repositories.length, 11);
+  const emptyHeads = hashCanonicalJson({});
+  await writeFile(priorHeadsPath, JSON.stringify({ version: 1, snapshotId: null, scope: "all_historical", parentDatabaseSha256: null, snapshotSeq: null, headCount: 0, headsSha256: emptyHeads, heads: {} }));
+  await writeFile(parentEvidencePath, JSON.stringify({ version: 2, parent_database: { missing: true }, production_source_sha: "a".repeat(40), historical_heads: { scope: "all_historical", head_count: 0, heads_sha256: emptyHeads }, legacy_baseline_receipt: {} }));
+  const events = await runFrozenEventCollection({
+    factsPath,
+    eventsOut,
+    budgetStatePath,
+    priorHeadsPath,
+    parentEvidencePath,
+    parentDatabasePath: join(directory, "missing.sqlite"),
+    verifyParentInputs: async () => {},
+    fetchImpl,
+    now: () => origin,
+  });
+  const bound = parseFrozenFactsBytes(await readFile(factsPath));
+  const expected = slugs.filter(slug => !["owner/e2e-2", "owner/e2e-5"].includes(slug));
+  assert.deepEqual(bound.repositories.map(value => value.slug), expected);
+  assert.deepEqual(events.heads.map(value => value.slug), expected);
+  assert.equal(events.factsSha256, bound.factsSha256);
+  assert.equal(events.activeSetSha256, bound.activeSetSha256);
+  const gapless = expected.map((_, index) => index + 1);
+  assert.deepEqual(bound.repositories.map(value => value.display_rank), gapless);
   for (const period of ["daily", "weekly", "monthly"]) {
-    assert.deepEqual(payload.repositories.map(r => r[`rank_${period}`]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.deepEqual(bound.repositories.map(value => value[`rank_${period}`]), gapless);
   }
+  const report = JSON.parse(await readFile(`${eventsOut}.quarantine.json`, "utf8"));
+  assert.deepEqual(report.entries.map(entry => [entry.slug, entry.action]), [["owner/e2e-5", "quarantined"]]);
+  assert.equal(JSON.parse(await readFile(`${factsPath}.quarantine.json`, "utf8")).entries[0].slug, "owner/e2e-2");
+});
+
+test("a mostly malformed Trending page fails the run while one bad row is skipped", () => {
+  const row = (index, gain = "5") => `<article class="Box-row"><h2><a href="/owner/row-${index}">r</a></h2><span>${gain} stars today</span></article>`;
+  const page = bad => Array.from({ length: 12 }, (_, index) => row(index, index < bad ? "many" : "5")).join("");
+  const repos = parseTrendingHtml(page(3), "daily");
+  assert.equal(repos.length, 9);
+  assert.deepEqual(repos.map(repo => repo.sourceRank), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.throws(() => parseTrendingHtml(page(4), "daily"), /invalid daily star gain/i);
 });

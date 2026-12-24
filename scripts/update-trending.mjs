@@ -11,9 +11,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { readRunContext, validateRunContext } from "./run-context.mjs";
 import {
+  assertQuarantineWithinLimits,
+  assertSystemicResponse,
   collectRepositoryEvents,
   createPersistentEventCollectionContext,
-  EVENT_LIMITS,
+  dropRepositories,
+  QUARANTINE_LIMITS,
+  reportQuarantine,
+  SystemicError,
   hashCanonicalJson,
   isEventCollectionContext,
   parseFrozenFactsBytes,
@@ -33,58 +38,6 @@ const PERIODS = {
   monthly: { field: "stars_monthly", label: "this month" },
 };
 
-// Trending candidates whose upstream data cannot be collected at all, so the
-// refresh would fail closed on them every run. Filtered in mergeTrendingPeriods
-// -- before the union size gate, before any facts request, and before the
-// event collector -- so an excluded slug never reaches the frozen facts, the
-// observation ledger, or the page. Nothing here changes a schema or a receipt:
-// an excluded repository is simply never a candidate.
-export const REPOSITORY_EXCLUSIONS = Object.freeze({
-  "clshortfuse/renodx": Object.freeze({
-    reason: "GitHub releases listing returns a deterministic 504: 520 releases, newest release carries 539 assets (~0.9 MB of JSON per release); the full inventory (~443 MiB) cannot be served or fetched inside the 15-minute event window under the per_page=100 contract",
-    decidedOn: "2026-09-05",
-    revisit: "when the rolling snapshot release is pruned or the release-inventory contract changes",
-  }),
-  "nousresearch/hermes-agent": Object.freeze({
-    reason: "GitHub commit-list API returns a deterministic 500 for this repository: /commits?sha=main pages that include commit positions 31-32, 36-37 and 39-40 fail at every page size down to per_page=1 (2026-09-05 12:38Z and 17:17Z refreshes, reproduced by hand at 05:20 KST 2026-09-06), while GET /commits/{sha} for the same commits succeeds; the collector cannot rebuild the list order from single-commit reads without a graph walk, so the repository is excluded until GitHub serves the list again",
-    decidedOn: "2026-09-06",
-    revisit: "when GET /repos/NousResearch/hermes-agent/commits?sha=main&per_page=100&page=1 returns 200 again, or when the collector gains a single-commit fallback for 5xx list pages",
-  }),
-  "ever-co/ever-gauzy": Object.freeze({
-    reason: "GitHub releases listing currently advertises 43 pages at per_page=100 (page 20 still has rel=next page 21), exceeding the collector's 20-page release-inventory contract; the full inventory cannot be collected within the bounded event run",
-    decidedOn: "2026-09-13",
-    revisit: "when the releases listing is pruned below 20 pages or the release-inventory contract changes",
-  }),
-  "builderio/agent-native": Object.freeze({
-    reason: "GitHub releases listing advertises 26 pages at per_page=100 (about 2,600 releases since 2026-03-24, roughly four new pages a month), exceeding the collector's 20-page release-inventory contract; it stopped seven scheduled refreshes 2026-09-20 13:33Z to 2026-09-22 08:27Z with \"Release page cap exceeded\"",
-    decidedOn: "2026-09-23",
-    revisit: "when the releases listing is pruned below 20 pages or the release-inventory contract changes",
-  }),
-  "yetone/magpie": Object.freeze({
-    reason: "GitHub releases listing advertises 3,573 releases at per_page=100 (36 pages, roughly 100 new releases a day, newest v0.1.4946 at 2026-11-27T10:06Z) against the collector's 40-page release-inventory cap, so it reaches the cap in about four days; the page-by-page inventory and revalidation take minutes while a release lands every ~15 minutes, so the exact revalidation failed with \"Release revalidation changed\" (2026-11-26 12:24Z page 6, 2026-11-27 10:32Z page 30) and with \"Release page cap exceeded\" (2026-11-24); it stopped the 2026-11-24, 2026-11-26 and 2026-11-27 scheduled refreshes and a manual dispatch",
-    decidedOn: "2026-11-27",
-    revisit: "when the release-inventory contract becomes incremental (stop at the previously observed release id) or the releases listing stops growing past the page cap",
-  }),
-  "boykopovar/anyps5": Object.freeze({
-    reason: "Repository pushed over 24,000 commits ahead of the recorded observation head (24,833 ahead at 2026-11-10T23:40Z), exceeding the collector's 80-page (8,000 commits) continuity scan contract and causing repeated 'Commit continuity gap' / 'Ambiguous commit continuity' failures in Collect complete repository events",
-    decidedOn: "2026-11-11",
-    revisit: "when commit churn stabilizes or the collector supports fast-forward ancestry resolution without linear pagination",
-  }),
-  "stablyai/orca": Object.freeze({
-    reason: "Repository pushed 17,344 commits ahead of the recorded observation head after its 2026-10-28 re-entry, exceeding the collector's 80-page (8,000 commits) continuity scan contract and causing 'Commit continuity gap' failures in Collect complete repository events",
-    decidedOn: "2026-12-19",
-    revisit: "when commit churn stabilizes or the collector supports fast-forward ancestry resolution without linear pagination",
-  }),
-  "earendil-works/pi": Object.freeze({
-    reason: "Repository pushed 9,753 commits ahead of the recorded observation head (snapshot 33 on 2026-09-16, 9b791a4c...a6f957f2), exceeding the collector's 80-page (8,000 commits) continuity scan contract and causing 'Commit continuity gap' failures in Collect complete repository events",
-    decidedOn: "2026-12-24",
-    revisit: "when commit churn stabilizes or the collector supports fast-forward ancestry resolution without linear pagination",
-  }),
-});
-
-export function repositoryExclusion(slug) {
-  return REPOSITORY_EXCLUSIONS[String(slug).toLowerCase()] ?? null;
-}
 const ENRICHMENT_SCHEMA_VERSION = 3;
 const SUMMARY_PROMPT_SCHEMA_VERSION = 3;
 const SUMMARY_FIELDS = ["goal", "usage", "pros", "cons", "fit"];
@@ -118,10 +71,12 @@ export function parseTrendingHtml(html, period) {
 
   const repos = [];
   const seen = new Set();
+  const bad = [];
   const articles = html.matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article>/gi);
   for (const [, attributes, body] of articles) {
     if (!/\bclass\s*=\s*(?:"[^"]*\bBox-row\b[^"]*"|'[^']*\bBox-row\b[^']*')/i.test(attributes)) continue;
 
+    try {
     const heading = body.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? "";
     const path = heading.match(/<a\b[^>]*\bhref\s*=\s*(?:"\/([^"?#]+)"|'\/([^'?#]+)')/i);
     if (!path) throw new Error("Invalid Trending repository link");
@@ -150,10 +105,15 @@ export function parseTrendingHtml(html, period) {
       sourceRank: repos.length + 1,
       languageColor: (languageColor?.[1] ?? languageColor?.[2] ?? null)?.toLowerCase() ?? null,
     });
+    } catch (error) {
+      bad.push(error);
+    }
   }
+  if (bad.length > (repos.length + bad.length) * QUARANTINE_LIMITS.maxRatio) throw bad[0];
+  for (const error of bad) process.stderr.write(`::warning::Skipped a ${period} Trending row: ${error.message}\n`);
 
   if (!repos.length) throw new Error("Trending page contains no Trending repositories");
-  if (repos.length < 5) throw new Error(`Trending ${period} expected at least 5 repositories, got ${repos.length}`);
+  if (repos.length < 5) throw new Error(`Trending ${period} expected at least 5 repositories, got ${repos.length}${bad.length ? `: ${bad[0].message}` : ""}`);
   return repos;
 }
 
@@ -207,27 +167,10 @@ export function mergeTrendingPeriods(periods) {
     }
   }
 
-  const admitted = merged.filter(repository => {
-    const exclusion = repositoryExclusion(repository.slug);
-    if (exclusion === null) return true;
-    console.log(`Excluded trending candidate ${repository.slug} (decided ${exclusion.decidedOn}): ${exclusion.reason}`);
-    return false;
-  });
-
-  if (admitted.length < 10 || admitted.length > 75) {
-    throw new Error(`Trending union size ${admitted.length} is outside 10-75`);
+  if (merged.length < 10 || merged.length > 75) {
+    throw new Error(`Trending union size ${merged.length} is outside 10-75`);
   }
-  // An exclusion leaves a hole in the source ranks (the excluded repository
-  // held a position on the trending page). The recorder requires every period's
-  // ranks to be gapless per snapshot, so renumber the admitted candidates in
-  // their original order. 2026-09-05: the first refresh with an exclusion failed
-  // in publish with "rank_daily ranks must be gapless per snapshot".
-  for (const period of Object.keys(PERIODS)) {
-    const rankKey = `rank_${period}`;
-    const ranked = admitted.filter(repository => Number.isInteger(repository[rankKey])).sort((a, b) => a[rankKey] - b[rankKey]);
-    ranked.forEach((repository, index) => { repository[rankKey] = index + 1; });
-  }
-  return admitted;
+  return merged;
 }
 
 class RequestLimitError extends Error {}
@@ -339,7 +282,10 @@ function createGitHubClient({
           await sleep(delay);
           continue;
         }
-        if (!shouldRetry(response) || attempt + 1 >= maxAttempts) return response;
+        if (!shouldRetry(response) || attempt + 1 >= maxAttempts) {
+          assertSystemicResponse(response);
+          return response;
+        }
         const delay = collectionBudget ? [2000, 8000][attempt] : retryDelay(response, attempt, maxRetryDelay);
         collectionBudget?.admitSleep(delay);
         await sleep(delay);
@@ -776,7 +722,8 @@ export async function enrichTrendingRepositories(discovered, {
     return { discoveredRepo, slug, key, index };
   });
   const latestReleases = new Map();
-  const repos = await mapWithConcurrency(normalized, concurrency, async ({ discoveredRepo, slug, key, index }) => {
+  const quarantined = [];
+  const collected = await mapWithConcurrency(normalized, concurrency, async ({ discoveredRepo, slug, key, index }) => {
     try {
       const facts = await fetchRepositoryFacts(slug, {
         client,
@@ -787,10 +734,14 @@ export async function enrichTrendingRepositories(discovered, {
       if (includeLatestRelease) latestReleases.set(key, await fetchLatestRelease(slug, { client }));
       return facts;
     } catch (error) {
-      if (error instanceof RequestLimitError || error instanceof RetryDelayError) throw error;
-      throw new Error(`GitHub metadata unavailable for ${slug}`);
+      if (error instanceof RequestLimitError || error instanceof RetryDelayError || error instanceof SystemicError) throw error;
+      quarantined.push({ slug, action: "quarantined", reason: `GitHub metadata unavailable for ${slug}: ${error.message}` });
+      return null;
     }
   });
+  assertQuarantineWithinLimits(quarantined, normalized.length);
+  const repos = quarantined.length ? dropRepositories(collected.filter(Boolean), quarantined.map(entry => entry.slug), quarantined[0].reason) : collected;
+  Object.defineProperty(repos, "quarantined", { value: quarantined, enumerable: false });
   Object.defineProperty(repos, "requestCount", { value: client.requestCount, enumerable: false });
   Object.defineProperty(repos, "latestReleases", { value: latestReleases, enumerable: false });
   return repos;
@@ -1480,67 +1431,9 @@ async function writeNewJson(target, value) {
   }
 }
 
-async function filterCommitContinuityGaps(collected, { priorHeadsPath, fetchImpl, sleep, token, collectionBudget }) {
-  if (!priorHeadsPath) return collected;
-  const raw = parseJsonStrict(await readFile(priorHeadsPath), "prior heads preflight", 16 * 1024 * 1024);
-  const heads = raw?.heads;
-  if (!heads || Array.isArray(heads) || typeof heads !== "object") return collected;
-  const commitCap = EVENT_LIMITS.maxCommitPages * 100;
-  const client = createGitHubClient({ fetchImpl, sleep, token, collectionBudget });
-  const candidatesToCheck = collected.filter(repo => {
-    const prior = heads[repo.slug.toLowerCase()];
-    return prior
-      && typeof prior.branch === "string"
-      && /^[a-f0-9]{40}$/.test(prior.headSha ?? "")
-      && prior.branch === repo.default_branch
-      && prior.headSha !== repo.default_branch_head_sha;
-  });
-  if (!candidatesToCheck.length) return collected;
-  const skipped = new Set();
-  await mapWithConcurrency(candidatesToCheck, FACT_CONCURRENCY, async repo => {
-    const prior = heads[repo.slug.toLowerCase()];
-    try {
-      const response = await client.request(githubPath(repo.slug, `/compare/${prior.headSha}...${repo.default_branch_head_sha}`));
-      if (!response?.ok) return;
-      const comparison = await response.json();
-      if (comparison?.status === "ahead" && Number.isSafeInteger(comparison.ahead_by) && comparison.ahead_by > commitCap) {
-        skipped.add(repo.slug.toLowerCase());
-        process.stderr.write(
-          `::warning::Skipped trending candidate ${repo.slug}: commit continuity gap (${comparison.ahead_by} commits ahead exceeds ${commitCap}-commit scan cap)\n`,
-        );
-      }
-    } catch {
-      // Preflight is best-effort; collect-repository-events.mjs remains the fail-closed authority.
-    }
-  });
-  if (!skipped.size) return collected;
-  const admitted = collected.filter(repo => !skipped.has(repo.slug.toLowerCase()));
-  if (admitted.length < 10 || admitted.length > 75) {
-    throw new Error(`Trending union size ${admitted.length} is outside 10-75 after continuity preflight`);
-  }
-  for (const period of Object.keys(PERIODS)) {
-    const rankKey = `rank_${period}`;
-    const ranked = admitted.filter(repo => Number.isInteger(repo[rankKey])).sort((a, b) => a[rankKey] - b[rankKey]);
-    ranked.forEach((repo, index) => {
-      repo[rankKey] = index + 1;
-      if (repo.provenance?.trending?.[period]) {
-        repo.provenance.trending[period].rank = index + 1;
-        repo.provenance.trending[period].fact_sha256 = canonicalHash({
-          rank: index + 1,
-          gain: repo.provenance.trending[period].gain,
-          language_color: repo.provenance.trending[period].language_color,
-        });
-      }
-    });
-  }
-  admitted.forEach((repo, index) => { repo.display_rank = index + 1; });
-  return admitted;
-}
-
 export async function collectFrozenFacts({
   factsOut,
   budgetStatePath,
-  priorHeadsPath = null,
   context,
   inputSourceSha,
   hydrationSourceSha,
@@ -1584,7 +1477,7 @@ export async function collectFrozenFacts({
     periods[period] = parseTrendingHtml(fetchedPages[index], period);
   }
   const discovered = mergeTrendingPeriods(periods);
-  const rawCollected = await enrichTrendingRepositories(discovered, {
+  const collected = await enrichTrendingRepositories(discovered, {
     fetchImpl,
     sleep,
     token,
@@ -1592,13 +1485,6 @@ export async function collectFrozenFacts({
     includeLatestRelease: false,
     includeReadmeBody: true,
     concurrency: FACT_CONCURRENCY,
-  });
-  const collected = await filterCommitContinuityGaps(rawCollected, {
-    priorHeadsPath,
-    fetchImpl,
-    sleep,
-    token,
-    collectionBudget: collectionContext.budget,
   });
   const readmes = {};
   const repositories = collected.map(value => {
@@ -1624,6 +1510,7 @@ export async function collectFrozenFacts({
     budgetReceipt: collectionContext.budget.receipt(),
   });
   await writeNewJson(outputPath, payload);
+  reportQuarantine("facts", collected.quarantined, `${outputPath}.quarantine.json`);
   return payload;
 }
 
@@ -1865,13 +1752,13 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     for (let index = 0; index < args.length; index += 2) {
       const key = args[index];
       const value = args[index + 1];
-      if (!["--facts-out", "--budget-state", "--prior-heads"].includes(key) || !value || Object.hasOwn(values, key)) {
-        throw new Error("Usage: node scripts/update-trending.mjs --facts-out FILE --budget-state FILE [--prior-heads FILE]");
+      if (!["--facts-out", "--budget-state"].includes(key) || !value || Object.hasOwn(values, key)) {
+        throw new Error("Usage: node scripts/update-trending.mjs --facts-out FILE --budget-state FILE");
       }
       values[key] = value;
     }
     if (!values["--facts-out"] || !values["--budget-state"]) {
-      throw new Error("Usage: node scripts/update-trending.mjs --facts-out FILE --budget-state FILE [--prior-heads FILE]");
+      throw new Error("Usage: node scripts/update-trending.mjs --facts-out FILE --budget-state FILE");
     }
     const originText = process.env.EVENT_ORIGIN_EPOCH_MS ?? "";
     if (!/^[1-9]\d*$/.test(originText) || !Number.isSafeInteger(Number(originText))) throw new Error("Event origin is invalid");
@@ -1880,7 +1767,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     const result = await collectFrozenFacts({
       factsOut: values["--facts-out"],
       budgetStatePath: values["--budget-state"],
-      priorHeadsPath: values["--prior-heads"] ?? null,
       context: readRunContext(process.env),
       inputSourceSha: process.env.INPUT_SOURCE_SHA ?? "",
       hydrationSourceSha: process.env.HYDRATION_SOURCE_SHA ?? "",

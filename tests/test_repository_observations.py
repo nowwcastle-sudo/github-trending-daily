@@ -2329,6 +2329,44 @@ class RepositoryObservationTests(unittest.TestCase):
             )
             self.assertEqual(verify_core_snapshot(connection, 2), result.core_payload_sha256)
 
+    def test_reobserved_commits_rebaseline_one_repository_instead_of_failing_the_refresh(self):
+        # main: a -> b (recorded), reset to a, then b again. b is already in the ledger.
+        paths, receipt = writer_legacy_baselines(self.temporary.name)
+        candidate = Path(self.temporary.name) / "reobserved.sqlite"
+        prepare_candidate_database(Path(self.temporary.name) / "missing.sqlite", candidate, None)
+        state = {}
+        parent_id = None
+        steps = [("a", "baseline"), ("b", "fast_forward"), ("a", "history_rewritten"), ("b", "fast_forward")]
+        for index, (head, transition) in enumerate(steps):
+            hour = 1 + 2 * index
+            snapshot_id = f"202608280{hour}0101-" + "abcd"[index] * 16
+            payload = writer_payload(
+                snapshot_id=snapshot_id, utc=f"2026-08-28T0{hour}:01:01.001Z",
+                kst=f"2026-08-28T{hour + 9:02d}:01:01.001+09:00", stats_date="2026-08-28",
+                run_kind="migration_baseline" if parent_id is None else "refresh",
+                **({} if parent_id is None else {"parent_snapshot_id": parent_id}),
+            )
+            payload["legacyBaselines"], payload["legacyBaselineReceipt"] = paths, receipt
+            payload["repositories"][0]["defaultBranchHeadSha"] = sha1(head)
+            payload["repositories"][0]["provenance"]["readme"]["variant_tree_api_path"] = f"/repos/owner/repo/git/trees/{sha1(head)}"
+            events = writer_events(head=sha1(head), transition=transition)
+            if transition == "fast_forward":
+                events["commits"] = [{
+                    "slug": "owner/repo", "sha": sha1("b"), "firstObservedOrdinal": 1,
+                    "branch": "main", "authoredAt": "2026-08-28T02:01:01.001Z",
+                    "committedAt": "2026-08-28T02:01:01.001Z", "authorLogin": "owner",
+                    "parentShas": [sha1("a")],
+                    "htmlUrl": f"https://github.com/owner/repo/commit/{sha1('b')}",
+                }]
+            record_writer_snapshot(candidate, payload, events, state)
+            parent_id = snapshot_id
+        with closing(sqlite3.connect(candidate)) as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM commit_events").fetchone()[0], 1)
+            self.assertEqual(
+                connection.execute("SELECT head_transition FROM snapshot_items ORDER BY snapshot_seq DESC").fetchone()[0],
+                "history_rewritten",
+            )
+
     def test_commit_events_accept_display_case_slugs_and_urls_and_store_the_canonical_slug(self):
         # The collector forwards GitHub's display casing ("Owner/Repo", html_url with the same
         # case); the ledger keys every event by the canonical lowercase slug.

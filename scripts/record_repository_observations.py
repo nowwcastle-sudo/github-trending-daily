@@ -1743,6 +1743,31 @@ def _validated_event_maps(event_payload: dict[str, Any], active_slugs: set[str])
     return heads, estimates
 
 
+def _rebaseline_reobserved(connection: sqlite3.Connection, event_payload: dict[str, Any], seq: int, heads: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """A branch reset and advanced again re-lists recorded commits. Re-baseline that one repository."""
+    def key(event: Any) -> tuple[Any, Any]:
+        if not isinstance(event, dict):
+            return (None, None)
+        slug = event.get("slug")
+        return (slug.lower() if isinstance(slug, str) else None, event.get("sha", event.get("commit_sha")))
+
+    commits = event_payload["commits"]
+    if not isinstance(commits, list):
+        return event_payload
+    reobserved = {
+        slug for slug, sha in map(key, commits)
+        if slug in heads and connection.execute(
+            "SELECT 1 FROM commit_events WHERE slug=? AND commit_sha=? AND first_observed_snapshot_seq<?", (slug, sha, seq)
+        ).fetchone() is not None
+    }
+    if not reobserved:
+        return event_payload
+    for slug in sorted(reobserved):
+        heads[slug]["transition"] = "history_rewritten"
+        print(f"::warning::rebaselined {slug} at record: commits already recorded in an earlier snapshot; commit events omitted", file=sys.stderr)
+    return {**event_payload, "commits": [event for event in commits if key(event)[0] not in reobserved]}
+
+
 def _project_commit_rows(
     connection: sqlite3.Connection,
     event_payload: dict[str, Any],
@@ -2257,6 +2282,7 @@ def record_core_snapshot(candidate_database_path: str | Path, snapshot_payload: 
                 normalized.append((repository, profile, _enrichment_hashes(repository, profile, index)))
             active_slugs = {profile["slug"] for _, profile, _ in normalized}
             heads, estimate_events = _validated_event_maps(event_payload, active_slugs)
+            event_payload = _rebaseline_reobserved(connection, event_payload, seq, heads)
             releases_value = event_payload["releases"]
             if not isinstance(releases_value, list) or any(not isinstance(entry, dict) or _slug_value(_value(entry, "slug")) not in active_slugs for entry in releases_value):
                 raise ValueError("release inventory contains an inactive repository")
