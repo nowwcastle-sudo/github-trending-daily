@@ -13,6 +13,7 @@ import { readRunContext, validateRunContext } from "./run-context.mjs";
 import {
   collectRepositoryEvents,
   createPersistentEventCollectionContext,
+  EVENT_LIMITS,
   hashCanonicalJson,
   isEventCollectionContext,
   parseFrozenFactsBytes,
@@ -72,6 +73,11 @@ export const REPOSITORY_EXCLUSIONS = Object.freeze({
   "stablyai/orca": Object.freeze({
     reason: "Repository pushed 17,344 commits ahead of the recorded observation head after its 2026-10-28 re-entry, exceeding the collector's 80-page (8,000 commits) continuity scan contract and causing 'Commit continuity gap' failures in Collect complete repository events",
     decidedOn: "2026-12-19",
+    revisit: "when commit churn stabilizes or the collector supports fast-forward ancestry resolution without linear pagination",
+  }),
+  "earendil-works/pi": Object.freeze({
+    reason: "Repository pushed 9,753 commits ahead of the recorded observation head (snapshot 33 on 2026-09-16, 9b791a4c...a6f957f2), exceeding the collector's 80-page (8,000 commits) continuity scan contract and causing 'Commit continuity gap' failures in Collect complete repository events",
+    decidedOn: "2026-12-24",
     revisit: "when commit churn stabilizes or the collector supports fast-forward ancestry resolution without linear pagination",
   }),
 });
@@ -724,6 +730,22 @@ async function fetchLatestRelease(slug, { client }) {
   return value.published_at.slice(0, 10);
 }
 
+const FACT_CONCURRENCY = 6;
+
+async function mapWithConcurrency(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  const count = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: count }, async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      results[index] = await worker(items[index], index);
+    }
+  }));
+  return results;
+}
+
 export async function enrichTrendingRepositories(discovered, {
   fetchImpl = globalThis.fetch,
   sleep = defaultSleep,
@@ -734,6 +756,7 @@ export async function enrichTrendingRepositories(discovered, {
   collectionBudget = null,
   includeLatestRelease = true,
   includeReadmeBody = false,
+  concurrency = 1,
 } = {}) {
   if (!Array.isArray(discovered) || discovered.length < 10 || discovered.length > 75) {
     throw new Error("Discovered repositories must contain 10-75 entries");
@@ -744,14 +767,16 @@ export async function enrichTrendingRepositories(discovered, {
   if (maxRequests < requiredRequests) {
     throw new RequestLimitError(`GitHub request budget ${maxRequests} requires at least ${requiredRequests} for ${discovered.length} repositories`);
   }
-  const repos = [];
-  const latestReleases = new Map();
   const seen = new Set();
-  for (const [index, discoveredRepo] of discovered.entries()) {
+  const normalized = discovered.map((discoveredRepo, index) => {
     const slug = normalizeSlug(discoveredRepo?.slug ?? "");
     const key = slug.toLowerCase();
     if (seen.has(key)) throw new Error(`Duplicate discovered repository: ${slug}`);
     seen.add(key);
+    return { discoveredRepo, slug, key, index };
+  });
+  const latestReleases = new Map();
+  const repos = await mapWithConcurrency(normalized, concurrency, async ({ discoveredRepo, slug, key, index }) => {
     try {
       const facts = await fetchRepositoryFacts(slug, {
         client,
@@ -760,12 +785,12 @@ export async function enrichTrendingRepositories(discovered, {
         includeReadmeBody,
       });
       if (includeLatestRelease) latestReleases.set(key, await fetchLatestRelease(slug, { client }));
-      repos.push(facts);
+      return facts;
     } catch (error) {
       if (error instanceof RequestLimitError || error instanceof RetryDelayError) throw error;
       throw new Error(`GitHub metadata unavailable for ${slug}`);
     }
-  }
+  });
   Object.defineProperty(repos, "requestCount", { value: client.requestCount, enumerable: false });
   Object.defineProperty(repos, "latestReleases", { value: latestReleases, enumerable: false });
   return repos;
@@ -1455,9 +1480,67 @@ async function writeNewJson(target, value) {
   }
 }
 
+async function filterCommitContinuityGaps(collected, { priorHeadsPath, fetchImpl, sleep, token, collectionBudget }) {
+  if (!priorHeadsPath) return collected;
+  const raw = parseJsonStrict(await readFile(priorHeadsPath), "prior heads preflight", 16 * 1024 * 1024);
+  const heads = raw?.heads;
+  if (!heads || Array.isArray(heads) || typeof heads !== "object") return collected;
+  const commitCap = EVENT_LIMITS.maxCommitPages * 100;
+  const client = createGitHubClient({ fetchImpl, sleep, token, collectionBudget });
+  const candidatesToCheck = collected.filter(repo => {
+    const prior = heads[repo.slug.toLowerCase()];
+    return prior
+      && typeof prior.branch === "string"
+      && /^[a-f0-9]{40}$/.test(prior.headSha ?? "")
+      && prior.branch === repo.default_branch
+      && prior.headSha !== repo.default_branch_head_sha;
+  });
+  if (!candidatesToCheck.length) return collected;
+  const skipped = new Set();
+  await mapWithConcurrency(candidatesToCheck, FACT_CONCURRENCY, async repo => {
+    const prior = heads[repo.slug.toLowerCase()];
+    try {
+      const response = await client.request(githubPath(repo.slug, `/compare/${prior.headSha}...${repo.default_branch_head_sha}`));
+      if (!response?.ok) return;
+      const comparison = await response.json();
+      if (comparison?.status === "ahead" && Number.isSafeInteger(comparison.ahead_by) && comparison.ahead_by > commitCap) {
+        skipped.add(repo.slug.toLowerCase());
+        process.stderr.write(
+          `::warning::Skipped trending candidate ${repo.slug}: commit continuity gap (${comparison.ahead_by} commits ahead exceeds ${commitCap}-commit scan cap)\n`,
+        );
+      }
+    } catch {
+      // Preflight is best-effort; collect-repository-events.mjs remains the fail-closed authority.
+    }
+  });
+  if (!skipped.size) return collected;
+  const admitted = collected.filter(repo => !skipped.has(repo.slug.toLowerCase()));
+  if (admitted.length < 10 || admitted.length > 75) {
+    throw new Error(`Trending union size ${admitted.length} is outside 10-75 after continuity preflight`);
+  }
+  for (const period of Object.keys(PERIODS)) {
+    const rankKey = `rank_${period}`;
+    const ranked = admitted.filter(repo => Number.isInteger(repo[rankKey])).sort((a, b) => a[rankKey] - b[rankKey]);
+    ranked.forEach((repo, index) => {
+      repo[rankKey] = index + 1;
+      if (repo.provenance?.trending?.[period]) {
+        repo.provenance.trending[period].rank = index + 1;
+        repo.provenance.trending[period].fact_sha256 = canonicalHash({
+          rank: index + 1,
+          gain: repo.provenance.trending[period].gain,
+          language_color: repo.provenance.trending[period].language_color,
+        });
+      }
+    });
+  }
+  admitted.forEach((repo, index) => { repo.display_rank = index + 1; });
+  return admitted;
+}
+
 export async function collectFrozenFacts({
   factsOut,
   budgetStatePath,
+  priorHeadsPath = null,
   context,
   inputSourceSha,
   hydrationSourceSha,
@@ -1488,25 +1571,34 @@ export async function collectFrozenFacts({
     now,
     create: true,
   });
+  const periodKeys = Object.keys(PERIODS);
+  const fetchedPages = await Promise.all(periodKeys.map(period => fetchTrendingPage(period, {
+    fetchImpl,
+    sleep,
+    collectionBudget: collectionContext.budget,
+  })));
   const sourceBodies = {};
   const periods = {};
-  for (const period of Object.keys(PERIODS)) {
-    const html = await fetchTrendingPage(period, {
-      fetchImpl,
-      sleep,
-      collectionBudget: collectionContext.budget,
-    });
-    sourceBodies[period] = html;
-    periods[period] = parseTrendingHtml(html, period);
+  for (const [index, period] of periodKeys.entries()) {
+    sourceBodies[period] = fetchedPages[index];
+    periods[period] = parseTrendingHtml(fetchedPages[index], period);
   }
   const discovered = mergeTrendingPeriods(periods);
-  const collected = await enrichTrendingRepositories(discovered, {
+  const rawCollected = await enrichTrendingRepositories(discovered, {
     fetchImpl,
     sleep,
     token,
     collectionBudget: collectionContext.budget,
     includeLatestRelease: false,
     includeReadmeBody: true,
+    concurrency: FACT_CONCURRENCY,
+  });
+  const collected = await filterCommitContinuityGaps(rawCollected, {
+    priorHeadsPath,
+    fetchImpl,
+    sleep,
+    token,
+    collectionBudget: collectionContext.budget,
   });
   const readmes = {};
   const repositories = collected.map(value => {
@@ -1773,12 +1865,14 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     for (let index = 0; index < args.length; index += 2) {
       const key = args[index];
       const value = args[index + 1];
-      if (!["--facts-out", "--budget-state"].includes(key) || !value || Object.hasOwn(values, key)) {
-        throw new Error("Usage: node scripts/update-trending.mjs --facts-out FILE --budget-state FILE");
+      if (!["--facts-out", "--budget-state", "--prior-heads"].includes(key) || !value || Object.hasOwn(values, key)) {
+        throw new Error("Usage: node scripts/update-trending.mjs --facts-out FILE --budget-state FILE [--prior-heads FILE]");
       }
       values[key] = value;
     }
-    if (Object.keys(values).length !== 2) throw new Error("Usage: node scripts/update-trending.mjs --facts-out FILE --budget-state FILE");
+    if (!values["--facts-out"] || !values["--budget-state"]) {
+      throw new Error("Usage: node scripts/update-trending.mjs --facts-out FILE --budget-state FILE [--prior-heads FILE]");
+    }
     const originText = process.env.EVENT_ORIGIN_EPOCH_MS ?? "";
     if (!/^[1-9]\d*$/.test(originText) || !Number.isSafeInteger(Number(originText))) throw new Error("Event origin is invalid");
     const numericOverrides = Object.keys(process.env).filter(name => /^EVENT_.*(?:CAP|LIMIT|TIMEOUT|DEADLINE|ATTEMPTS|RETRIES)$/i.test(name));
@@ -1786,6 +1880,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     const result = await collectFrozenFacts({
       factsOut: values["--facts-out"],
       budgetStatePath: values["--budget-state"],
+      priorHeadsPath: values["--prior-heads"] ?? null,
       context: readRunContext(process.env),
       inputSourceSha: process.env.INPUT_SOURCE_SHA ?? "",
       hydrationSourceSha: process.env.HYDRATION_SOURCE_SHA ?? "",

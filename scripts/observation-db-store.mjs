@@ -4,7 +4,7 @@
 // (docs/superpowers/specs/2026-09-05-observation-db-release-assets-design.md).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmod, copyFile, mkdtemp, open, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, mkdtemp, open, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -265,7 +265,39 @@ function gitPathExists(sourceSha, relative, options) {
   return true;
 }
 
-export async function resolveObservationDatabase({ sourceSha, out = null, expectSnapshotId = null, gitRoot = process.cwd(), check = false, deadline = Date.now() + RESOLVE_DEADLINE_MS, fetchImpl = fetch }) {
+async function tryCopyVerifiedCache(cacheDir, pointer, destination) {
+  if (!cacheDir) return null;
+  const cachedPath = path.join(path.resolve(cacheDir), `${pointer.database.sha256}.sqlite`);
+  let bytes;
+  try {
+    bytes = await readFile(cachedPath);
+  } catch {
+    return null;
+  }
+  if (bytes.length !== pointer.database.byteSize || hash(bytes) !== pointer.database.sha256) {
+    await chmod(cachedPath, 0o600).catch(() => {});
+    await unlink(cachedPath).catch(() => {});
+    return null;
+  }
+  await writeExclusive(destination, [bytes]);
+  return { sha256: pointer.database.sha256, byteSize: bytes.length };
+}
+
+async function populateVerifiedCache(cacheDir, pointer, sourcePath) {
+  if (!cacheDir) return;
+  try {
+    const dir = path.resolve(cacheDir);
+    await mkdir(dir, { recursive: true });
+    const cachedPath = path.join(dir, `${pointer.database.sha256}.sqlite`);
+    const temporary = `${cachedPath}.${process.pid}.tmp`;
+    await copyFile(sourcePath, temporary);
+    await rename(temporary, cachedPath).catch(async () => { await unlink(temporary).catch(() => {}); });
+  } catch {
+    // Cache population is best-effort; a failed cache write never fails resolve.
+  }
+}
+
+export async function resolveObservationDatabase({ sourceSha, out = null, expectSnapshotId = null, gitRoot = process.cwd(), check = false, deadline = Date.now() + RESOLVE_DEADLINE_MS, fetchImpl = fetch, cacheDir = process.env.OBSERVATION_DB_CACHE_DIR || null }) {
   if (typeof sourceSha !== "string" || !SHA_RE.test(sourceSha)) throw new Error("invalid source sha");
   if (expectSnapshotId !== null && !SNAPSHOT_RE.test(expectSnapshotId)) throw new Error("invalid expected snapshot id");
   const options = { gitRoot, deadline };
@@ -278,7 +310,11 @@ export async function resolveObservationDatabase({ sourceSha, out = null, expect
     if (expectSnapshotId !== null && pointer.snapshotId !== expectSnapshotId) throw new Error(`pointer snapshot ${pointer.snapshotId} does not match expected ${expectSnapshotId}`);
     if (check) return { mode: "pointer", snapshotId: pointer.snapshotId, sha256: pointer.database.sha256, byteSize: pointer.database.byteSize };
     if (!out) throw new Error("--out is required");
-    const verified = await downloadAsset({ pointer, destination: path.resolve(out), deadline, fetchImpl });
+    const resolvedOut = path.resolve(out);
+    const cached = await tryCopyVerifiedCache(cacheDir, pointer, resolvedOut);
+    if (cached) return { mode: "pointer", snapshotId: pointer.snapshotId, ...cached };
+    const verified = await downloadAsset({ pointer, destination: resolvedOut, deadline, fetchImpl });
+    await populateVerifiedCache(cacheDir, pointer, resolvedOut);
     return { mode: "pointer", snapshotId: pointer.snapshotId, ...verified };
   }
   // A commit that still tracks the blob predates the 2026-09-06 transition (spec section 7). The

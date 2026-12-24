@@ -68,6 +68,7 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "24"
+          cache: npm
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.13"
@@ -165,6 +166,7 @@ jobs:
           HYDRATION_SOURCE_SHA: ${{ steps.state.outputs.hydration_source_sha }}
           PRODUCTION_VERSION: ${{ steps.state.outputs.production_version }}
           PARENT_SNAPSHOT_ID: ${{ steps.state.outputs.parent_snapshot_id }}
+          OBSERVATION_DB_CACHE_DIR: ${{ runner.temp }}/observation-db-cache
         run: |
           set -euo pipefail
           RECOVERY_SOURCE="${RUNNER_TEMP}/recovery-source"
@@ -201,6 +203,7 @@ jobs:
           HYDRATION_SOURCE_SHA: ${{ steps.state.outputs.hydration_source_sha }}
           PRODUCTION_VERSION: ${{ steps.state.outputs.production_version }}
           PARENT_SNAPSHOT_ID: ${{ steps.state.outputs.parent_snapshot_id }}
+          OBSERVATION_DB_CACHE_DIR: ${{ runner.temp }}/observation-db-cache
         run: |
           set -euo pipefail
           PARENT_CAPTURE_DIR="${RUNNER_TEMP}/frozen-parent-input"
@@ -232,7 +235,7 @@ jobs:
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           set -euo pipefail
-          node scripts/update-trending.mjs --facts-out "${RUNNER_TEMP}/repository-facts.json" --budget-state "${RUNNER_TEMP}/event-budget.json"
+          node scripts/update-trending.mjs --facts-out "${RUNNER_TEMP}/repository-facts.json" --budget-state "${RUNNER_TEMP}/event-budget.json" --prior-heads "${RUNNER_TEMP}/prior-heads.json"
           node --input-type=module -e 'import { appendFileSync, readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); if(!/^[a-f0-9]{64}$/.test(value.sourceSetSha256 ?? "") || !/^[a-f0-9]{64}$/.test(value.runContextSha256 ?? "")) throw new Error("frozen facts binding is invalid"); appendFileSync(process.env.GITHUB_ENV,`FROZEN_SOURCE_SET_SHA256=${value.sourceSetSha256}\nFROZEN_RUN_CONTEXT_SHA256=${value.runContextSha256}\n`);' "${RUNNER_TEMP}/repository-facts.json"
           node --input-type=module -e 'import { appendFileSync, readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); appendFileSync(process.env.GITHUB_OUTPUT,`source_set_sha256=${value.sourceSetSha256}\nrun_context_sha256=${value.runContextSha256}\n`);' "${RUNNER_TEMP}/repository-facts.json"
       - name: Collect complete repository events

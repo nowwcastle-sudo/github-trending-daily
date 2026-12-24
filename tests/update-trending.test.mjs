@@ -374,6 +374,7 @@ test("excluded repositories never reach the candidate set", async () => {
   assert.equal(repositoryExclusion("NousResearch/Hermes-Agent")?.decidedOn, REPOSITORY_EXCLUSIONS["nousresearch/hermes-agent"].decidedOn);
   assert.equal(repositoryExclusion("Yetone/Magpie")?.decidedOn, "2026-11-27");
   assert.equal(repositoryExclusion("StablyAI/Orca")?.decidedOn, "2026-12-19");
+  assert.equal(repositoryExclusion("Earendil-Works/Pi")?.decidedOn, "2026-12-24");
   assert.equal(repositoryExclusion("owner/not-excluded"), null);
 
   // A trending page that lists an excluded slug yields a candidate set without it,
@@ -1972,4 +1973,66 @@ test("page snapshots require one complete run-context identity triple", () => {
     () => createPageSnapshot({ page: markedPage, summaryCache: {}, repos: mixedIdentity, statsDate: "2026-08-23" }),
     /run context identity/i,
   );
+});
+
+test("collectFrozenFacts preflight skips repositories exceeding the commit continuity cap and renumbers ranks gaplessly", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "trending-preflight-gap-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const makeHtml = (slugs, label) => slugs.map((slug, idx) =>
+    `<article class="Box-row"><h2><a href="/${slug}">${slug}</a></h2><span>${100 - idx} stars ${label}</span></article>`
+  ).join("\n");
+  const slugs = Array.from({ length: 11 }, (_, i) => `owner/preflight-${i}`);
+  const trending = {
+    "https://github.com/trending?since=daily": makeHtml(slugs, "today"),
+    "https://github.com/trending?since=weekly": makeHtml(slugs, "this week"),
+    "https://github.com/trending?since=monthly": makeHtml(slugs, "this month"),
+  };
+  const rest = successfulGithubFetch();
+  const priorSha = "1".repeat(40);
+  const priorHeadsPath = join(directory, "prior-heads.json");
+  await writeFile(priorHeadsPath, JSON.stringify({
+    version: 1,
+    snapshotId: "20260822150000-aaaaaaaaaaaaaaaa",
+    scope: "all_historical",
+    parentDatabaseSha256: "2".repeat(64),
+    snapshotSeq: 1,
+    headCount: 2,
+    headsSha256: "3".repeat(64),
+    heads: {
+      "owner/preflight-2": { branch: "main", headSha: priorSha },
+      "owner/preflight-3": { branch: "main", headSha: priorSha },
+    },
+  }));
+  const factsOut = join(directory, "facts.json");
+  const budgetStatePath = join(directory, "budget.json");
+  const origin = Date.parse("2026-08-23T00:00:00Z");
+  const payload = await collectFrozenFacts({
+    factsOut,
+    budgetStatePath,
+    priorHeadsPath,
+    context: createRunContext(new Date(origin), { snapshotId: "20260822150000-aaaaaaaaaaaaaaaa", sourceSha: "a".repeat(40) }),
+    inputSourceSha: "b".repeat(40),
+    hydrationSourceSha: "a".repeat(40),
+    productionManifestStatus: "verified_v1",
+    productionManifestSha256: "c".repeat(64),
+    eventOriginEpochMs: origin,
+    now: () => origin,
+    fetchImpl: async (url, options) => {
+      if (trending[url]) return new Response(trending[url], { status: 200, headers: { "content-type": "text/html" } });
+      if (url.includes("/repos/owner/preflight-2/compare/")) {
+        return jsonResponse(200, { status: "ahead", ahead_by: 9753, behind_by: 0 });
+      }
+      if (url.includes("/repos/owner/preflight-3/compare/")) {
+        return jsonResponse(200, { status: "ahead", ahead_by: 42, behind_by: 0 });
+      }
+      return rest(url, options);
+    },
+  });
+  assert.equal(payload.repositories.length, 10);
+  assert.equal(payload.repositories.some(r => r.slug === "owner/preflight-2"), false);
+  assert.equal(payload.repositories.some(r => r.slug === "owner/preflight-3"), true);
+  assert.deepEqual(payload.repositories.map(r => r.display_rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  for (const period of ["daily", "weekly", "monthly"]) {
+    assert.deepEqual(payload.repositories.map(r => r[`rank_${period}`]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  }
 });

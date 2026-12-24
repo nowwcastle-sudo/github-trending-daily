@@ -1168,3 +1168,34 @@ test("a linear history keeps the exact order GitHub returned", async () => {
   });
   assert.deepEqual(events.commits.map(value => [value.sha, value.firstObservedOrdinal]), [[head, 1], [sha("d"), 2]]);
 });
+
+test("commit continuity gap error includes ahead_by count and concurrent collection preserves input order", async () => {
+  const prior = sha("a");
+  const head = sha("b");
+  const baseFetch = successfulFetch({ commits: [commit(head, [sha("c")])] });
+  await assert.rejects(
+    collectRepositoryEvents([repo], {
+      previous: { "owner/repo": { branch: "main", headSha: prior } },
+      fetchImpl: async (url, options) => {
+        if (url.includes("/compare/")) return response(200, { status: "ahead", ahead_by: 9753, behind_by: 0 });
+        return baseFetch(url, options);
+      },
+    }),
+    /Commit continuity gap for owner\/repo \(9753 commits ahead, cap 8000\)/,
+  );
+
+  const repos = Array.from({ length: 12 }, (_, idx) => ({
+    slug: `owner/repo-${idx}`,
+    default_branch: "main",
+    default_branch_head_sha: sha("b"),
+  }));
+  const ordered = await collectRepositoryEvents(repos, {
+    fetchImpl: async (url, options) => {
+      const idx = Number(url.match(/repo-(\d+)/)?.[1] ?? 0);
+      await new Promise(resolve => setTimeout(resolve, (12 - idx) * 2));
+      return successfulFetch()(url, options);
+    },
+  });
+  assert.deepEqual(ordered.heads.map(h => h.slug), repos.map(r => r.slug));
+  assert.deepEqual(ordered.estimates.map(e => e.slug), repos.map(r => r.slug));
+});
