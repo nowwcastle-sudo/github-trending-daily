@@ -751,3 +751,43 @@ test("the gh binary override is refused inside GitHub Actions", { timeout: 60_00
     /gh binary override is refused/i);
   assert.equal((await readFile(gh.log, "utf8")).trim(), "", "the refusal happens before gh runs");
 });
+
+test("resolveObservationDatabase reuses a verified cache hit and recovers from a corrupted cache entry", { timeout: 60_000 }, async t => {
+  const directory = await scratchDirectory(t, "obs-cache-");
+  const pointer = pointerFor();
+  const git = await fakeGit(directory, { pointer });
+  const cacheDir = join(directory, "cache");
+  let requests = 0;
+  const fetchImpl = async () => {
+    requests += 1;
+    return new Response(DB, { status: 200 });
+  };
+  isolateEnv(t, { ...git });
+
+  const firstOut = join(directory, "first.sqlite");
+  const first = await resolveObservationDatabase({
+    sourceSha: SHA, out: firstOut, expectSnapshotId: SNAPSHOT, gitRoot: directory, cacheDir, fetchImpl,
+  });
+  assert.equal(requests, 1);
+  assert.equal(first.sha256, pointer.database.sha256);
+
+  const secondOut = join(directory, "second.sqlite");
+  const second = await resolveObservationDatabase({
+    sourceSha: SHA, out: secondOut, expectSnapshotId: SNAPSHOT, gitRoot: directory, cacheDir, fetchImpl,
+  });
+  assert.equal(requests, 1, "verified cache hit avoids a second HTTP download");
+  assert.equal(second.sha256, pointer.database.sha256);
+  assert.deepEqual(await readFile(secondOut), DB);
+
+  // Corrupt cached file: resolve must reject the bad bytes and re-download cleanly.
+  const cachedFile = join(cacheDir, `${pointer.database.sha256}.sqlite`);
+  await chmod(cachedFile, 0o600);
+  await writeFile(cachedFile, Buffer.from("corrupted"));
+  const thirdOut = join(directory, "third.sqlite");
+  const third = await resolveObservationDatabase({
+    sourceSha: SHA, out: thirdOut, expectSnapshotId: SNAPSHOT, gitRoot: directory, cacheDir, fetchImpl,
+  });
+  assert.equal(requests, 2, "corrupted cache triggers a fresh verified download");
+  assert.equal(third.sha256, pointer.database.sha256);
+  assert.deepEqual(await readFile(thirdOut), DB);
+});

@@ -457,7 +457,10 @@ async function diagnoseContinuity(slug, branch, priorHead, currentHead, context)
   const head = await json(ref, `branch continuity for ${slug}`);
   if (!head?.object || !SHA.test(head.object.sha ?? "") || head.object.sha !== currentHead) throw new Error(`Ambiguous commit continuity for ${slug}`);
   if (result.status === "behind" || result.status === "diverged") return "history_rewritten";
-  throw new Error(`Commit continuity gap for ${slug}`);
+  const aheadDetail = Number.isSafeInteger(result.ahead_by)
+    ? ` (${result.ahead_by} commits ahead, cap ${EVENT_LIMITS.maxCommitPages * 100})`
+    : "";
+  throw new Error(`Commit continuity gap for ${slug}${aheadDetail}`);
 }
 
 // GitHub lists commits newest first by committer date, which is not a topological order:
@@ -546,6 +549,22 @@ async function collectCommits(repo, previous, context) {
   return { head: { slug, branch, headSha, transition: "fast_forward" }, commits: reverseTopologicalOrder(records, headSha, slug) };
 }
 
+const EVENT_CONCURRENCY = 6;
+
+async function mapWithConcurrency(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  const count = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: count }, async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      results[index] = await worker(items[index], index);
+    }
+  }));
+  return results;
+}
+
 export async function collectRepositoryEvents(repositories, {
   previous = {},
   fetchImpl = globalThis.fetch,
@@ -568,24 +587,38 @@ export async function collectRepositoryEvents(repositories, {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
   const context = { fetchImpl, sleep, budget, githubHeaders };
+  const seen = new Set();
+  const normalized = repositories.map(repository => {
+    const slug = normalizeSlug(repository?.slug);
+    if (seen.has(slug.toLowerCase())) throw new Error(`Duplicate repository event input: ${slug}`);
+    seen.add(slug.toLowerCase());
+    return { repository, slug };
+  });
+  const perRepo = await mapWithConcurrency(normalized, EVENT_CONCURRENCY, async ({ repository, slug }) => {
+    const pages = await collectReleaseInventory(slug, context);
+    const inventory = pages.flatMap(page => page.records);
+    const latestReleaseId = await latestRelease(slug, pages, context);
+    const commitEvents = await collectCommits(repository, previous, context);
+    return {
+      slug,
+      inventory,
+      latestReleaseId,
+      head: commitEvents.head,
+      commits: commitEvents.commits,
+      estimate: { slug, rows: [], sourcePayloadSha256: OSS_ESTIMATE_DISCONTINUATION_SHA256, publicRows: [] },
+    };
+  });
   const releases = [];
   const latestReleaseIds = {};
   const commits = [];
   const heads = [];
   const estimates = [];
-  const seen = new Set();
-  for (const repository of repositories) {
-    const slug = normalizeSlug(repository?.slug);
-    if (seen.has(slug.toLowerCase())) throw new Error(`Duplicate repository event input: ${slug}`);
-    seen.add(slug.toLowerCase());
-    const pages = await collectReleaseInventory(slug, context);
-    const inventory = pages.flatMap(page => page.records);
-    releases.push(...inventory);
-    latestReleaseIds[slug.toLowerCase()] = await latestRelease(slug, pages, context);
-    const commitEvents = await collectCommits(repository, previous, context);
-    heads.push(commitEvents.head);
-    commits.push(...commitEvents.commits);
-    estimates.push({ slug, rows: [], sourcePayloadSha256: OSS_ESTIMATE_DISCONTINUATION_SHA256, publicRows: [] });
+  for (const entry of perRepo) {
+    releases.push(...entry.inventory);
+    latestReleaseIds[entry.slug.toLowerCase()] = entry.latestReleaseId;
+    heads.push(entry.head);
+    commits.push(...entry.commits);
+    estimates.push(entry.estimate);
   }
   return Object.freeze({ releases: Object.freeze(releases), latestReleaseIds, commits: Object.freeze(commits), heads: Object.freeze(heads), estimates: Object.freeze(estimates), budgetReceipt: budget.receipt() });
 }

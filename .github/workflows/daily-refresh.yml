@@ -55,11 +55,13 @@ jobs:
             exit 1
           fi
           REFRESH_ORIGIN_EPOCH_MS="$(printf '%s' "$EPOCHREALTIME" | tr -d '.' | cut -c1-13)"
-          echo "REFRESH_ORIGIN_EPOCH_MS=$REFRESH_ORIGIN_EPOCH_MS" >> "$GITHUB_ENV"
-          echo "EVENT_ORIGIN_EPOCH_MS=$REFRESH_ORIGIN_EPOCH_MS" >> "$GITHUB_ENV"
-          echo "REFRESH_HARD_DEADLINE_EPOCH_MS=$(( 10#$REFRESH_ORIGIN_EPOCH_MS + 6900000 ))" >> "$GITHUB_ENV"
-          echo "REFRESH_EVENT_DEADLINE_EPOCH_MS=$(( 10#$REFRESH_ORIGIN_EPOCH_MS + 900000 ))" >> "$GITHUB_ENV"
-          echo "REFRESH_TEARDOWN_CUSHION_MS=300000" >> "$GITHUB_ENV"
+          {
+            echo "REFRESH_ORIGIN_EPOCH_MS=$REFRESH_ORIGIN_EPOCH_MS"
+            echo "EVENT_ORIGIN_EPOCH_MS=$REFRESH_ORIGIN_EPOCH_MS"
+            echo "REFRESH_HARD_DEADLINE_EPOCH_MS=$(( 10#$REFRESH_ORIGIN_EPOCH_MS + 6900000 ))"
+            echo "REFRESH_EVENT_DEADLINE_EPOCH_MS=$(( 10#$REFRESH_ORIGIN_EPOCH_MS + 900000 ))"
+            echo "REFRESH_TEARDOWN_CUSHION_MS=300000"
+          } >> "$GITHUB_ENV"
           echo "hard_deadline_epoch_ms=$(( 10#$REFRESH_ORIGIN_EPOCH_MS + 6900000 ))" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,6 +70,7 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "24"
+          cache: npm
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.13"
@@ -97,7 +100,10 @@ jobs:
           STATE_FILE="${RUNNER_TEMP}/production-state.json"
           node scripts/build-pages-artifact.mjs --inspect-manifest "$MANIFEST_FILE" --http-status "$HTTP_STATUS" --fallback-source-sha "$FALLBACK_SOURCE_SHA" > "$STATE_FILE"
           export ORIGINAL_SHA STATE_FILE
-          node --input-type=module -e 'import { appendFileSync, readFileSync } from "node:fs"; import { parseJsonStrict } from "./scripts/build-pages-artifact.mjs"; const value=parseJsonStrict(readFileSync(process.env.STATE_FILE),"verified production state",1024*1024); const keys=["manifestSha256","manifestStatus","snapshotId","sourceSha","version"]; if(Object.keys(value).sort().join("\\0")!==keys.sort().join("\\0")) throw new Error("invalid production state"); appendFileSync(process.env.GITHUB_OUTPUT,`hydration_source_sha=${value.sourceSha}\nproduction_version=${value.version}\nparent_snapshot_id=${value.snapshotId ?? ""}\nrecovery_version=${value.version}\noriginal_sha=${process.env.ORIGINAL_SHA}\n`); appendFileSync(process.env.GITHUB_ENV,`HYDRATION_SOURCE_SHA=${value.sourceSha}\nPRODUCTION_MANIFEST_STATUS=${value.manifestStatus}\nPRODUCTION_MANIFEST_SHA256=${value.manifestSha256 ?? ""}\nPRODUCTION_VERSION=${value.version}\nPARENT_SNAPSHOT_ID=${value.snapshotId ?? ""}\nINPUT_SOURCE_SHA=${process.env.ORIGINAL_SHA}\n`);'
+          node --input-type=module -e "$(cat <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs"; import { parseJsonStrict } from "./scripts/build-pages-artifact.mjs"; const value=parseJsonStrict(readFileSync(process.env.STATE_FILE),"verified production state",1024*1024); const keys=["manifestSha256","manifestStatus","snapshotId","sourceSha","version"]; if(Object.keys(value).sort().join("\\0")!==keys.sort().join("\\0")) throw new Error("invalid production state"); appendFileSync(process.env.GITHUB_OUTPUT,`hydration_source_sha=${value.sourceSha}\nproduction_version=${value.version}\nparent_snapshot_id=${value.snapshotId ?? ""}\nrecovery_version=${value.version}\noriginal_sha=${process.env.ORIGINAL_SHA}\n`); appendFileSync(process.env.GITHUB_ENV,`HYDRATION_SOURCE_SHA=${value.sourceSha}\nPRODUCTION_MANIFEST_STATUS=${value.manifestStatus}\nPRODUCTION_MANIFEST_SHA256=${value.manifestSha256 ?? ""}\nPRODUCTION_VERSION=${value.version}\nPARENT_SNAPSHOT_ID=${value.snapshotId ?? ""}\nINPUT_SOURCE_SHA=${process.env.ORIGINAL_SHA}\n`);
+          JS
+          )"
           HYDRATION_SOURCE_SHA="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); process.stdout.write(value.sourceSha);' "$STATE_FILE")"
           PRODUCTION_VERSION="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); process.stdout.write(String(value.version));' "$STATE_FILE")"
           PRODUCTION_MANIFEST_STATUS="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); process.stdout.write(value.manifestStatus);' "$STATE_FILE")"
@@ -165,6 +171,7 @@ jobs:
           HYDRATION_SOURCE_SHA: ${{ steps.state.outputs.hydration_source_sha }}
           PRODUCTION_VERSION: ${{ steps.state.outputs.production_version }}
           PARENT_SNAPSHOT_ID: ${{ steps.state.outputs.parent_snapshot_id }}
+          OBSERVATION_DB_CACHE_DIR: ${{ runner.temp }}/observation-db-cache
         run: |
           set -euo pipefail
           RECOVERY_SOURCE="${RUNNER_TEMP}/recovery-source"
@@ -201,6 +208,7 @@ jobs:
           HYDRATION_SOURCE_SHA: ${{ steps.state.outputs.hydration_source_sha }}
           PRODUCTION_VERSION: ${{ steps.state.outputs.production_version }}
           PARENT_SNAPSHOT_ID: ${{ steps.state.outputs.parent_snapshot_id }}
+          OBSERVATION_DB_CACHE_DIR: ${{ runner.temp }}/observation-db-cache
         run: |
           set -euo pipefail
           PARENT_CAPTURE_DIR="${RUNNER_TEMP}/frozen-parent-input"
@@ -216,7 +224,10 @@ jobs:
             EXPECTED_PARENT=none
           fi
           chmod 0555 "$PARENT_CAPTURE_DIR"
-          node --input-type=module -e 'import { appendFileSync, writeFileSync } from "node:fs"; import { createRunContext } from "./scripts/run-context.mjs"; const parent=process.env.PRODUCTION_VERSION === "1" ? {snapshotId:process.env.PARENT_SNAPSHOT_ID,sourceSha:process.env.HYDRATION_SOURCE_SHA} : {snapshotId:null,sourceSha:null}; const context=createRunContext(new Date(Number(process.env.REFRESH_ORIGIN_EPOCH_MS)),parent); const encoded=JSON.stringify(context); writeFileSync(process.argv[1],encoded); appendFileSync(process.env.GITHUB_ENV,`RUN_CONTEXT_JSON=${encoded}\n`); appendFileSync(process.env.GITHUB_OUTPUT,`snapshot_id=${context.snapshotId}\n`);' "${RUNNER_TEMP}/run-context.json"
+          node --input-type=module -e "$(cat <<'JS'
+          import { appendFileSync, writeFileSync } from "node:fs"; import { createRunContext } from "./scripts/run-context.mjs"; const parent=process.env.PRODUCTION_VERSION === "1" ? {snapshotId:process.env.PARENT_SNAPSHOT_ID,sourceSha:process.env.HYDRATION_SOURCE_SHA} : {snapshotId:null,sourceSha:null}; const context=createRunContext(new Date(Number(process.env.REFRESH_ORIGIN_EPOCH_MS)),parent); const encoded=JSON.stringify(context); writeFileSync(process.argv[1],encoded); appendFileSync(process.env.GITHUB_ENV,`RUN_CONTEXT_JSON=${encoded}\n`); appendFileSync(process.env.GITHUB_OUTPUT,`snapshot_id=${context.snapshotId}\n`);
+          JS
+          )" "${RUNNER_TEMP}/run-context.json"
           python scripts/derive_repository_artifacts.py export-parent-inputs --parent-database "$PARENT_DATABASE" --baseline-receipt data/legacy-observation-baseline.json --expected-parent-snapshot "$EXPECTED_PARENT" --production-source-sha "$HYDRATION_SOURCE_SHA" --parent-evidence-out "${RUNNER_TEMP}/parent-evidence.json" --prior-heads-out "${RUNNER_TEMP}/prior-heads.json"
           python scripts/derive_repository_artifacts.py verify-parent-inputs --parent-database "$PARENT_DATABASE" --parent-evidence "${RUNNER_TEMP}/parent-evidence.json" --prior-heads "${RUNNER_TEMP}/prior-heads.json"
           if git cat-file -e "$HYDRATION_SOURCE_SHA:data/observation-db.pointer.json" 2>/dev/null; then
@@ -232,9 +243,15 @@ jobs:
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           set -euo pipefail
-          node scripts/update-trending.mjs --facts-out "${RUNNER_TEMP}/repository-facts.json" --budget-state "${RUNNER_TEMP}/event-budget.json"
-          node --input-type=module -e 'import { appendFileSync, readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); if(!/^[a-f0-9]{64}$/.test(value.sourceSetSha256 ?? "") || !/^[a-f0-9]{64}$/.test(value.runContextSha256 ?? "")) throw new Error("frozen facts binding is invalid"); appendFileSync(process.env.GITHUB_ENV,`FROZEN_SOURCE_SET_SHA256=${value.sourceSetSha256}\nFROZEN_RUN_CONTEXT_SHA256=${value.runContextSha256}\n`);' "${RUNNER_TEMP}/repository-facts.json"
-          node --input-type=module -e 'import { appendFileSync, readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); appendFileSync(process.env.GITHUB_OUTPUT,`source_set_sha256=${value.sourceSetSha256}\nrun_context_sha256=${value.runContextSha256}\n`);' "${RUNNER_TEMP}/repository-facts.json"
+          node scripts/update-trending.mjs --facts-out "${RUNNER_TEMP}/repository-facts.json" --budget-state "${RUNNER_TEMP}/event-budget.json" --prior-heads "${RUNNER_TEMP}/prior-heads.json"
+          node --input-type=module -e "$(cat <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); if(!/^[a-f0-9]{64}$/.test(value.sourceSetSha256 ?? "") || !/^[a-f0-9]{64}$/.test(value.runContextSha256 ?? "")) throw new Error("frozen facts binding is invalid"); appendFileSync(process.env.GITHUB_ENV,`FROZEN_SOURCE_SET_SHA256=${value.sourceSetSha256}\nFROZEN_RUN_CONTEXT_SHA256=${value.runContextSha256}\n`);
+          JS
+          )" "${RUNNER_TEMP}/repository-facts.json"
+          node --input-type=module -e "$(cat <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); appendFileSync(process.env.GITHUB_OUTPUT,`source_set_sha256=${value.sourceSetSha256}\nrun_context_sha256=${value.runContextSha256}\n`);
+          JS
+          )" "${RUNNER_TEMP}/repository-facts.json"
       - name: Collect complete repository events
         id: events
         shell: bash
