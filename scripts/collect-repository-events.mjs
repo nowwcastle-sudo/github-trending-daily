@@ -512,15 +512,17 @@ async function diagnoseContinuity(slug, branch, priorHead, currentHead, context)
   const unrelated = compare?.status === 404;
   const result = unrelated ? { status: "diverged" } : await json(compare, `commit continuity for ${slug}`);
   if (!result || typeof result !== "object" || !["ahead", "behind", "diverged", "identical"].includes(result.status)) throw new Error(`Ambiguous commit continuity for ${slug}`);
-  const ref = await request(`${base}/git/ref/heads/${encodeURIComponent(branch)}`, { ...context, operation: "branch continuity", headers: context.githubHeaders });
-  const head = await json(ref, `branch continuity for ${slug}`);
-  if (!head?.object || !SHA.test(head.object.sha ?? "") || head.object.sha !== currentHead) throw new Error(`Ambiguous commit continuity for ${slug}`);
-  if (result.status === "behind" || result.status === "diverged") return { transition: "history_rewritten" };
   const cap = EVENT_LIMITS.maxCommitPages * 100;
+  // Decided before the branch check: the comparison named both SHAs, and a repository busy enough
+  // to exceed the cap usually pushes again while we look.
   // >= : the prior head of a gap of exactly `cap` commits sits one past the last scanned page.
   if (Number.isSafeInteger(result.ahead_by) && result.ahead_by >= cap) {
     return { transition: "history_rewritten", rebaseline: `commit gap of ${result.ahead_by} commits reaches the ${cap}-commit scan cap; commit events for this window are omitted` };
   }
+  const ref = await request(`${base}/git/ref/heads/${encodeURIComponent(branch)}`, { ...context, operation: "branch continuity", headers: context.githubHeaders });
+  const head = await json(ref, `branch continuity for ${slug}`);
+  if (!head?.object || !SHA.test(head.object.sha ?? "") || head.object.sha !== currentHead) throw new Error(`Ambiguous commit continuity for ${slug}`);
+  if (result.status === "behind" || result.status === "diverged") return { transition: "history_rewritten" };
   const aheadDetail = Number.isSafeInteger(result.ahead_by) ? ` (${result.ahead_by} commits ahead, cap ${cap})` : "";
   throw new Error(`Commit continuity gap for ${slug}${aheadDetail}`);
 }

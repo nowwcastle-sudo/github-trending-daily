@@ -122,6 +122,16 @@ test("commit gap boundary: 7999 fast-forwards, 8000 is re-baselined after one co
   assert.match(over.events.rebaselined[0].reason, /8000 commits/);
 });
 
+test("a busy repository that pushes during the comparison is still re-baselined", async () => {
+  const fetchImpl = github({ listings: { "owner/ok-0": history("owner/ok-0", 100) }, ahead: { "owner/ok-0": 12000 } });
+  const events = await collectRepositoryEvents(repos("owner/ok-0"), {
+    previous: priorFor("owner/ok-0", 12000), sleep: async () => {},
+    fetchImpl: async url => url.includes("/git/ref/") ? reply(200, { object: { sha: hex(99999) } }) : fetchImpl(url),
+  });
+  assert.equal(events.heads[0].transition, "history_rewritten");
+  assert.equal(events.rebaselined.length, 1);
+});
+
 test("an ordinary two-page advance is unaffected by the gap preflight", async () => {
   const events = await collect(repos("owner/ok-0"), {
     listings: { "owner/ok-0": history("owner/ok-0", 150) }, ahead: { "owner/ok-0": 150 },
