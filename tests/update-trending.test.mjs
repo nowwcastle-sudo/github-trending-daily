@@ -923,8 +923,8 @@ test("transactional boundary completes facts and events before paid enrichment",
   assert.equal(result.facts.length, 10);
   assert.equal(result.events.releases.length, 10);
   assert.equal(result.events.estimates.every(value => value.rows.length === 0), true);
-  assert.equal(result.events.budgetReceipt.logicalRequests, 100);
-  assert.equal(result.events.budgetReceipt.httpAttempts, 100);
+  assert.equal(result.events.budgetReceipt.logicalRequests, 90);
+  assert.equal(result.events.budgetReceipt.httpAttempts, 90);
 });
 
 test("transactional facts reject numeric request-budget overrides", async () => {

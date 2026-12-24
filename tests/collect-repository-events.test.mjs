@@ -277,7 +277,7 @@ test("event CLI consumes exact temp facts, prior heads, and the persisted facts 
   assert.equal(verifierCalls, 1);
   assert.equal(events.releases.length, 20);
   assert.deepEqual(events.latestReleaseIds, Object.fromEntries(repositories.map(value => [value.slug, 1])));
-  assert.equal(events.budgetReceipt.logicalRequests, 93);
+  assert.equal(events.budgetReceipt.logicalRequests, 83);
   assert.deepEqual(JSON.parse(await readFile(eventsOut, "utf8")), events);
 
   let evidenceSwapFetches = 0;
@@ -334,6 +334,43 @@ test("event CLI consumes exact temp facts, prior heads, and the persisted facts 
   }), /parent|database|changed/i);
   assert.equal(swapFetches > 0, true);
   assert.equal(existsSync(swappedEventsOut), false);
+
+  const summaryPath = join(directory, "step-summary.md");
+  const priorSummaryEnv = process.env.GITHUB_STEP_SUMMARY;
+  process.env.GITHUB_STEP_SUMMARY = summaryPath;
+  try {
+    await writeFile(budgetStatePath, `${JSON.stringify({
+      version: 1,
+      ...facts.budgetReceipt,
+      lastObservedEpochMs: origin,
+    })}\n`);
+    await assert.rejects(runFrozenEventCollection({
+      factsPath,
+      eventsOut: join(directory, "rate-limited-events.json"),
+      budgetStatePath,
+      priorHeadsPath,
+      parentEvidencePath,
+      parentDatabasePath: join(directory, "missing-parent-2.sqlite"),
+      verifyParentInputs: async () => {},
+      fetchImpl: async () => new Response(JSON.stringify({ message: "API rate limit exceeded" }), {
+        status: 403,
+        headers: {
+          "content-type": "application/json",
+          "x-ratelimit-remaining": "0",
+          "x-ratelimit-limit": "1000",
+          "x-ratelimit-used": "1000",
+        },
+      }),
+      now: () => origin,
+    }), /rate limit reached/i);
+    const summaryText = await readFile(summaryPath, "utf8");
+    assert.match(summaryText, /GitHub Event Collection Budget \(failed\)/);
+    assert.match(summaryText, /HTTP attempts: \d+ \(304 Not Modified: 0, billable upper bound: \d+\)/);
+    assert.match(summaryText, /Rate limit header: 0\/1000 remaining \(used 1000\)/);
+  } finally {
+    if (priorSummaryEnv === undefined) delete process.env.GITHUB_STEP_SUMMARY;
+    else process.env.GITHUB_STEP_SUMMARY = priorSummaryEnv;
+  }
 });
 
 test("parent verifier failures retain no subprocess content", async t => {
@@ -764,25 +801,21 @@ function networkFailure(code, secret = "NETWORK-SECRET-SENTINEL-DO-NOT-LOG") {
 }
 
 test("a transient network reset on release revalidation retries inside the fixed attempt budget", async () => {
-  const base = successfulFetch();
+  const base = successfulFetch({ releasePages: [[release(1)], [release(2)]] });
   const sleeps = [];
   let revalidationAttempts = 0;
-  let inventoryCalls = 0;
   const events = await collectRepositoryEvents([repo], {
     fetchImpl: async (url, options) => {
-      if (new URL(url).pathname.endsWith("/releases")) {
-        inventoryCalls += 1;
-        if (inventoryCalls >= 2) {
-          revalidationAttempts += 1;
-          if (revalidationAttempts <= 2) throw networkFailure("ECONNRESET");
-        }
+      if (new URL(url).pathname.endsWith("/releases") && options.headers?.["If-None-Match"]) {
+        revalidationAttempts += 1;
+        if (revalidationAttempts <= 2) throw networkFailure("ECONNRESET");
       }
       return base(url, options);
     },
     sleep: async milliseconds => { sleeps.push(milliseconds); },
   });
   assert.equal(events.releases.length, 2);
-  assert.equal(revalidationAttempts, 3);
+  assert.equal(revalidationAttempts, 4);
   assert.deepEqual(sleeps, [2000, 8000]);
   assert.equal(events.budgetReceipt.httpAttempts - events.budgetReceipt.logicalRequests, 2);
 });
@@ -824,21 +857,28 @@ test("deterministic or unknown transport failures are not retried and are classi
 });
 
 test("release records normalize the DB identity and weak ETags require byte-equivalent revalidation", async () => {
-  let calls = 0;
+  let page1Calls = 0;
   const uppercase = { ...repo, slug: "Owner/Repo" };
   const events = await collectRepositoryEvents([uppercase], {
     fetchImpl: async (url, options) => {
       const value = new URL(url);
       if (value.pathname.endsWith("/releases/latest")) return response(200, release(1));
       if (value.pathname.endsWith("/releases")) {
-        calls += 1;
-        return response(200, [release(calls === 2 ? 2 : 1)], { etag: 'W/"weak"' });
+        const page = Number(value.searchParams.get("page"));
+        if (page === 1) {
+          page1Calls += 1;
+          return response(200, [release(page1Calls === 2 ? 3 : 1)], {
+            etag: 'W/"weak-1"',
+            link: '<https://api.github.com/repos/Owner/Repo/releases?per_page=100&page=2>; rel="next"',
+          });
+        }
+        return response(200, [release(2)], { etag: 'W/"weak-2"' });
       }
       return successfulFetch()(url, options);
     },
   }).catch(error => error);
   assert.match(events.message, /Release revalidation changed/);
-  assert.equal(calls, 2);
+  assert.equal(page1Calls, 2);
   const identity = await collectRepositoryEvents([uppercase], { fetchImpl: successfulFetch() });
   assert.deepEqual(Object.keys(identity.releases[0]).sort(), ["created_at", "draft", "html_url", "metadata_sha256", "name", "prerelease", "published_at", "release_id", "slug", "tag_name", "target_commitish"]);
   assert.equal(identity.releases[0].slug, "owner/repo");
@@ -860,20 +900,83 @@ test("release records normalize the DB identity and weak ETags require byte-equi
 });
 
 test("weak release revalidation ignores fields outside the stored release contract", async () => {
-  let calls = 0;
+  let page1Calls = 0;
+  let page2Calls = 0;
   const events = await collectRepositoryEvents([repo], {
     fetchImpl: async (url, options) => {
       const value = new URL(url);
       if (value.pathname.endsWith("/releases")) {
-        calls += 1;
-        return response(200, [{ ...release(1), assets: [{ download_count: calls }] }], { etag: 'W/"weak"' });
+        const page = Number(value.searchParams.get("page"));
+        if (page === 1) {
+          page1Calls += 1;
+          return response(200, [{ ...release(1), assets: [{ download_count: page1Calls }] }], {
+            etag: 'W/"weak-1"',
+            link: '<https://api.github.com/repos/owner/repo/releases?per_page=100&page=2>; rel="next"',
+          });
+        }
+        page2Calls += 1;
+        return response(200, [{ ...release(2), assets: [{ download_count: page2Calls }] }], { etag: 'W/"weak-2"' });
       }
       return successfulFetch()(url, options);
     },
   });
-  assert.equal(calls, 2);
-  assert.equal(events.releases.length, 1);
+  assert.equal(page1Calls, 2);
+  assert.equal(page2Calls, 2);
+  assert.equal(events.releases.length, 2);
   assert.equal(events.releases[0].release_id, 1);
+});
+
+test("single-page release inventory skips revalidation and records telemetry", async () => {
+  let releaseCalls = 0;
+  const telemetry = { notModified304: 0, skippedSinglePageRevalidations: 0, rateLimitRemaining: null, rateLimitLimit: null, rateLimitUsed: null };
+  const events = await collectRepositoryEvents([repo], {
+    telemetry,
+    fetchImpl: async (url, options) => {
+      const value = new URL(url);
+      if (value.pathname.endsWith("/releases")) {
+        releaseCalls += 1;
+        return response(200, [release(1)], { etag: 'W/"single"', "x-ratelimit-remaining": "950", "x-ratelimit-limit": "1000", "x-ratelimit-used": "50" });
+      }
+      return successfulFetch()(url, options);
+    },
+  });
+  assert.equal(releaseCalls, 1);
+  assert.equal(events.releases.length, 1);
+  assert.equal(telemetry.skippedSinglePageRevalidations, 1);
+  assert.equal(telemetry.notModified304, 0);
+  assert.equal(telemetry.rateLimitRemaining, 950);
+  assert.equal(telemetry.rateLimitLimit, 1000);
+  assert.equal(telemetry.rateLimitUsed, 50);
+});
+
+test("multi-page release revalidation sends weak ETag via If-None-Match and counts 304 responses", async () => {
+  const ifNoneMatchHeaders = [];
+  const telemetry = { notModified304: 0, skippedSinglePageRevalidations: 0, rateLimitRemaining: null, rateLimitLimit: null, rateLimitUsed: null };
+  const events = await collectRepositoryEvents([repo], {
+    telemetry,
+    fetchImpl: async (url, options) => {
+      const value = new URL(url);
+      if (value.pathname.endsWith("/releases")) {
+        const page = Number(value.searchParams.get("page"));
+        const etag = `W/"weak-${page}"`;
+        if (options.headers?.["If-None-Match"]) {
+          ifNoneMatchHeaders.push(options.headers["If-None-Match"]);
+          assert.equal(options.headers["If-None-Match"], etag);
+          return new Response(null, { status: 304, headers: { etag } });
+        }
+        const headers = page === 1
+          ? { etag, link: '<https://api.github.com/repos/owner/repo/releases?per_page=100&page=2>; rel="next"' }
+          : { etag };
+        return response(200, [release(page)], headers);
+      }
+      return successfulFetch()(url, options);
+    },
+  });
+  assert.deepEqual(ifNoneMatchHeaders, ['W/"weak-1"', 'W/"weak-2"']);
+  assert.equal(events.releases.length, 2);
+  assert.equal(telemetry.notModified304, 2);
+  assert.equal(telemetry.skippedSinglePageRevalidations, 0);
+  assert.equal(events.budgetReceipt.httpAttempts - telemetry.notModified304, 3);
 });
 
 test("malformed release URLs are rejected without retaining upstream URL content", async () => {
@@ -1073,7 +1176,7 @@ test("collection budget exposes capability methods but no mutable deadline, coun
   const before = budget.receipt();
   await collectRepositoryEvents([repo], { fetchImpl: successfulFetch(), collectionContext: context });
   const after = budget.receipt();
-  assert.equal(after.logicalRequests - before.logicalRequests, 3);
+  assert.equal(after.logicalRequests - before.logicalRequests, 2);
   assert.equal(after.eventDeadlineEpochMs, before.eventDeadlineEpochMs);
 });
 
@@ -1209,4 +1312,53 @@ test("an over-cap gap is re-baselined and concurrent collection preserves input 
   });
   assert.deepEqual(ordered.heads.map(h => h.slug), repos.map(r => r.slug));
   assert.deepEqual(ordered.estimates.map(e => e.slug), repos.map(r => r.slug));
+});
+
+test("429 whose window outlasts the retry schedule stops without further requests", async () => {
+  for (const headers of [{ "retry-after": "999" }, { "x-ratelimit-remaining": "0" }]) {
+    let attempts = 0;
+    await assert.rejects(collectRepositoryEvents([repo], {
+      fetchImpl: async () => { attempts += 1; return response(429, { message: "slow down" }, headers); },
+      sleep: async () => { assert.fail("must not sleep"); },
+    }), /rate limit reached .status 429/);
+    assert.equal(attempts, 1);
+  }
+});
+
+test("403 rate limit without limit headers is systemic, not a repository quarantine", async () => {
+  await assert.rejects(collectRepositoryEvents([repo], {
+    fetchImpl: async () => response(403, { message: "You have exceeded a secondary rate limit." }),
+  }), /rate limit reached .status 403/);
+});
+
+test("a full last page is revalidated by Link identity instead of trusting 304", async () => {
+  const next = page => `<https://api.github.com/repos/owner/repo/releases?per_page=100&page=${page}>; rel="next"`;
+  const full = Array.from({ length: 100 }, (_, index) => release(index + 101));
+  let page2Calls = 0;
+  await assert.rejects(collectRepositoryEvents([repo], {
+    fetchImpl: async (url, options) => {
+      const value = new URL(url);
+      if (value.pathname.endsWith("/releases/latest") || !value.pathname.endsWith("/releases")) return successfulFetch()(url, options);
+      if (value.searchParams.get("page") !== "2") {
+        if (options.headers["If-None-Match"]) return new Response(null, { status: 304 });
+        return response(200, [release(1)], { etag: 'W/"p1"', link: next(2) });
+      }
+      page2Calls += 1;
+      if (options.headers["If-None-Match"]) return new Response(null, { status: 304 });
+      return response(200, full, { etag: 'W/"p2"', ...(page2Calls === 2 ? { link: next(3) } : {}) });
+    },
+  }), /Release revalidation changed for owner.repo page 2/);
+});
+
+test("429 with a retry-after inside the whole schedule is still retried to success", async () => {
+  let limited = 0;
+  const events = await collectRepositoryEvents([repo], {
+    fetchImpl: async (url, options) => {
+      if (limited < 4) { limited += 1; return response(429, { message: "slow down" }, { "retry-after": "60" }); }
+      return successfulFetch()(url, options);
+    },
+    sleep: async () => {},
+  });
+  assert.equal(limited, 4);
+  assert.equal(events.heads.length, 1);
 });
