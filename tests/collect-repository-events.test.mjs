@@ -365,7 +365,7 @@ test("event CLI consumes exact temp facts, prior heads, and the persisted facts 
     }), /rate limit reached/i);
     const summaryText = await readFile(summaryPath, "utf8");
     assert.match(summaryText, /GitHub Event Collection Budget \(failed\)/);
-    assert.match(summaryText, /HTTP attempts: \d+ \(304 Not Modified: 0, billable: \d+\)/);
+    assert.match(summaryText, /HTTP attempts: \d+ \(304 Not Modified: 0, billable upper bound: \d+\)/);
     assert.match(summaryText, /Rate limit header: 0\/1000 remaining \(used 1000\)/);
   } finally {
     if (priorSummaryEnv === undefined) delete process.env.GITHUB_STEP_SUMMARY;
@@ -1348,4 +1348,17 @@ test("a full last page is revalidated by Link identity instead of trusting 304",
       return response(200, full, { etag: 'W/"p2"', ...(page2Calls === 2 ? { link: next(3) } : {}) });
     },
   }), /Release revalidation changed for owner.repo page 2/);
+});
+
+test("429 with a retry-after inside the whole schedule is still retried to success", async () => {
+  let limited = 0;
+  const events = await collectRepositoryEvents([repo], {
+    fetchImpl: async (url, options) => {
+      if (limited < 4) { limited += 1; return response(429, { message: "slow down" }, { "retry-after": "60" }); }
+      return successfulFetch()(url, options);
+    },
+    sleep: async () => {},
+  });
+  assert.equal(limited, 4);
+  assert.equal(events.heads.length, 1);
 });

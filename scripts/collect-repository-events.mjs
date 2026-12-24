@@ -339,7 +339,7 @@ async function request(url, { fetchImpl, sleep, budget, telemetry = null, operat
     // A 429 window that outlasts the schedule cannot be retried out, and a header-less 403 limit
     // must stop the run rather than quarantine one repository.
     if (response.status === 429 && (response.headers.get("x-ratelimit-remaining") === "0"
-      || Number(response.headers.get("retry-after")) * 1000 > retryDelaysMs.at(-1))) assertSystemicResponse(response);
+      || Number(response.headers.get("retry-after")) * 1000 > retryDelaysMs.reduce((total, delay) => total + delay))) assertSystemicResponse(response);
     if (response.status === 403 && /rate limit/i.test((await response.clone?.().json().catch(() => null))?.message ?? "")) {
       throw new SystemicError("GitHub rate limit reached (status 403)");
     }
@@ -488,7 +488,7 @@ async function collectReleaseInventory(slug, context) {
       ...context,
       operation: "release revalidation",
       headers,
-      allow304: Boolean(first.etag),
+      allow304: Boolean(etag),
       readResponse: async response => ({
         response,
         value: response.status === 304 ? null : await json(response, `release revalidation for ${slug}`),
@@ -1072,8 +1072,8 @@ function reportBudgetSummary(receipt, telemetry, status, stepSummaryPath = proce
       appendFileSync(
         stepSummaryPath,
         `### GitHub Event Collection Budget (${status})\n`
-        + `- Logical requests: ${summary.logicalRequests}\n`
-        + `- HTTP attempts: ${summary.httpAttempts} (304 Not Modified: ${summary.notModified304}, billable: ${summary.billableAttempts})\n`
+        + `- Logical requests (cumulative incl. facts): ${summary.logicalRequests}\n`
+        + `- HTTP attempts: ${summary.httpAttempts} (304 Not Modified: ${summary.notModified304}, billable upper bound: ${summary.billableAttempts})\n`
         + `- Single-page revalidations skipped: ${summary.skippedSinglePageRevalidations}\n`
         + `- Rate limit header: ${rateLimitText}\n\n`,
         "utf8",
