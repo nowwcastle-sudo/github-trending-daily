@@ -243,7 +243,7 @@ jobs:
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           set -euo pipefail
-          node scripts/update-trending.mjs --facts-out "${RUNNER_TEMP}/repository-facts.json" --budget-state "${RUNNER_TEMP}/event-budget.json" --prior-heads "${RUNNER_TEMP}/prior-heads.json"
+          node scripts/update-trending.mjs --facts-out "${RUNNER_TEMP}/repository-facts.json" --budget-state "${RUNNER_TEMP}/event-budget.json"
           node --input-type=module -e "$(cat <<'JS'
           import { appendFileSync, readFileSync } from "node:fs"; const value=JSON.parse(readFileSync(process.argv[1],"utf8")); if(!/^[a-f0-9]{64}$/.test(value.sourceSetSha256 ?? "") || !/^[a-f0-9]{64}$/.test(value.runContextSha256 ?? "")) throw new Error("frozen facts binding is invalid"); appendFileSync(process.env.GITHUB_ENV,`FROZEN_SOURCE_SET_SHA256=${value.sourceSetSha256}\nFROZEN_RUN_CONTEXT_SHA256=${value.runContextSha256}\n`);
           JS
@@ -268,6 +268,13 @@ jobs:
           echo "REFRESH_ENRICHMENT_DEADLINE_EPOCH_MS=$ENRICHMENT_DEADLINE" >> "$GITHUB_ENV"
           echo "ENRICHMENT_DEADLINE_EPOCH_MS=$ENRICHMENT_DEADLINE" >> "$GITHUB_ENV"
           echo "enrichment_deadline_epoch_ms=$ENRICHMENT_DEADLINE" >> "$GITHUB_OUTPUT"
+      - name: Upload repository quarantine report
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: refresh-quarantine-${{ github.run_id }}
+          path: ${{ runner.temp }}/repository-*.json.quarantine.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Upload frozen enrichment input
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -41,6 +41,61 @@ export const EVENT_LIMITS = Object.freeze({
   eventAdmissionReserveMs: 5000,
   eventWindowMs: 15 * 60_000,
 });
+
+// One broken repository is skipped for this run only (nothing is persisted, so the next run
+// re-evaluates it). A run fails as a whole only for systemic faults: rejected credentials,
+// rate limit, exhausted event budget, integrity checks, or more than maxRatio of the
+// candidates failing at once. Observed history: one bad repository per incident (8 incidents
+// 2026-09-05..2026-12-24), so a quarter of a 10-75 candidate set means the source is broken.
+export const QUARANTINE_LIMITS = Object.freeze({
+  maxRatio: 0.25,
+  // A third of the 15-minute event window: one slow repository cannot spend everyone's time.
+  repositoryWindowMs: 5 * 60_000,
+});
+
+export class SystemicError extends Error {}
+
+export function assertSystemicResponse(response) {
+  const { status } = response ?? {};
+  const limited = status === 403
+    && (response.headers?.get("x-ratelimit-remaining") === "0" || response.headers?.get("retry-after") != null);
+  if (status === 401 || status === 429 || limited) {
+    throw new SystemicError(`GitHub ${status === 401 ? "rejected the token" : "rate limit reached"} (status ${status})`);
+  }
+}
+
+export function assertQuarantineWithinLimits(failures, total) {
+  if (failures.length <= total * QUARANTINE_LIMITS.maxRatio) return;
+  throw new SystemicError(`Repository quarantine limit exceeded (${failures.length} of ${total}, max ratio ${QUARANTINE_LIMITS.maxRatio}): ${failures[0].reason}`);
+}
+
+// Removes repositories and closes the holes: the recorder requires gapless ranks per snapshot.
+export function dropRepositories(repositories, slugs, cause) {
+  const dropped = new Set([...slugs].map(slug => slug.toLowerCase()));
+  const admitted = repositories.filter(repo => !dropped.has(repo.slug.toLowerCase())).map(repo => structuredClone(repo));
+  if (admitted.length < 10) throw new SystemicError(`Trending union size ${admitted.length} is below 10 after quarantine: ${cause}`);
+  for (const period of ["daily", "weekly", "monthly"]) {
+    const key = `rank_${period}`;
+    admitted.filter(repo => Number.isInteger(repo[key])).sort((a, b) => a[key] - b[key]).forEach((repo, index) => {
+      repo[key] = index + 1;
+      const trending = repo.provenance?.trending?.[period];
+      if (trending) {
+        trending.rank = index + 1;
+        trending.fact_sha256 = hashCanonicalJson({ rank: index + 1, gain: trending.gain, language_color: trending.language_color });
+      }
+    });
+  }
+  admitted.forEach((repo, index) => { repo.display_rank = index + 1; });
+  return admitted;
+}
+
+export function reportQuarantine(stage, entries, outputPath) {
+  if (!entries.length) return;
+  const lines = entries.map(({ slug, action, reason }) => `${action} ${slug} at ${stage}: ${String(reason).replace(/[\r\n|]+/g, " ").slice(0, 300)}`);
+  for (const line of lines) process.stderr.write(`::warning::${line}\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.map(line => `- ${line}`).join("\n")}\n`);
+  if (outputPath) writeFileSync(outputPath, `${JSON.stringify({ stage, entries })}\n`);
+}
 
 const SHA = /^[a-f0-9]{40}$/;
 const SLUG = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -102,28 +157,28 @@ function createEventBudget({ now = Date.now, originEpochMs, initialState = null,
   const persist = () => onUpdate(state());
   const remaining = () => {
     const current = now();
-    if (!Number.isSafeInteger(current) || current < lastNow) throw new Error("Event clock regressed");
+    if (!Number.isSafeInteger(current) || current < lastNow) throw new SystemicError("Event clock regressed");
     lastNow = current;
     persist();
     return deadline - current;
   };
   return Object.freeze({
     admitLogical() {
-      if (logical >= EVENT_LIMITS.maxLogicalRequests) throw new Error("Event logical request cap exceeded");
+      if (logical >= EVENT_LIMITS.maxLogicalRequests) throw new SystemicError("Event logical request cap exceeded");
       logical += 1;
       persist();
     },
     admitAttempt() {
-      if (attempts >= EVENT_LIMITS.maxAttempts) throw new Error("Event HTTP attempt cap exceeded");
+      if (attempts >= EVENT_LIMITS.maxAttempts) throw new SystemicError("Event HTTP attempt cap exceeded");
       if (remaining() < EVENT_LIMITS.requestTimeoutMs + EVENT_LIMITS.eventAdmissionReserveMs) {
-      throw new Error("Event deadline has insufficient request reserve");
+      throw new SystemicError("Event deadline has insufficient request reserve");
       }
       attempts += 1;
       persist();
     },
     admitSleep(delay) {
       if (remaining() < delay + EVENT_LIMITS.requestTimeoutMs + EVENT_LIMITS.eventAdmissionReserveMs) {
-        throw new Error("Event deadline has insufficient retry reserve");
+        throw new SystemicError("Event deadline has insufficient retry reserve");
       }
     },
     receipt() { return Object.freeze({ logicalRequests: logical, httpAttempts: attempts, originEpochMs: origin, eventDeadlineEpochMs: deadline }); },
@@ -261,6 +316,7 @@ async function request(url, { fetchImpl, sleep, budget, operation, headers = {},
       continue;
     }
     if (response.status === 304 && allow304) return readResponse ? readResponse(response) : response;
+    if (!retryableStatus(response.status) || attempt === retryDelaysMs.length) assertSystemicResponse(response);
     if (!retryableStatus(response.status) || attempt === retryDelaysMs.length) {
       if (!readResponse) return response;
       try {
@@ -443,6 +499,9 @@ function commitRecord(slug, branch, value, ordinal) {
   };
 }
 
+// A gap the page scan cannot bridge. The ledger has no "truncated" transition, so an over-cap
+// advance is re-baselined as history_rewritten: the new head is recorded, no commit events are
+// claimed for the window, and the next run fast-forwards from here.
 async function diagnoseContinuity(slug, branch, priorHead, currentHead, context) {
   const base = `https://api.github.com${repoPath(slug)}`;
   const compare = await request(`${base}/compare/${priorHead}...${currentHead}`, { ...context, operation: "commit comparison", headers: context.githubHeaders });
@@ -456,10 +515,13 @@ async function diagnoseContinuity(slug, branch, priorHead, currentHead, context)
   const ref = await request(`${base}/git/ref/heads/${encodeURIComponent(branch)}`, { ...context, operation: "branch continuity", headers: context.githubHeaders });
   const head = await json(ref, `branch continuity for ${slug}`);
   if (!head?.object || !SHA.test(head.object.sha ?? "") || head.object.sha !== currentHead) throw new Error(`Ambiguous commit continuity for ${slug}`);
-  if (result.status === "behind" || result.status === "diverged") return "history_rewritten";
-  const aheadDetail = Number.isSafeInteger(result.ahead_by)
-    ? ` (${result.ahead_by} commits ahead, cap ${EVENT_LIMITS.maxCommitPages * 100})`
-    : "";
+  if (result.status === "behind" || result.status === "diverged") return { transition: "history_rewritten" };
+  const cap = EVENT_LIMITS.maxCommitPages * 100;
+  // >= : the prior head of a gap of exactly `cap` commits sits one past the last scanned page.
+  if (Number.isSafeInteger(result.ahead_by) && result.ahead_by >= cap) {
+    return { transition: "history_rewritten", rebaseline: `commit gap of ${result.ahead_by} commits reaches the ${cap}-commit scan cap; commit events for this window are omitted` };
+  }
+  const aheadDetail = Number.isSafeInteger(result.ahead_by) ? ` (${result.ahead_by} commits ahead, cap ${cap})` : "";
   throw new Error(`Commit continuity gap for ${slug}${aheadDetail}`);
 }
 
@@ -510,6 +572,7 @@ async function collectCommits(repo, previous, context) {
   const records = [];
   const seen = new Set();
   let found = false;
+  let gap = null;
   for (let page = 1; page <= EVENT_LIMITS.maxCommitPages && !found; page += 1) {
     const url = `https://api.github.com${repoPath(slug)}/commits?sha=${encodeURIComponent(branch)}&per_page=100&page=${page}`;
     const values = await json(await request(url, { ...context, operation: "commit inventory", headers: context.githubHeaders }), `commit inventory for ${slug}`);
@@ -541,10 +604,19 @@ async function collectCommits(repo, previous, context) {
       records.push(record);
     }
     if (!values.length) break;
+    // Preflight: the prior head is further back than a full page, so ask for the size of the
+    // gap once instead of scanning up to the cap for a repository that cannot be bridged.
+    if (!found && page === 1 && values.length === 100) {
+      gap = await diagnoseContinuity(slug, branch, prior.headSha, headSha, context).catch(error => {
+        if (error instanceof SystemicError) throw error;
+        return null; // within the cap, or the comparison failed: the page scan is the authority
+      });
+      if (gap) break;
+    }
   }
   if (!found) {
-    const transition = await diagnoseContinuity(slug, branch, prior.headSha, headSha, context);
-    return { head: { slug, branch, headSha, transition }, commits: [] };
+    const { transition, rebaseline } = gap ?? await diagnoseContinuity(slug, branch, prior.headSha, headSha, context);
+    return { head: { slug, branch, headSha, transition }, commits: [], rebaseline };
   }
   return { head: { slug, branch, headSha, transition: "fast_forward" }, commits: reverseTopologicalOrder(records, headSha, slug) };
 }
@@ -586,7 +658,7 @@ export async function collectRepositoryEvents(repositories, {
     "X-GitHub-Api-Version": "2022-11-28",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
-  const context = { fetchImpl, sleep, budget, githubHeaders };
+  const shared = { fetchImpl, sleep, budget, githubHeaders };
   const seen = new Set();
   const normalized = repositories.map(repository => {
     const slug = normalizeSlug(repository?.slug);
@@ -594,7 +666,13 @@ export async function collectRepositoryEvents(repositories, {
     seen.add(slug.toLowerCase());
     return { repository, slug };
   });
-  const perRepo = await mapWithConcurrency(normalized, EVENT_CONCURRENCY, async ({ repository, slug }) => {
+  const outcomes = await mapWithConcurrency(normalized, EVENT_CONCURRENCY, async ({ repository, slug }) => {
+    const started = Date.now();
+    const context = { ...shared, budget: { ...budget, admitAttempt() {
+      if (Date.now() - started > QUARANTINE_LIMITS.repositoryWindowMs) throw new Error(`Repository time budget of ${QUARANTINE_LIMITS.repositoryWindowMs}ms exceeded for ${slug}`);
+      budget.admitAttempt();
+    } } };
+    try {
     const pages = await collectReleaseInventory(slug, context);
     const inventory = pages.flatMap(page => page.records);
     const latestReleaseId = await latestRelease(slug, pages, context);
@@ -605,9 +683,18 @@ export async function collectRepositoryEvents(repositories, {
       latestReleaseId,
       head: commitEvents.head,
       commits: commitEvents.commits,
+      rebaseline: commitEvents.rebaseline,
       estimate: { slug, rows: [], sourcePayloadSha256: OSS_ESTIMATE_DISCONTINUATION_SHA256, publicRows: [] },
     };
+    } catch (error) {
+      if (error instanceof SystemicError) throw error;
+      return { slug, failure: error.message };
+    }
   });
+  const perRepo = outcomes.filter(entry => entry.failure === undefined);
+  const quarantined = outcomes.filter(entry => entry.failure !== undefined).map(entry => ({ slug: entry.slug, action: "quarantined", reason: entry.failure }));
+  assertQuarantineWithinLimits(quarantined, outcomes.length);
+  const rebaselined = perRepo.filter(entry => entry.rebaseline).map(entry => ({ slug: entry.slug, action: "rebaselined", reason: entry.rebaseline }));
   const releases = [];
   const latestReleaseIds = {};
   const commits = [];
@@ -620,7 +707,7 @@ export async function collectRepositoryEvents(repositories, {
     commits.push(...entry.commits);
     estimates.push(entry.estimate);
   }
-  return Object.freeze({ releases: Object.freeze(releases), latestReleaseIds, commits: Object.freeze(commits), heads: Object.freeze(heads), estimates: Object.freeze(estimates), budgetReceipt: budget.receipt() });
+  return Object.freeze({ releases: Object.freeze(releases), latestReleaseIds, commits: Object.freeze(commits), heads: Object.freeze(heads), estimates: Object.freeze(estimates), budgetReceipt: budget.receipt(), quarantined, rebaselined });
 }
 
 export function validatePriorHeadsPayload(facts, payload, { parentEvidence, parentDatabasePath = null } = {}) {
@@ -892,6 +979,24 @@ function frozenFileUnchanged(target, expected) {
   try { return expected.equals(readFileSync(target)); } catch { return false; }
 }
 
+function withoutRepositories(facts, entries) {
+  const repositories = dropRepositories(facts.repositories, entries.map(entry => entry.slug), entries[0].reason);
+  const active = repositories.map(repository => repository.slug.toLowerCase());
+  return validateFrozenFactsPayload({
+    ...facts,
+    repositories,
+    readmes: Object.fromEntries(active.map(slug => [slug, facts.readmes[slug]])),
+    activeSetSha256: canonicalHash([...active].sort()),
+    factsSha256: canonicalHash({ snapshot_id: facts.snapshotId, input_source_sha: facts.inputSourceSha, repositories }),
+  });
+}
+
+function replaceJson(target, value) {
+  const pending = `${target}.${process.pid}.tmp`;
+  writeFileSync(pending, `${JSON.stringify(value)}\n`, { encoding: "utf8", flag: "wx" });
+  renameSync(pending, target);
+}
+
 export async function runFrozenEventCollection({
   factsPath,
   eventsOut,
@@ -953,8 +1058,12 @@ export async function runFrozenEventCollection({
   if (!frozenFileUnchanged(resolved[3], priorBytes) || !frozenFileUnchanged(resolved[4], parentEvidenceBytes)) {
     throw new Error("Frozen parent evidence changed during event collection");
   }
-  const envelope = bindFrozenEventEnvelope(facts, collected);
+  const boundFacts = collected.quarantined.length ? withoutRepositories(facts, collected.quarantined) : facts;
+  const envelope = bindFrozenEventEnvelope(boundFacts, collected);
+  // Facts are rewritten before anything downstream reads them, so facts and events stay one set.
+  if (boundFacts !== facts) replaceJson(resolved[0], boundFacts);
   writeNewEventJson(resolved[1], envelope);
+  reportQuarantine("events", [...collected.quarantined, ...collected.rebaselined], `${resolved[1]}.quarantine.json`);
   return envelope;
 }
 

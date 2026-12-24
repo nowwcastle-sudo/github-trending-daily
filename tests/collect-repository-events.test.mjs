@@ -790,7 +790,7 @@ test("a persistent network failure fails closed with target and class but no ups
     });
   } catch (error) { caught = error; }
   assert.equal(attempts, 5);
-  assert.match(caught.message, /^Event release inventory request failed \(target \/repos\/owner\/repo( page=1)?, network ECONNRESET, attempt 5 of 5\)$/);
+  assert.match(caught.message, /Event release inventory request failed \(target \/repos\/owner\/repo( page=1)?, network ECONNRESET, attempt 5 of 5\)$/);
   assertContentFreeError(caught, sentinel);
   assert.equal(caught.cause, undefined);
 });
@@ -1169,20 +1169,20 @@ test("a linear history keeps the exact order GitHub returned", async () => {
   assert.deepEqual(events.commits.map(value => [value.sha, value.firstObservedOrdinal]), [[head, 1], [sha("d"), 2]]);
 });
 
-test("commit continuity gap error includes ahead_by count and concurrent collection preserves input order", async () => {
+test("an over-cap gap is re-baselined and concurrent collection preserves input order", async () => {
   const prior = sha("a");
   const head = sha("b");
   const baseFetch = successfulFetch({ commits: [commit(head, [sha("c")])] });
-  await assert.rejects(
-    collectRepositoryEvents([repo], {
-      previous: { "owner/repo": { branch: "main", headSha: prior } },
-      fetchImpl: async (url, options) => {
-        if (url.includes("/compare/")) return response(200, { status: "ahead", ahead_by: 9753, behind_by: 0 });
-        return baseFetch(url, options);
-      },
-    }),
-    /Commit continuity gap for owner\/repo \(9753 commits ahead, cap 8000\)/,
-  );
+  const rebaselined = await collectRepositoryEvents([repo], {
+    previous: { "owner/repo": { branch: "main", headSha: prior } },
+    fetchImpl: async (url, options) => {
+      if (url.includes("/compare/")) return response(200, { status: "ahead", ahead_by: 9753, behind_by: 0 });
+      return baseFetch(url, options);
+    },
+  });
+  assert.equal(rebaselined.heads[0].transition, "history_rewritten");
+  assert.deepEqual(rebaselined.commits, []);
+  assert.match(rebaselined.rebaselined[0].reason, /9753 commits reaches the 8000-commit scan cap/);
 
   const repos = Array.from({ length: 12 }, (_, idx) => ({
     slug: `owner/repo-${idx}`,

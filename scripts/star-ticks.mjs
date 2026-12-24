@@ -290,8 +290,12 @@ async function observeRepository({ slug, fetchImpl, token, sleep }) {
     try { response = await fetchImpl(`${API_BASE}/repos/${slug}`, { headers: githubHeaders(token) }); } catch { response = null; }
     const status = response?.status ?? 0;
     if (status === 200) {
-      const body = await response.json();
-      if (!validStars(body?.stargazers_count)) throw new Error(`repository payload is invalid: ${slug}`);
+      const body = await response.json().catch(() => null);
+      // One malformed answer is this repository's failure, not the tick run's.
+      if (!validStars(body?.stargazers_count)) {
+        console.error(`::warning::repository payload is invalid: ${slug}`);
+        return null;
+      }
       // A redirect (rename) or a repository recreated under the old name answers with
       // a different full_name; its stars are not this repository's history.
       if (typeof body.full_name !== "string" || lower(body.full_name) !== lower(slug)) return { unavailable: true };
