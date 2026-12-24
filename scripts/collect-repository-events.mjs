@@ -284,15 +284,31 @@ function retryDelay(_response, attempt, retryDelaysMs) {
   return retryDelaysMs[attempt];
 }
 
-const STRONG_ETAG = /^"(?:[\x21\x23-\x7e\x80-\xff])*"$/;
-const WEAK_ETAG = /^W\/"(?:[\x21\x23-\x7e\x80-\xff])*"$/;
+const HTTP_ETAG = /^(?:W\/)?"(?:[\x21\x23-\x7e\x80-\xff])*"$/;
+const isStrongEtag = etag => typeof etag === "string" && etag.startsWith('"');
 
 const REQUEST_OPERATIONS = new Set([
   "release inventory", "release revalidation", "latest release", "commit inventory",
   "commit comparison", "branch continuity",
 ]);
 
-async function request(url, { fetchImpl, sleep, budget, operation, headers = {}, allow304 = false, readResponse = null }) {
+function parseHeaderInt(headers, name) {
+  const raw = headers?.get?.(name);
+  return typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : null;
+}
+
+function recordTelemetry(telemetry, response, { is304 = false } = {}) {
+  if (!telemetry) return;
+  if (is304) telemetry.notModified304 += 1;
+  const remaining = parseHeaderInt(response?.headers, "x-ratelimit-remaining");
+  const limit = parseHeaderInt(response?.headers, "x-ratelimit-limit");
+  const used = parseHeaderInt(response?.headers, "x-ratelimit-used");
+  if (remaining !== null) telemetry.rateLimitRemaining = remaining;
+  if (limit !== null) telemetry.rateLimitLimit = limit;
+  if (used !== null) telemetry.rateLimitUsed = used;
+}
+
+async function request(url, { fetchImpl, sleep, budget, telemetry = null, operation, headers = {}, allow304 = false, readResponse = null }) {
   if (!REQUEST_OPERATIONS.has(operation)) throw new Error("Event request operation is invalid");
   const retryDelaysMs = EVENT_LIMITS.retryDelaysMs;
   budget.admitLogical();
@@ -315,7 +331,11 @@ async function request(url, { fetchImpl, sleep, budget, operation, headers = {},
       await sleep(delay);
       continue;
     }
-    if (response.status === 304 && allow304) return readResponse ? readResponse(response) : response;
+    if (response.status === 304 && allow304) {
+      recordTelemetry(telemetry, response, { is304: true });
+      return readResponse ? readResponse(response) : response;
+    }
+    recordTelemetry(telemetry, response);
     if (!retryableStatus(response.status) || attempt === retryDelaysMs.length) assertSystemicResponse(response);
     if (!retryableStatus(response.status) || attempt === retryDelaysMs.length) {
       if (!readResponse) return response;
@@ -439,12 +459,20 @@ async function collectReleaseInventory(slug, context) {
       seenIds.add(record.release_id);
     }
     const etag = response.headers.get("etag");
-    if (etag !== null && !STRONG_ETAG.test(etag) && !WEAK_ETAG.test(etag)) throw new Error(`Invalid release ETag for ${slug}`);
-    pages.push({ url, etag: etag !== null && STRONG_ETAG.test(etag) ? etag : null, canonicalBody: stableJson(records), next, records });
+    if (etag !== null && !HTTP_ETAG.test(etag)) throw new Error(`Invalid release ETag for ${slug}`);
+    pages.push({ url, etag, canonicalBody: stableJson(records), next, records });
     if (next === null) break;
     url = next;
   }
-  // A strong ETag must yield 304; otherwise exact canonical body and Link identity must match.
+  // A single-page inventory is retrieved in one response with no pagination boundary,
+  // so cross-page shift is impossible and revalidation is unnecessary.
+  if (pages.length <= 1) {
+    if (context.telemetry) context.telemetry.skippedSinglePageRevalidations += 1;
+    return pages;
+  }
+  // Strong and weak ETags are both sent via If-None-Match so unchanged pages return
+  // 304 without consuming GitHub REST rate-limit quota. A strong ETag must yield 304;
+  // a weak or absent ETag returning 200 falls back to exact canonical body and Link equality.
   for (const [index, first] of pages.entries()) {
     const headers = { ...context.githubHeaders, ...(first.etag ? { "If-None-Match": first.etag } : {}) };
     const { response, value } = await request(first.url, {
@@ -457,8 +485,8 @@ async function collectReleaseInventory(slug, context) {
         value: response.status === 304 ? null : await json(response, `release revalidation for ${slug}`),
       }),
     });
-    if (first.etag && response.status !== 304) throw new Error(`Release ETag revalidation changed for ${slug} page ${index + 1}`);
     if (response.status === 304) continue;
+    if (isStrongEtag(first.etag)) throw new Error(`Release ETag revalidation changed for ${slug} page ${index + 1}`);
     if (!Array.isArray(value)) throw new Error(`Release revalidation changed for ${slug} page ${index + 1}`);
     const next = releaseNext(response.headers.get("link"), slug, index + 1, value.length);
     const records = value.map(entry => releaseRecord(slug, entry));
@@ -642,11 +670,22 @@ async function mapWithConcurrency(items, concurrency, worker) {
   return results;
 }
 
+export function createEventTelemetry() {
+  return {
+    notModified304: 0,
+    skippedSinglePageRevalidations: 0,
+    rateLimitRemaining: null,
+    rateLimitLimit: null,
+    rateLimitUsed: null,
+  };
+}
+
 export async function collectRepositoryEvents(repositories, {
   previous = {},
   fetchImpl = globalThis.fetch,
   sleep = defaultSleep,
   collectionContext = null,
+  telemetry = null,
   now = Date.now,
   originEpochMs,
   token = "",
@@ -663,7 +702,7 @@ export async function collectRepositoryEvents(repositories, {
     "X-GitHub-Api-Version": "2022-11-28",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
-  const shared = { fetchImpl, sleep, budget, githubHeaders };
+  const shared = { fetchImpl, sleep, budget, telemetry: telemetry ?? createEventTelemetry(), githubHeaders };
   const seen = new Set();
   const normalized = repositories.map(repository => {
     const slug = normalizeSlug(repository?.slug);
@@ -1002,6 +1041,41 @@ function replaceJson(target, value) {
   renameSync(pending, target);
 }
 
+function reportBudgetSummary(receipt, telemetry, status, stepSummaryPath = process.env.GITHUB_STEP_SUMMARY) {
+  const billableAttempts = Math.max(0, receipt.httpAttempts - telemetry.notModified304);
+  const summary = {
+    status,
+    logicalRequests: receipt.logicalRequests,
+    httpAttempts: receipt.httpAttempts,
+    notModified304: telemetry.notModified304,
+    billableAttempts,
+    skippedSinglePageRevalidations: telemetry.skippedSinglePageRevalidations,
+    rateLimitRemaining: telemetry.rateLimitRemaining,
+    rateLimitLimit: telemetry.rateLimitLimit,
+    rateLimitUsed: telemetry.rateLimitUsed,
+  };
+  process.stderr.write(`event_budget_summary=${JSON.stringify(summary)}\n`);
+  if (typeof stepSummaryPath === "string" && stepSummaryPath.trim()) {
+    try {
+      const rateLimitText = summary.rateLimitRemaining !== null
+        ? `${summary.rateLimitRemaining}/${summary.rateLimitLimit ?? "?"} remaining (used ${summary.rateLimitUsed ?? "?"})`
+        : "not observed";
+      appendFileSync(
+        stepSummaryPath,
+        `### GitHub Event Collection Budget (${status})\n`
+        + `- Logical requests: ${summary.logicalRequests}\n`
+        + `- HTTP attempts: ${summary.httpAttempts} (304 Not Modified: ${summary.notModified304}, billable: ${summary.billableAttempts})\n`
+        + `- Single-page revalidations skipped: ${summary.skippedSinglePageRevalidations}\n`
+        + `- Rate limit header: ${rateLimitText}\n\n`,
+        "utf8",
+      );
+    } catch {
+      // Summary file emission is diagnostic only and must never mask the collection outcome.
+    }
+  }
+  return summary;
+}
+
 export async function runFrozenEventCollection({
   factsPath,
   eventsOut,
@@ -1050,13 +1124,22 @@ export async function runFrozenEventCollection({
   if (stableJson(collectionContext.budget.receipt()) !== stableJson(facts.budgetReceipt)) {
     throw new Error("Persisted event budget does not continue the frozen facts receipt");
   }
-  const collected = await collectRepositoryEvents(facts.repositories, {
-    previous,
-    fetchImpl,
-    sleep,
-    collectionContext,
-    token,
-  });
+  const telemetry = createEventTelemetry();
+  let collected;
+  let collectionStatus = "failed";
+  try {
+    collected = await collectRepositoryEvents(facts.repositories, {
+      previous,
+      fetchImpl,
+      sleep,
+      collectionContext,
+      telemetry,
+      token,
+    });
+    collectionStatus = "ok";
+  } finally {
+    reportBudgetSummary(collectionContext.budget.receipt(), telemetry, collectionStatus);
+  }
   if (parentDatabaseSha256(resolved[5]) !== parentDatabaseBefore) {
     throw new Error("Frozen parent database changed during event collection");
   }
