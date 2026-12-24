@@ -7,6 +7,7 @@ later Plan 2 tasks; this module must not silently create or rewrite rows.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
@@ -1537,25 +1538,27 @@ def verify_core_snapshot(connection: sqlite3.Connection, snapshot_seq: int) -> s
     rows. It follows snapshot foreign keys in natural-key order and therefore
     catches a writer that hashed one row set but committed another.
     """
-    run_columns = _columns(connection, "snapshot_runs")
+    # One PRAGMA per table, not per row: it was most of the verification time on a 232 MB ledger.
+    columns = functools.cache(lambda table: _columns(connection, table))
+    run_columns = columns("snapshot_runs")
     run = connection.execute("SELECT * FROM snapshot_runs WHERE snapshot_seq=?", (snapshot_seq,)).fetchone()
     if run is None:
         raise ValueError("core verifier snapshot is missing")
     run_value = {key: value for key, value in zip(run_columns, run) if key not in {"core_payload_sha256", "chain_sha256"}}
-    profiles = [dict(zip(_columns(connection, "repository_profiles"), row)) for row in connection.execute("SELECT p.* FROM repository_profiles p JOIN (SELECT DISTINCT profile_id FROM snapshot_items WHERE snapshot_seq=?) i USING(profile_id) ORDER BY p.profile_id", (snapshot_seq,))]
-    items = [dict(zip(_columns(connection, "snapshot_items"), row)) for row in connection.execute("SELECT * FROM snapshot_items WHERE snapshot_seq=? ORDER BY snapshot_seq,slug", (snapshot_seq,))]
-    releases = [dict(zip(_columns(connection, "release_versions"), row)) for row in connection.execute("SELECT DISTINCT v.* FROM release_versions v JOIN snapshot_release_items i ON (i.slug,i.release_id,i.metadata_sha256)=(v.slug,v.release_id,v.metadata_sha256) WHERE i.snapshot_seq=? ORDER BY v.slug,v.release_id,v.metadata_sha256", (snapshot_seq,))]
-    release_items = [dict(zip(_columns(connection, "snapshot_release_items"), row)) for row in connection.execute("SELECT * FROM snapshot_release_items WHERE snapshot_seq=? ORDER BY snapshot_seq,slug,release_id", (snapshot_seq,))]
+    profiles = [dict(zip(columns("repository_profiles"), row)) for row in connection.execute("SELECT p.* FROM repository_profiles p JOIN (SELECT DISTINCT profile_id FROM snapshot_items WHERE snapshot_seq=?) i USING(profile_id) ORDER BY p.profile_id", (snapshot_seq,))]
+    items = [dict(zip(columns("snapshot_items"), row)) for row in connection.execute("SELECT * FROM snapshot_items WHERE snapshot_seq=? ORDER BY snapshot_seq,slug", (snapshot_seq,))]
+    releases = [dict(zip(columns("release_versions"), row)) for row in connection.execute("SELECT DISTINCT v.* FROM release_versions v JOIN snapshot_release_items i ON (i.slug,i.release_id,i.metadata_sha256)=(v.slug,v.release_id,v.metadata_sha256) WHERE i.snapshot_seq=? ORDER BY v.slug,v.release_id,v.metadata_sha256", (snapshot_seq,))]
+    release_items = [dict(zip(columns("snapshot_release_items"), row)) for row in connection.execute("SELECT * FROM snapshot_release_items WHERE snapshot_seq=? ORDER BY snapshot_seq,slug,release_id", (snapshot_seq,))]
     cutover = connection.execute(
         "SELECT MIN(cutover_snapshot_seq) FROM baseline_sources WHERE cutover_snapshot_seq <= ?",
         (snapshot_seq,),
     ).fetchone()[0]
-    estimates = [dict(zip(_columns(connection, "historical_star_estimates"), row)) for row in connection.execute("SELECT * FROM historical_star_estimates WHERE first_observed_snapshot_seq=? OR (source='legacy_star_history_cache' AND first_observed_snapshot_seq=?) ORDER BY source,slug,estimate_date,first_observed_snapshot_seq", (snapshot_seq, cutover))]
-    commits = [dict(zip(_columns(connection, "commit_events"), row)) for row in connection.execute("SELECT * FROM commit_events WHERE first_observed_snapshot_seq=? ORDER BY slug,commit_sha", (snapshot_seq,))]
-    readmes = [dict(zip(_columns(connection, "readme_change_events"), row)) for row in connection.execute("SELECT * FROM readme_change_events WHERE snapshot_seq=? ORDER BY snapshot_seq,slug", (snapshot_seq,))]
-    baselines = [dict(zip(_columns(connection, "baseline_sources"), row)) for row in connection.execute("SELECT * FROM baseline_sources WHERE cutover_snapshot_seq=? ORDER BY source_name", (cutover,))]
-    membership = [dict(zip(_columns(connection, "baseline_membership_slugs"), row)) for row in connection.execute("SELECT * FROM baseline_membership_slugs WHERE cutover_snapshot_seq=? ORDER BY slug", (cutover,))]
-    observations = [dict(zip(_columns(connection, "historical_star_observations"), row)) for row in connection.execute("SELECT * FROM historical_star_observations WHERE first_observed_snapshot_seq=? ORDER BY source,slug,observation_date,source_row_sha256", (cutover,))]
+    estimates = [dict(zip(columns("historical_star_estimates"), row)) for row in connection.execute("SELECT * FROM historical_star_estimates WHERE first_observed_snapshot_seq=? OR (source='legacy_star_history_cache' AND first_observed_snapshot_seq=?) ORDER BY source,slug,estimate_date,first_observed_snapshot_seq", (snapshot_seq, cutover))]
+    commits = [dict(zip(columns("commit_events"), row)) for row in connection.execute("SELECT * FROM commit_events WHERE first_observed_snapshot_seq=? ORDER BY slug,commit_sha", (snapshot_seq,))]
+    readmes = [dict(zip(columns("readme_change_events"), row)) for row in connection.execute("SELECT * FROM readme_change_events WHERE snapshot_seq=? ORDER BY snapshot_seq,slug", (snapshot_seq,))]
+    baselines = [dict(zip(columns("baseline_sources"), row)) for row in connection.execute("SELECT * FROM baseline_sources WHERE cutover_snapshot_seq=? ORDER BY source_name", (cutover,))]
+    membership = [dict(zip(columns("baseline_membership_slugs"), row)) for row in connection.execute("SELECT * FROM baseline_membership_slugs WHERE cutover_snapshot_seq=? ORDER BY slug", (cutover,))]
+    observations = [dict(zip(columns("historical_star_observations"), row)) for row in connection.execute("SELECT * FROM historical_star_observations WHERE first_observed_snapshot_seq=? ORDER BY source,slug,observation_date,source_row_sha256", (cutover,))]
     table_rows = {
         "snapshot_runs": [run_value],
         "baseline_sources": baselines,
