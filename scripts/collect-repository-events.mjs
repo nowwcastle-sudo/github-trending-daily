@@ -336,6 +336,13 @@ async function request(url, { fetchImpl, sleep, budget, telemetry = null, operat
       return readResponse ? readResponse(response) : response;
     }
     recordTelemetry(telemetry, response);
+    // A 429 window that outlasts the schedule cannot be retried out, and a header-less 403 limit
+    // must stop the run rather than quarantine one repository.
+    if (response.status === 429 && (response.headers.get("x-ratelimit-remaining") === "0"
+      || Number(response.headers.get("retry-after")) * 1000 > retryDelaysMs.at(-1))) assertSystemicResponse(response);
+    if (response.status === 403 && /rate limit/i.test((await response.clone?.().json().catch(() => null))?.message ?? "")) {
+      throw new SystemicError("GitHub rate limit reached (status 403)");
+    }
     if (!retryableStatus(response.status) || attempt === retryDelaysMs.length) assertSystemicResponse(response);
     if (!retryableStatus(response.status) || attempt === retryDelaysMs.length) {
       if (!readResponse) return response;
@@ -474,7 +481,9 @@ async function collectReleaseInventory(slug, context) {
   // 304 without consuming GitHub REST rate-limit quota. A strong ETag must yield 304;
   // a weak or absent ETag returning 200 falls back to exact canonical body and Link equality.
   for (const [index, first] of pages.entries()) {
-    const headers = { ...context.githubHeaders, ...(first.etag ? { "If-None-Match": first.etag } : {}) };
+    // A full last page can gain a next Link without its body changing: compare the Link instead of trusting 304.
+    const etag = first.next === null && first.records.length === 100 ? null : first.etag;
+    const headers = { ...context.githubHeaders, ...(etag ? { "If-None-Match": etag } : {}) };
     const { response, value } = await request(first.url, {
       ...context,
       operation: "release revalidation",
@@ -486,7 +495,7 @@ async function collectReleaseInventory(slug, context) {
       }),
     });
     if (response.status === 304) continue;
-    if (isStrongEtag(first.etag)) throw new Error(`Release ETag revalidation changed for ${slug} page ${index + 1}`);
+    if (isStrongEtag(etag)) throw new Error(`Release ETag revalidation changed for ${slug} page ${index + 1}`);
     if (!Array.isArray(value)) throw new Error(`Release revalidation changed for ${slug} page ${index + 1}`);
     const next = releaseNext(response.headers.get("link"), slug, index + 1, value.length);
     const records = value.map(entry => releaseRecord(slug, entry));

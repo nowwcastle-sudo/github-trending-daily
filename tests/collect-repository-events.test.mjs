@@ -1313,3 +1313,39 @@ test("an over-cap gap is re-baselined and concurrent collection preserves input 
   assert.deepEqual(ordered.heads.map(h => h.slug), repos.map(r => r.slug));
   assert.deepEqual(ordered.estimates.map(e => e.slug), repos.map(r => r.slug));
 });
+
+test("429 whose window outlasts the retry schedule stops without further requests", async () => {
+  for (const headers of [{ "retry-after": "999" }, { "x-ratelimit-remaining": "0" }]) {
+    let attempts = 0;
+    await assert.rejects(collectRepositoryEvents([repo], {
+      fetchImpl: async () => { attempts += 1; return response(429, { message: "slow down" }, headers); },
+      sleep: async () => { assert.fail("must not sleep"); },
+    }), /rate limit reached .status 429/);
+    assert.equal(attempts, 1);
+  }
+});
+
+test("403 rate limit without limit headers is systemic, not a repository quarantine", async () => {
+  await assert.rejects(collectRepositoryEvents([repo], {
+    fetchImpl: async () => response(403, { message: "You have exceeded a secondary rate limit." }),
+  }), /rate limit reached .status 403/);
+});
+
+test("a full last page is revalidated by Link identity instead of trusting 304", async () => {
+  const next = page => `<https://api.github.com/repos/owner/repo/releases?per_page=100&page=${page}>; rel="next"`;
+  const full = Array.from({ length: 100 }, (_, index) => release(index + 101));
+  let page2Calls = 0;
+  await assert.rejects(collectRepositoryEvents([repo], {
+    fetchImpl: async (url, options) => {
+      const value = new URL(url);
+      if (value.pathname.endsWith("/releases/latest") || !value.pathname.endsWith("/releases")) return successfulFetch()(url, options);
+      if (value.searchParams.get("page") !== "2") {
+        if (options.headers["If-None-Match"]) return new Response(null, { status: 304 });
+        return response(200, [release(1)], { etag: 'W/"p1"', link: next(2) });
+      }
+      page2Calls += 1;
+      if (options.headers["If-None-Match"]) return new Response(null, { status: 304 });
+      return response(200, full, { etag: 'W/"p2"', ...(page2Calls === 2 ? { link: next(3) } : {}) });
+    },
+  }), /Release revalidation changed for owner.repo page 2/);
+});
