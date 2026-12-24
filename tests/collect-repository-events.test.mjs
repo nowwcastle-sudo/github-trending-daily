@@ -466,17 +466,6 @@ test("page forty without next completes, but a next link fails instead of trunca
   );
 });
 
-test("an over-cap release list fails on its first page from rel=last", async () => {
-  let listings = 0;
-  const fetchImpl = async () => {
-    listings += 1;
-    const base = "https://api.github.com/repos/owner/repo/releases?per_page=100&page=";
-    return response(200, [release(1)], { link: `<${base}2>; rel="next", <${base}41>; rel="last"` });
-  };
-  await assert.rejects(collectRepositoryEvents([repo], { fetchImpl }), /release page cap/i);
-  assert.equal(listings, 1);
-});
-
 test("commit records carry the canonical slug and millisecond timestamps like release records", async () => {
   const prior = sha("a");
   const newest = sha("c");

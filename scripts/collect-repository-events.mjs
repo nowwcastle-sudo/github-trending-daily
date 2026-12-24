@@ -428,9 +428,6 @@ async function collectReleaseInventory(slug, context) {
     });
     if (!Array.isArray(value)) throw new Error(`Invalid release inventory for ${slug}`);
     const next = releaseNext(response.headers.get("link"), slug, page, value.length);
-    // An over-cap list names its last page up front; fail on that instead of spending 40 requests.
-    const last = /[?&]page=(\d+)>;\s*rel="last"/.exec(response.headers.get("link") ?? "");
-    if (Number(last?.[1]) > EVENT_LIMITS.maxReleasePages) throw new Error(`Release page cap exceeded for ${slug}`);
     if (page === EVENT_LIMITS.maxReleasePages && next !== null) throw new Error(`Release page cap exceeded for ${slug}`);
     const records = value.map(entry => releaseRecord(slug, entry));
     if (page > 1 && records.length === 0) throw new Error(`Invalid release pagination for ${slug}`);

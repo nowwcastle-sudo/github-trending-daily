@@ -15,9 +15,6 @@ permissions: {}
 concurrency:
   group: daily-refresh
   cancel-in-progress: false
-  # The default keeps one pending run and cancels it when another queues, so a star tick could
-  # silently drop a waiting refresh.
-  queue: max
 
 env:
   PRODUCTION_BASE_URL: https://nowwcastle-sudo.github.io/github-trending-daily/
@@ -166,12 +163,7 @@ jobs:
             echo "manual_bootstrap_source_sha=" >> "$GITHUB_OUTPUT"
             echo "VERIFIED_RECOVERY_VERSION=1" >> "$GITHUB_ENV"
             echo "VERIFIED_BOOTSTRAP_SOURCE_SHA=$HYDRATION_SOURCE_SHA" >> "$GITHUB_ENV"
-            for attempt in 1 2 3; do
-              node scripts/probe-production.mjs --base-url "$PRODUCTION_BASE_URL" --source-sha "$HYDRATION_SOURCE_SHA" --snapshot-id "$PARENT_SNAPSHOT_ID" && break
-              [ "$attempt" -lt 3 ] || { echo "::error::production probe failed after 3 attempts"; exit 1; }
-              echo "::warning::production probe attempt $attempt failed; retrying in 30s"
-              sleep 30
-            done
+            node scripts/probe-production.mjs --base-url "$PRODUCTION_BASE_URL" --source-sha "$HYDRATION_SOURCE_SHA" --snapshot-id "$PARENT_SNAPSHOT_ID"
           fi
       - name: Build verified recovery artifact
         shell: bash
@@ -815,12 +807,7 @@ jobs:
           set -euo pipefail
           CONTRACT="${RUNNER_TEMP}/production-artifact-contract.json"
           python scripts/derive_repository_artifacts.py export-contract --database "${RUNNER_TEMP}/repository-observations.sqlite" --snapshot-id "${{ needs.publish.outputs.snapshot_id }}" --contract-out "$CONTRACT"
-          for attempt in 1 2 3; do
-            node scripts/probe-production.mjs --base-url "$PRODUCTION_BASE_URL" --source-sha "${{ needs.publish.outputs.source_sha }}" --snapshot-id "${{ needs.publish.outputs.snapshot_id }}" --artifact-contract "$CONTRACT" && break
-            [ "$attempt" -lt 3 ] || { echo "::error::production probe failed after 3 attempts"; exit 1; }
-            echo "::warning::production probe attempt $attempt failed; retrying in 30s"
-            sleep 30
-          done
+          node scripts/probe-production.mjs --base-url "$PRODUCTION_BASE_URL" --source-sha "${{ needs.publish.outputs.source_sha }}" --snapshot-id "${{ needs.publish.outputs.snapshot_id }}" --artifact-contract "$CONTRACT"
 
   recovery:
     name: Recover prior Pages artifact
@@ -863,10 +850,5 @@ jobs:
           if [ "$RECOVERY_VERSION" = "0" ]; then
             node scripts/probe-production.mjs --base-url "$PRODUCTION_BASE_URL" --legacy-recovery-sha "$RECOVERY_SOURCE_SHA"
           else
-            for attempt in 1 2 3; do
-              node scripts/probe-production.mjs --base-url "$PRODUCTION_BASE_URL" --source-sha "$RECOVERY_SOURCE_SHA" --snapshot-id "$RECOVERY_SNAPSHOT_ID" && break
-              [ "$attempt" -lt 3 ] || { echo "::error::production probe failed after 3 attempts"; exit 1; }
-              echo "::warning::production probe attempt $attempt failed; retrying in 30s"
-              sleep 30
-            done
+            node scripts/probe-production.mjs --base-url "$PRODUCTION_BASE_URL" --source-sha "$RECOVERY_SOURCE_SHA" --snapshot-id "$RECOVERY_SNAPSHOT_ID"
           fi
