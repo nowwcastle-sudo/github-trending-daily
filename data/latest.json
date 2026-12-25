@@ -1,9 +1,228 @@
 {
-  "snapshotId": "20261225011509-475947aeeeb9b0fa",
-  "generatedAt": "2026-12-25T01:15:09.302Z",
+  "snapshotId": "20261225101948-642e71fe8a944695",
+  "generatedAt": "2026-12-25T10:19:48.822Z",
   "statsDate": "2026-12-25",
-  "count": 44,
+  "count": 45,
   "repos": [
+    {
+      "slug": "Thysrael/Horizon",
+      "name": "Thysrael / Horizon",
+      "description": "📡 Your own AI-powered news radar. Generates daily briefings in English & Chinese. | 用 AI 构建你专属的新闻雷达",
+      "lang": "Python",
+      "topics": [
+        "aggregator",
+        "feishu-bot",
+        "llm",
+        "mcp",
+        "news",
+        "openclaw",
+        "personal-assistant",
+        "python",
+        "webhook"
+      ],
+      "stars": 17398,
+      "forks": 2501,
+      "issues": 5,
+      "contributors": 70,
+      "gains": {
+        "daily": 361,
+        "weekly": null,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "Horizon is a self-hosted tool that builds a personalized AI-powered news radar, aggregating items from many sources and generating daily briefings in English and Chinese.",
+        "usage": "Setup follows two documented paths: an Agent Skill installed via `npx skills add Thysrael/Horizon --skill horizon -g` for AI assistants, or a manual CLI flow — `git clone https://github.com/Thysrael/Horizon.git`, `uv sync`, `uv run horizon-wizard` to configure, and `uv run horizon [OPTIONS]` to run the pipeline.",
+        "pros": "It aggregates from numerous sources (Hacker News, RSS/Atom, Reddit, Telegram, Twitter/X, GitHub, OpenBB, GDELT, Google News), supports configurable 'Processing Profiles' with custom 0-10 scoring rubrics, and delivers briefings through Markdown archives, GitHub Pages, email, webhooks, and WeChat.",
+        "cons": "Running it requires Python 3.11.5+ with the `uv` tool, and the optional Twitter/X extra needs a Playwright browser plus system packages that are not installed in the default Dockerfile, so that source may need extra manual setup.",
+        "fit": "The documented feature set suggests it is likely best suited to individuals or teams wanting a configurable, periodically-run personal news digest across many source types rather than real-time alerting."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "productivity"
+      ],
+      "form_tags": [
+        "agent"
+      ]
+    },
+    {
+      "slug": "ccch1mneyyy/dsh-Go",
+      "name": "ccch1mneyyy / dsh-Go",
+      "description": "dsh-go — DeepSeek Harness Claude Code Codex Antigravity等Agent装进口袋：手机本机运行，也能遥控你的电脑。",
+      "lang": "Dart",
+      "topics": [
+        "ai-agent",
+        "android",
+        "android-app",
+        "coding-agent",
+        "deepseek",
+        "deepseek-harness",
+        "dsh",
+        "dsh-plugin",
+        "dsh-tui",
+        "flutter",
+        "llm"
+      ],
+      "stars": 76263,
+      "forks": 3154,
+      "issues": 2089,
+      "contributors": 4,
+      "gains": {
+        "daily": 2386,
+        "weekly": null,
+        "monthly": 46586
+      },
+      "signal": null,
+      "summary": {
+        "goal": "DSH Go is a community client for DeepSeek Harness and other coding agents (Claude Code, Codex, Antigravity, Gemini CLI, OpenCode, Qwen Code, Goose, Pi, and custom ACP agents), aiming to unify chat with these agents in a single app across Android, iOS, HarmonyOS, Windows, macOS, and Linux.",
+        "usage": "Users download prebuilt packages per platform, e.g. the arm64 APK from GitHub Releases for Android, or a Windows x64 zip to unzip and run. Building from source is also documented, e.g. `git clone https://github.com/ccch1mneyyy/dsh-go.git && cd dsh-go` followed by platform-specific toolchain scripts.",
+        "pros": "It bundles DSH 0.3.0-rc.2 locally with Node 22 on desktop platforms, and offers an Agent Hive for cross-device coordination among agents with per-seat permissions, plus built-in plugin/MCP support and connectors for tools like Feishu, Notion, and Linear.",
+        "cons": "The macOS build is not notarized by Apple, so the first launch is blocked until the user manually allows it in System Settings; separately, external pull requests to the project are currently closed, limiting direct code contributions.",
+        "fit": "The project appears aimed at users who want to manage multiple AI coding agents across several devices from one interface, though exact performance and feature parity across all listed platforms is not detailed in the README."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "web-app",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "agent"
+      ]
+    },
+    {
+      "slug": "google-gemini/demolab",
+      "name": "google-gemini / demolab",
+      "description": "Skills, prompts, and scripts used to build and reproduce Gemini model demos",
+      "lang": "JavaScript",
+      "topics": [],
+      "stars": 9746,
+      "forks": 611,
+      "issues": 10,
+      "contributors": 4,
+      "gains": {
+        "daily": 560,
+        "weekly": null,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "Gemini DemoLab is a repository providing a library of creative, frontend, and experimental agent skills built and tested by the Gemini team for designing and building web interfaces, apps, and interactive demos.",
+        "usage": "Skills can be installed individually or as a full plugin using tools such as the Vercel skills CLI (`npx skills add google-gemini/demolab --skill deep-research`) or via Claude Code (`/plugin marketplace add google-gemini/demolab` followed by `/plugin install demolab@demolab`), among other supported assistants.",
+        "pros": "Reported evaluations indicate the deep-research skill was preferred by judges in over 90% of blind comparisons, gemini-frontend-design was preferred 67-75% of the time over alternatives, and research-visuals won 97.5% of directed comparisons in a 40-topic test.",
+        "cons": "The repository states this is not an officially supported Google product and is not eligible for the Google Open Source Software Vulnerability Rewards Program, which may limit guaranteed support or security response channels.",
+        "fit": "Given its ties to Gemini 4 models and Gemini Nano Banana 3 for several skills, the library seems best suited to teams already using Gemini-based coding agents for frontend and research-oriented tasks, though compatibility with other models isn't detailed."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "plugin-skill",
+        "library"
+      ]
+    },
+    {
+      "slug": "alibaba/open-code-review",
+      "name": "alibaba / open-code-review",
+      "description": "Secure, fast, efficient, battle-tested at Alibaba's scale. Hybrid architecture code review tool: deterministic pipelines + LLM Agent, precise line-level comments, built-in multi-language ruleset (NPE, thread-safety, XSS, SQL injection), OpenAI & Anthropic compatible.",
+      "lang": "Go",
+      "topics": [
+        "agent",
+        "agent-skills",
+        "code-review",
+        "code-review-assistant",
+        "harness",
+        "repository-level-context"
+      ],
+      "stars": 61051,
+      "forks": 4720,
+      "issues": 326,
+      "contributors": 255,
+      "gains": {
+        "daily": 444,
+        "weekly": null,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "Open Code Review (OCR) is an AI-powered code review CLI tool that originated as Alibaba Group's internal code review assistant before being open-sourced. It reads Git diffs, sends changed files to a configurable LLM through an agent with tool-use capabilities, and generates structured, line-level review comments; `ocr scan` can also review entire files without a diff.",
+        "usage": "Install skills with `npx skills add alibaba/open-code-review` or the CLI with `npm install -g @alibaba-group/open-code-review`. After configuring a provider via `ocr config provider` and `ocr config model`, run `ocr review` to review workspace changes, or use flags like `--from`, `--to`, `--commit`, and `ocr scan` for full-file reviews.",
+        "pros": "The project combines deterministic engineering (precise file selection, smart file bundling, rule matching) with agent-driven dynamic analysis, aiming to address coverage gaps and line-position drift seen in general-purpose review agents. It is evaluated against AACR-Bench using Claude Sonnet 5.5 as judge model.",
+        "cons": "Native review mode requires Git >= 2.41 and configuring a separate LLM provider, since a host-agent subscription does not automatically serve as an API credential; delegation mode avoids separate OCR provider setup but still depends on the host agent's own authentication and costs. Session cache invalidation is also described as best effort, so cached session summaries may occasionally appear outdated.",
+        "fit": "May suit developers and teams integrating AI-assisted review into agents such as Claude Code, Codex, Cursor, or Kimi Code, or into CI/CD pipelines like GitHub Actions and GitLab CI, who want either OCR's own review pipeline (native mode) or delegation to their existing coding agent."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "agent",
+        "cli"
+      ]
+    },
+    {
+      "slug": "mlflow/mlflow",
+      "name": "mlflow / mlflow",
+      "description": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data.",
+      "lang": "Python",
+      "topics": [
+        "agentops",
+        "agents",
+        "ai",
+        "ai-governance",
+        "apache-spark",
+        "evaluation",
+        "langchain",
+        "llm-evaluation",
+        "llm-observability",
+        "llmops",
+        "machine-learning",
+        "mlflow",
+        "mlops",
+        "model-management",
+        "observability",
+        "open-source",
+        "openai",
+        "prompt-engineering",
+        "self-hosted",
+        "tracing"
+      ],
+      "stars": 30084,
+      "forks": 6830,
+      "issues": 1313,
+      "contributors": 1321,
+      "gains": {
+        "daily": 95,
+        "weekly": null,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "MLflow is an open source AI engineering platform for building, debugging, evaluating, and deploying agents, LLM applications, and machine learning models. It provides observability, evaluation, prompt management, and an AI Gateway, and the README reports over 60 million monthly downloads.",
+        "usage": "To get started, run `uvx mlflow server` to launch an MLflow server, then call `mlflow.set_tracking_uri(...)` and `mlflow.openai.autolog()` in Python to enable logging, and view traces and metrics in the MLflow UI at `http://localhost:5000`. A setup wizard can alternatively be run via `curl -LsSf https://mlflow.org/wizard/setup.sh | sh` from a Git repository with Claude Code, Codex, or OpenCode installed.",
+        "pros": "MLflow supports Python, TypeScript/JavaScript, and Java, and reportedly integrates with over 60 frameworks plus OpenTelemetry and MCP; it also offers 50+ built-in evaluation metrics and LLM judges, and can be self-hosted on Docker, Kubernetes, or any cloud infrastructure.",
+        "cons": "The quick-start wizard appears to require an existing Git repository and one of Claude Code, Codex, or OpenCode already installed, which may limit its use outside those specific coding-agent setups.",
+        "fit": "Teams seeking unified tracing, evaluation, prompt management, and governance across both GenAI agent applications and conventional ML lifecycles may find MLflow suitable, with self-hosting or managed hosting options such as Databricks, Amazon SageMaker, and Azure ML."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools",
+        "devops"
+      ],
+      "form_tags": [
+        "library"
+      ]
+    },
     {
       "slug": "nextlevelbuilder/ui-ux-pro-max-skill",
       "name": "nextlevelbuilder / ui-ux-pro-max-skill",
@@ -30,9 +249,9 @@
         "uikit",
         "windsurf-ai"
       ],
-      "stars": 170068,
-      "forks": 17723,
-      "issues": 139,
+      "stars": 170954,
+      "forks": 17790,
+      "issues": 163,
       "contributors": 161,
       "gains": {
         "daily": 1251,
@@ -60,213 +279,14 @@
       ]
     },
     {
-      "slug": "google-gemini/demolab",
-      "name": "google-gemini / demolab",
-      "description": "Skills, prompts, and scripts used to build and reproduce Gemini model demos",
-      "lang": "JavaScript",
-      "topics": [],
-      "stars": 9406,
-      "forks": 589,
-      "issues": 7,
-      "contributors": 4,
-      "gains": {
-        "daily": 560,
-        "weekly": null,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "Gemini DemoLab is a repository providing a library of creative, frontend, and experimental agent skills built and tested by the Gemini team for designing and building web interfaces, apps, and interactive demos.",
-        "usage": "Skills can be installed individually or as a full plugin using tools such as the Vercel skills CLI (`npx skills add google-gemini/demolab --skill deep-research`) or via Claude Code (`/plugin marketplace add google-gemini/demolab` followed by `/plugin install demolab@demolab`), among other supported assistants.",
-        "pros": "Reported evaluations indicate the deep-research skill was preferred by judges in over 90% of blind comparisons, gemini-frontend-design was preferred 67-75% of the time over alternatives, and research-visuals won 97.5% of directed comparisons in a 40-topic test.",
-        "cons": "The repository states this is not an officially supported Google product and is not eligible for the Google Open Source Software Vulnerability Rewards Program, which may limit guaranteed support or security response channels.",
-        "fit": "Given its ties to Gemini 4 models and Gemini Nano Banana 3 for several skills, the library seems best suited to teams already using Gemini-based coding agents for frontend and research-oriented tasks, though compatibility with other models isn't detailed."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "web-app",
-        "dev-tools"
-      ],
-      "form_tags": [
-        "plugin-skill",
-        "library"
-      ]
-    },
-    {
-      "slug": "google/skills",
-      "name": "google / skills",
-      "description": "Agent Skills for Google products and technologies",
-      "lang": "Python",
-      "topics": [
-        "google",
-        "googlecloud",
-        "skills"
-      ],
-      "stars": 27456,
-      "forks": 2272,
-      "issues": 56,
-      "contributors": 13,
-      "gains": {
-        "daily": 267,
-        "weekly": null,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "This repository hosts Agent Skills for Google products and technologies, including Google Cloud, meant to be installed into AI coding agents to provide specialized guidance across areas such as AI/ML, infrastructure, databases, security, developer tools, and advertising.",
-        "usage": "Skills are installed by running `npx skills add google/skills`, which prompts the user to choose specific or all skills, target agents, and installation scope (project or global). Previously installed skills can be updated with `npx skills update`, which also offers removing obsolete skills. If `npx` is not available, Node.js must be installed first.",
-        "pros": "The collection bundles a large number of skills covering many Google Cloud domains—from GKE and BigQuery to IAM and SecOps—plus simple install and update commands, with the update command able to remove outdated skills automatically.",
-        "cons": "Using the skills requires Node.js (providing npm and npx) to be present in the environment, which the README lists as a setup prerequisite rather than something bundled with the repository.",
-        "fit": "This appears best suited for teams already working within the Google Cloud ecosystem who want their AI agents equipped with Google-specific operational knowledge, though fit likely varies by which of the many individual skill packages matches their actual stack."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "dev-tools",
-        "devops"
-      ],
-      "form_tags": [
-        "plugin-skill",
-        "cli"
-      ]
-    },
-    {
-      "slug": "NVIDIA/NOCA",
-      "name": "NVIDIA / NOCA",
-      "description": "NVIDIA Open Computer Agent (NOCA): a computer-use agent and CLI for desktop, browser, and terminal workflows on isolated target machines.",
-      "lang": "Python",
-      "topics": [],
-      "stars": 12322,
-      "forks": 1039,
-      "issues": 103,
-      "contributors": 6,
-      "gains": {
-        "daily": 1669,
-        "weekly": null,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "NOCA is described as an experimental toolkit for researchers studying secure computer use by AI agents across desktop applications, browsers, and terminals. It lets researchers run a task on an isolated target machine, vary the models used for planning and execution, and inspect tool approvals, recorded actions, and outcomes.",
-        "usage": "Setup starts with the quickstart guide (hosted_docs/docs/quickstart/index.mdx) to configure NOCA, run a desktop observation task, and inspect the resulting answer and event log; researchers can then choose additional repeatable example tasks from examples/demos/README.md. The agent is published as the container image ghcr.io/nvidia/noca, which the CLI pulls and verifies when creating a sandbox.",
-        "pros": "Reported benchmark results include an OSWorld 1.0 full-success rate of 88.1% (90.8% with partial credit) using Claude Opus 5.5, and a 76.4% pass rate on WebArena-Verified. The project separates the CLI (Go), the Python agent, and OpenShell's sandboxing, and is released under the Apache License 2.0.",
-        "cons": "NOCA is explicitly described as experimental, and no model weights are bundled with it, so a separate OpenAI-compatible model endpoint must be configured for planning and execution. Access to the referenced OSWorld-NOCA-Traces dataset used for one recorded example run is currently restricted.",
-        "fit": "This project appears suited to researchers and engineers studying computer-use agent security, sandbox isolation, and benchmark evaluation (OSWorld, WebArena, MyPCBench, WeaveBench) rather than end users seeking a ready-made production agent."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml"
-      ],
-      "form_tags": [
-        "agent",
-        "cli"
-      ]
-    },
-    {
-      "slug": "earendil-works/pi",
-      "name": "earendil-works / pi",
-      "description": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
-      "lang": "TypeScript",
-      "topics": [],
-      "stars": 129402,
-      "forks": 16813,
-      "issues": 344,
-      "contributors": 324,
-      "gains": {
-        "daily": 422,
-        "weekly": null,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "Pi is described as a minimal, extensible agent harness meant to be adapted to a user's own workflows. It can reportedly be customized with extensions, skills, prompt templates, and themes, then bundled into shareable Pi packages distributed via npm or git. It ships with default functionality but omits features such as sub-agents and plan mode, which users can reportedly add through packages or by asking the agent directly.",
-        "usage": "Pi's CLI is installed with `curl -fsSL https://pi.dev/install.sh | sh` (a PowerShell equivalent is documented for Windows), or via `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`, which does not pin transitive dependencies. Node.js 22.19 or newer is required. After installing, run `pi` inside a project directory to start it, then `/login` inside Pi to connect an AI provider. Full setup instructions are hosted at https://pi.dev.",
-        "pros": "The project documents supply-chain hardening practices, including pinning direct dependencies to exact versions, treating `package-lock.json` as the dependency ground truth, and running scheduled `npm audit` checks in CI. Pi is organized as a monorepo of modular packages—pi-ai, pi-agent-core, pi-durable, pi-tui—covering different layers of agent functionality, distributed under the MIT license.",
-        "cons": "Pi reportedly does not include a built-in permission system to restrict filesystem, process, network, or credential access, running with the permissions of the launching user and process. Achieving stronger isolation apparently requires separately containerizing or sandboxing Pi, for example through Docker or a micro-VM-based extension.",
-        "fit": "Pi appears suited to users who want a customizable, code-first coding agent CLI rather than a fully-featured out-of-the-box tool, and who are comfortable installing or building packages for missing functionality. Node.js 22.19 or newer is a prerequisite, and environments with strict security needs may require additional sandboxing since no built-in permission system is documented."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "dev-tools"
-      ],
-      "form_tags": [
-        "agent",
-        "framework",
-        "cli"
-      ]
-    },
-    {
-      "slug": "stablyai/orca",
-      "name": "stablyai / orca",
-      "description": "Orca lets you run a fleet of bots with your own subscription (e.g. Claude Code, Grok, Agy, Codex). Available on desktop, mobile and remote runtime.",
-      "lang": "TypeScript",
-      "topics": [
-        "ade",
-        "agent-ide",
-        "ai-agents",
-        "automation",
-        "bot",
-        "claude-code",
-        "codex",
-        "ghostty",
-        "grok-bot",
-        "hermes-agent",
-        "mobile-app",
-        "openclaw",
-        "opencode",
-        "orchestration",
-        "pi",
-        "runtime",
-        "swarm",
-        "terminal",
-        "worktrees",
-        "yc-backed"
-      ],
-      "stars": 210840,
-      "forks": 13684,
-      "issues": 14424,
-      "contributors": 1383,
-      "gains": {
-        "daily": 3035,
-        "weekly": null,
-        "monthly": 75633
-      },
-      "signal": null,
-      "summary": {
-        "goal": "Orca is an open source desktop application (macOS, Windows, Linux) that provides an agent development environment (ADE) for running AI coding agents such as Claude Code and Codex from your own machines or remote hosts, usable from Slack, GitHub, Linear, or a mobile companion app.",
-        "usage": "Download from orca.dev/download or grab a platform build from GitHub releases, or install via a package manager: `brew install --cask stablyai/orca/orca` on macOS, or `yay -S stably-orca-bin` on Arch Linux. A mobile companion app is available on the iOS App Store and Google Play, with an Android APK (version 0.0.83) offered directly from GitHub releases.",
-        "pros": "It bundles features such as bot schedules/triggers, worktree-based parallel agent execution, remote/SSH/cloud VM run options, a CLI for orchestration and automation, diff annotation and Git integration, design-mode element inspection, and a plugin catalog, aiming to support any CLI agent that runs in a terminal.",
-        "cons": "Users must bring their own agent (e.g., Claude Code or Codex account/credentials) and their own compute (local or remote machines), since Orca itself does not provide the underlying agent or hosting; the README also notes the macOS Homebrew cask name must be used exactly, since the bare `orca` cask belongs to an unrelated Plotly package.",
-        "fit": "It appears suited for developers and teams who already use CLI-based coding agents and want a unified desktop/mobile interface to orchestrate, review, and interact with them across Slack, GitHub, Linear, and Jira, rather than for users seeking a standalone AI model or hosted agent service."
-      },
-      "summary_status": "verified",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "web-app",
-        "dev-tools",
-        "productivity"
-      ],
-      "form_tags": [
-        "agent",
-        "ide"
-      ]
-    },
-    {
       "slug": "kalil0321/reverse-api-engineer",
       "name": "kalil0321 / reverse-api-engineer",
       "description": "Reverse engineer any website into a typed API client. Works with Claude Code, Codex, Cursor and OpenCode.",
       "lang": "Python",
       "topics": [],
-      "stars": 10029,
-      "forks": 942,
-      "issues": 6,
+      "stars": 10695,
+      "forks": 994,
+      "issues": 8,
       "contributors": 26,
       "gains": {
         "daily": 986,
@@ -281,7 +301,7 @@
         "cons": "Documented platform notes state that the underlying cryptography dependency no longer supports Intel macOS or 32-bit Windows, and installing on those platforms may fall back to an unsupported source build requiring Rust and OpenSSL tools. The README also advises reviewing generated code before executing it, since it runs locally.",
         "fit": "Given its reliance on browser automation and traffic capture, it appears best suited to developers who want to build API clients from an existing website's network traffic rather than an officially documented API. However, the README notes that sites with aggressive bot detection may block capture or require manual interaction, so it may not apply equally to every site."
       },
-      "summary_status": "verified",
+      "summary_status": "retained",
       "tag_rule_version": 2,
       "field_tags": [
         "ai-ml",
@@ -294,348 +314,85 @@
       ]
     },
     {
-      "slug": "f/prompts.chat",
-      "name": "f / prompts.chat",
-      "description": "f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.",
-      "lang": "MDX",
+      "slug": "Gamer92000/echo-dot-assist",
+      "name": "Gamer92000 / echo-dot-assist",
+      "description": "Turn Amazon Echos (Echo Dot 3, Echo Dot 2, Echo 2) into local Home Assistant voice satellites. Keeps Amazon's mic processing and wake word engine, replaces Alexa with a small C daemon speaking ESPHome or Wyoming. Multiroom music via Music Assistant, Bluetooth speaker and proxy, no cloud.",
+      "lang": "C",
       "topics": [
-        "ai",
-        "artificial-intelligence",
-        "awesome-list",
-        "chatgpt",
-        "chatgpt-prompts",
-        "claude",
-        "gemini",
-        "gpt",
-        "gpt-4",
-        "llm",
-        "machine-learning",
-        "nextjs",
-        "open-source",
-        "openai",
-        "prompt-engineering",
-        "prompts",
-        "prompts-chat",
-        "typescript"
+        "assist",
+        "echo-dot",
+        "esphome-api",
+        "home-assistant",
+        "music-assistant",
+        "sendspin",
+        "voice-assistant"
       ],
-      "stars": 181126,
-      "forks": 22929,
-      "issues": 123,
-      "contributors": 1616,
+      "stars": 3495,
+      "forks": 323,
+      "issues": 134,
+      "contributors": 40,
       "gains": {
-        "daily": 127,
+        "daily": 308,
         "weekly": null,
         "monthly": null
       },
       "signal": null,
       "summary": {
-        "goal": "prompts.chat describes itself as an open-source library of prompts for AI chat models such as ChatGPT, Claude, Gemini, Llama, and Mistral. The project was formerly known as Awesome ChatGPT Prompts and also hosts bots, bot teams, and an interactive book on prompt engineering.",
-        "usage": "The README documents two main ways to start: running `npx prompts.chat new my-prompt-library` for a quick self-hosted setup, or cloning the repository with `git clone https://github.com/f/prompts.chat.git` followed by `npm install && npm run setup`. A CLI (`npx prompts.chat`) and a Claude Code plugin (`/plugin marketplace add f/prompts.chat`) are also documented, along with remote and local MCP server configurations.",
-        "pros": "The README cites over 143k GitHub stars, coverage in Forbes, references from Harvard and Columbia, more than 40 academic citations, and recognition as a most-liked Hugging Face dataset. Content is dual-licensed, with source code under the MIT License and prompt data under CC0 1.0 Universal.",
-        "cons": "Self-hosting requires completing a setup wizard that configures branding, authentication (GitHub, Google, or Azure AD), and a PostgreSQL database, which the README notes may need a hosted provider such as Neon — suggesting self-hosting involves more configuration than simply running the quick-start command.",
-        "fit": "Given its documented bot/bot-team hosting, MCP server integration, and an interactive book covering prompt engineering through agentic workflows, the project appears aimed at both individual prompt users and developers integrating prompts, bots, or MCP tooling into AI workflows."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "web-app",
-        "learning"
-      ],
-      "form_tags": []
-    },
-    {
-      "slug": "hacksider/Deep-Live-Cam",
-      "name": "hacksider / Deep-Live-Cam",
-      "description": "real time face swap and one-click video deepfake with only a single image",
-      "lang": "Python",
-      "topics": [
-        "ai",
-        "ai-deep-fake",
-        "ai-face",
-        "ai-webcam",
-        "artificial-intelligence",
-        "deep-fake",
-        "deepfake",
-        "deepfake-webcam",
-        "faceswap",
-        "fake-webcam",
-        "gan",
-        "real-time-deepfake",
-        "realtime",
-        "realtime-deepfake",
-        "realtime-face-changer",
-        "video-deepfake",
-        "webcam",
-        "webcamera"
-      ],
-      "stars": 101920,
-      "forks": 14838,
-      "issues": 54,
-      "contributors": 86,
-      "gains": {
-        "daily": 450,
-        "weekly": null,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "Deep-Live-Cam is a real-time face swap and video deepfake tool that performs face swapping from a single source image with a single click, supporting image, video, and webcam modes.",
-        "usage": "Users clone the repository with `git clone --depth 1 https://github.com/hacksider/Deep-Live-Cam.git`, install dependencies, and launch the GUI with `python run.py`; selecting a source face and target image/video (or webcam) and clicking Start/Live begins the swap. A command-line interface with arguments such as --execution-provider is also documented, though marked unmaintained.",
-        "pros": "The tool offers real-time features including forehead adjustment, a mouth mask to preserve original mouth movement, face mapping for multiple subjects, and GPU acceleration options (CUDA, CoreML, DirectML, OpenVINO) for different hardware.",
-        "cons": "The manual installation path is described as requiring technical skill and not recommended for beginners, who are directed instead toward a prebuilt quickstart version; GPU acceleration also involves matching specific library versions (e.g., CUDA 13.2, or onnxruntime-openvino paired with a corresponding OpenVINO release), which may add setup complexity.",
-        "fit": "Given its built-in checks against inappropriate media and stated expectations for ethical use, consent, and legal compliance, the project appears intended for users who can ensure responsible, legal use of face-swapping, rather than unrestricted or anonymous deployment."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "productivity"
-      ],
-      "form_tags": []
-    },
-    {
-      "slug": "alibaba/open-code-review",
-      "name": "alibaba / open-code-review",
-      "description": "Secure, fast, efficient, battle-tested at Alibaba's scale. Hybrid architecture code review tool: deterministic pipelines + LLM Agent, precise line-level comments, built-in multi-language ruleset (NPE, thread-safety, XSS, SQL injection), OpenAI & Anthropic compatible.",
-      "lang": "Go",
-      "topics": [
-        "agent",
-        "agent-skills",
-        "code-review",
-        "code-review-assistant",
-        "harness",
-        "repository-level-context"
-      ],
-      "stars": 60856,
-      "forks": 4706,
-      "issues": 319,
-      "contributors": 255,
-      "gains": {
-        "daily": 444,
-        "weekly": null,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "Open Code Review (OCR) is an AI-powered code review CLI tool that originated as Alibaba Group's internal code review assistant before being open-sourced. It reads Git diffs, sends changed files to a configurable LLM through an agent with tool-use capabilities, and generates structured, line-level review comments; `ocr scan` can also review entire files without a diff.",
-        "usage": "Install skills with `npx skills add alibaba/open-code-review` or the CLI with `npm install -g @alibaba-group/open-code-review`. After configuring a provider via `ocr config provider` and `ocr config model`, run `ocr review` to review workspace changes, or use flags like `--from`, `--to`, `--commit`, and `ocr scan` for full-file reviews.",
-        "pros": "The project combines deterministic engineering (precise file selection, smart file bundling, rule matching) with agent-driven dynamic analysis, aiming to address coverage gaps and line-position drift seen in general-purpose review agents. It is evaluated against AACR-Bench using Claude Sonnet 5.5 as judge model.",
-        "cons": "Native review mode requires Git >= 2.41 and configuring a separate LLM provider, since a host-agent subscription does not automatically serve as an API credential; delegation mode avoids separate OCR provider setup but still depends on the host agent's own authentication and costs. Session cache invalidation is also described as best effort, so cached session summaries may occasionally appear outdated.",
-        "fit": "May suit developers and teams integrating AI-assisted review into agents such as Claude Code, Codex, Cursor, or Kimi Code, or into CI/CD pipelines like GitHub Actions and GitLab CI, who want either OCR's own review pipeline (native mode) or delegation to their existing coding agent."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "dev-tools"
-      ],
-      "form_tags": [
-        "agent",
-        "cli"
-      ]
-    },
-    {
-      "slug": "BerriAI/litellm",
-      "name": "BerriAI / litellm",
-      "description": "The fastest, litest AI Gateway. Rust core with Python SDK. Call 100+ LLM APIs in OpenAI (or native) format with cost tracking, guardrails, load balancing, and logging [Bedrock, Azure, OpenAI, Anthropic, OpenAI, VertexAI, vLLM, Nvidia NIM]",
-      "lang": "Python",
-      "topics": [
-        "ai-gateway",
-        "anthropic",
-        "azure-openai",
-        "bedrock",
-        "gateway",
-        "langchain",
-        "litellm",
-        "llm",
-        "llm-gateway",
-        "llmops",
-        "mcp-gateway",
-        "openai",
-        "openai-proxy",
-        "rust",
-        "rust-ai",
-        "vertex-ai"
-      ],
-      "stars": 65783,
-      "forks": 14381,
-      "issues": 6428,
-      "contributors": 2031,
-      "gains": {
-        "daily": 75,
-        "weekly": null,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "LiteLLM is documented as an open source AI Gateway that gives a single, unified interface to call 100+ LLM providers, including OpenAI, Anthropic, Gemini, Bedrock, and Azure, using the OpenAI request format. It can be used either as a Python SDK for direct library integration or deployed as a Proxy Server (AI Gateway) acting as a centralized service for a team or organization.",
-        "usage": "The Python SDK is installed with `uv add litellm`, then models are called through the `completion` function using provider-prefixed names. The Proxy Server (AI Gateway) is installed with `uv tool install 'litellm[proxy]'` and started with `litellm --model gpt-6.1-sol`, after which any OpenAI-compatible client can send requests to the local proxy URL.",
-        "pros": "The README lists a unified API across providers, drop-in OpenAI compatibility so code does not need rewriting when switching providers, and a production-ready gateway with virtual keys, spend tracking, guardrails, load balancing, and an admin dashboard included by default. It also cites a benchmark of 8ms P95 latency at 1k RPS.",
-        "cons": "The documentation notes that the `litellm` and `litellm-core` SDK distributions share overlapping Python files, so only one should be installed per environment; `litellm-core` lacks optional extras, CLI entry points, and a bundled dashboard, and building it currently requires Git, `uv`, and a Rust toolchain since its release integration is still pending.",
-        "fit": "Given the documented Enterprise tier covering security, user management, and professional support, LiteLLM appears aimed at both individual developers integrating LLM calls in Python and larger teams, such as Gen AI enablement or ML platform teams, needing a centralized multi-provider gateway, though this team-size framing is a reasonable inference rather than an explicit claim."
+        "goal": "echo-dot-assist converts older Amazon Echo devices into Home Assistant voice satellites, replacing the Alexa client with a local daemon called `hassmic` while keeping Amazon's microphone and wake-word processing; the device is firewalled to never contact Amazon's cloud.",
+        "usage": "Installation runs through `scripts/setup.sh`, a guided script that unlocks the bootloader, roots the Echo, and configures Wi-Fi; Home Assistant then discovers the device. Updates can be pushed from a PC with `scripts/ota-push.sh <echo-ip>` or applied via Home Assistant.",
+        "pros": "Supported Echos retain Amazon's far-field microphone and wake-word engine, support multiple wake words, multiroom audio via Music Assistant, Bluetooth hands-free calls, and expose buttons, light ring, and sensors as Home Assistant entities, all without any data reaching Amazon's servers.",
+        "cons": "The README labels the project 'vibecoded' and unaudited, cautioning that the unlock process can brick an Echo and that firewall or update mistakes could leave it exposed; it requires a native Linux PC (not macOS, VM, or WSL) and Home Assistant 2026.8 or later.",
+        "fit": "This project appears best suited to technically comfortable Home Assistant users willing to accept bricking risk and manual bootloader unlocking on a limited, model-specific list of older Echo devices, rather than users needing guaranteed reliability or vendor support."
       },
       "summary_status": "verified",
       "tag_rule_version": 2,
       "field_tags": [
-        "ai-ml",
-        "dev-tools",
-        "devops"
-      ],
-      "form_tags": [
-        "library"
-      ]
-    },
-    {
-      "slug": "fastrepl/anarlog",
-      "name": "fastrepl / anarlog",
-      "description": "Open-source, local-first AI notepad for private meetings. Bot-free, local SQLite, BYOK & native Rust/GPUI alternative to Granola.",
-      "lang": "Rust",
-      "topics": [
-        "ai-notetaker",
-        "byok",
-        "gpui",
-        "local-first",
-        "mcp",
-        "meeting-notes",
-        "notetaking",
-        "open-source",
-        "privacy",
-        "rust",
-        "sqlite",
-        "typescript",
-        "whisper"
-      ],
-      "stars": 14187,
-      "forks": 1053,
-      "issues": 59,
-      "contributors": 51,
-      "gains": {
-        "daily": 373,
-        "weekly": 3757,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "According to the README, anarlog is an open-source, local-first AI notepad for meetings, offered as an alternative to Granola. It captures meeting audio directly from the user's device without a bot joining the call, and can transcribe audio locally.",
-        "usage": "Installation commands shown include `brew install --cask anarlog` for macOS 15 or later, and winget commands for Windows 10/11 (beta); Debian/Ubuntu, Arch Linux, and other Linux builds are also described as beta. The CLI/MCP server can be built with `cargo install --locked --path apps/cli` and checked via `anarlog --version`.",
-        "pros": "The README states anarlog captures audio without any bot appearing in the call, stores notes and transcripts in a local SQLite database with Markdown export, supports bringing your own API key or local model server, and is MIT-licensed for forking and self-hosting.",
-        "cons": "Windows, Linux (APT, Arch, other distros) builds, and the Mac App Store build (which excludes the CLI) are documented as beta, and the README notes anarlog does not currently claim SOC 2, ISO 27001, or HIPAA compliance, unlike compared competitors.",
-        "fit": "Based on these details, anarlog may suit individuals or teams preferring locally stored meeting notes with optional cloud features (Pro, CloudSync) rather than a fully managed cloud workspace, though this fit is not explicitly stated and depends on the user's compliance and platform requirements."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "productivity"
-      ],
-      "form_tags": []
-    },
-    {
-      "slug": "anthropics/skills",
-      "name": "anthropics / skills",
-      "description": "Public repository for Agent Skills",
-      "lang": "Python",
-      "topics": [
-        "agent-skills"
-      ],
-      "stars": 211898,
-      "forks": 24701,
-      "issues": 1674,
-      "contributors": 17,
-      "gains": {
-        "daily": 414,
-        "weekly": null,
-        "monthly": 12436
-      },
-      "signal": null,
-      "summary": {
-        "goal": "This repository provides Anthropic's reference implementation of Skills for Claude — folders containing instructions, scripts, and resources that Claude loads dynamically to perform specialized tasks such as document creation, data analysis, or workflow automation.",
-        "usage": "Skills can be installed in Claude Code as a plugin marketplace via `/plugin marketplace add anthropics/skills`, followed by `/plugin install document-skills@anthropic-agent-skills` or `/plugin install example-skills@anthropic-agent-skills`. They are also available directly to paid Claude.ai plans and through the Claude API.",
-        "pros": "Many skills, including the docx, pdf, pptx, and xlsx document-handling skills that power Claude's document capabilities in production, are released under the Apache 2.0 open-source license, giving developers reusable examples of complex, actively used skills.",
-        "cons": "The README states these skills are provided for demonstration and educational purposes only, and that actual Claude behavior may differ from what is shown, so users are advised to test skills thoroughly in their own environment before relying on them for critical tasks.",
-        "fit": "This project appears best suited for developers seeking patterns and inspiration for building their own Claude skills rather than for teams needing a guaranteed production-ready toolset out of the box."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml"
-      ],
-      "form_tags": [
-        "plugin-skill"
-      ]
-    },
-    {
-      "slug": "pingdotgg/t3code",
-      "name": "pingdotgg / t3code",
-      "description": "The best way to control Claude Code, Codex and more from any computer or phone",
-      "lang": "TypeScript",
-      "topics": [
-        "agent-orchestration",
-        "agents",
-        "ai",
-        "chatgpt",
-        "claude",
-        "claude-code",
-        "code",
-        "vibe-coding"
-      ],
-      "stars": 111026,
-      "forks": 18357,
-      "issues": 2677,
-      "contributors": 1900,
-      "gains": {
-        "daily": 1051,
-        "weekly": null,
-        "monthly": 35219
-      },
-      "signal": null,
-      "summary": {
-        "goal": "T3 Code is described as an open-source control plane for coding agents, letting a user run agents such as Claude Code, Codex, OpenCode, and others on their own machine through one interface, with desktop, web, and phone clients sharing the same threads.",
-        "usage": "Install the desktop app from https://t3.codes/download or a package manager (e.g. `brew install --cask t3-code`), or install the CLI with `curl -fsSL https://t3.codes/install.sh | sh` and run `t3` to start the server and open the web app; at least one supported agent must already be installed and signed in.",
-        "pros": "It supports many agents in one place, allows switching models mid-thread, offers desktop, web, and iOS/Android clients sharing the same threads, includes built-in git workflow (diff, commit, push, pull request), and the source code is MIT licensed.",
-        "cons": "The README states the project has limited review capacity, so contributions are likely only merged if they are small and focused, and features reportedly require an approved discussion first; a working, signed-in coding agent is also a prerequisite before T3 Code can control it.",
-        "fit": "This tool seems best suited for developers who already use one or more coding agents and want a unified interface across devices; since it relies on existing agent subscriptions rather than reselling tokens, it may not suit users without an existing agent account."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "dev-tools"
-      ],
-      "form_tags": []
-    },
-    {
-      "slug": "anthropics/sandbox-runtime",
-      "name": "anthropics / sandbox-runtime",
-      "description": "A lightweight sandboxing tool for enforcing filesystem and network restrictions on arbitrary processes at the OS level, without requiring a container.",
-      "lang": "TypeScript",
-      "topics": [],
-      "stars": 8374,
-      "forks": 756,
-      "issues": 428,
-      "contributors": 39,
-      "gains": {
-        "daily": 435,
-        "weekly": null,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "Anthropic Sandbox Runtime (srt) is a lightweight sandboxing tool that enforces filesystem and network restrictions on arbitrary processes at the OS level, without requiring a container. It uses sandbox-exec on macOS and bubblewrap on Linux, and is described as a Beta Research Preview originally developed for Claude Code.",
-        "usage": "Install globally with `npm install -g @anthropic-ai/sandbox-runtime`, then wrap any command, e.g. `srt \"curl anthropic.com\"`. Restrictions can be defined in `~/.srt-settings.json` (or a custom file) specifying allowed/denied network domains and filesystem read/write paths.",
-        "pros": "The tool offers network, filesystem, and Unix socket restrictions plus macOS violation monitoring, letting developers sandbox agents, local MCP servers, and bash commands under a secure-by-default model where processes start with minimal access and specific permissions must be explicitly granted.",
-        "cons": "As a research preview, the README notes that APIs and configuration formats may still evolve, and Windows support is explicitly marked alpha; this suggests the tool may not yet offer the stability or platform parity of a mature release. Linux additionally requires bubblewrap, socat, and ripgrep to be installed.",
-        "fit": "Given its stated secure-by-default design and support for sandboxing agents, MCP servers, and bash commands, this tool appears suited to development workflows needing lightweight process isolation without containers. However, documented security-limitation notes about possible domain-allowlist exfiltration suggest it should be treated as a defense-in-depth layer rather than a complete security boundary."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "dev-tools",
-        "security",
+        "productivity",
         "systems"
       ],
+      "form_tags": []
+    },
+    {
+      "slug": "ccch1mneyyy/dsh-TUI",
+      "name": "ccch1mneyyy / dsh-TUI",
+      "description": "DSH's officially top-recommended TUI plugin — high performance, low overhead, cute pixel whale, smooth mouse interaction. One-command install via npm. / DSH 官方首推的 TUI 插件，高性能低占用，可爱像素鲸鱼，流畅鼠标交互，npm 一键安装",
+      "lang": "TypeScript",
+      "topics": [
+        "claude-code",
+        "coding-agent",
+        "deepseek",
+        "deepseek-harness",
+        "dsh-plugin",
+        "ink",
+        "react",
+        "terminal",
+        "tui"
+      ],
+      "stars": 9469,
+      "forks": 453,
+      "issues": 116,
+      "contributors": 81,
+      "gains": {
+        "daily": 55,
+        "weekly": null,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "dsh-TUI is a terminal user interface (TUI) built for DeepSeek Harness, letting users interact with DSH and switch between multiple coding kernels, including Claude and Codex, from a single terminal interface.",
+        "usage": "Install globally with `npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui`, then launch with `dsh-tui` (or the short alias `dst`). The README also describes an offline Windows one-click installer that bundles Node and DSH.",
+        "pros": "The TUI provides a split workspace with side-by-side diff cards, streaming thinking output, a resizable side panel, Agent Team support, two theme families, and a plugin ecosystem manageable directly inside the interface.",
+        "cons": "The documented default Windows profile runs with `danger-full-access` and `never` approval, which the README advises tightening before launching near sensitive credentials or untrusted repositories.",
+        "fit": "This project appears suited to developers who want a terminal-based front end for DeepSeek Harness and related coding agents, though CLI installation requires a specific Node.js version range (`^24.22.3 || >=26.13.1`) and pnpm ≥10."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools"
+      ],
       "form_tags": [
+        "plugin-skill",
         "cli"
       ]
     },
@@ -650,9 +407,9 @@
         "sandbox",
         "sandboxing"
       ],
-      "stars": 9863,
-      "forks": 584,
-      "issues": 320,
+      "stars": 10000,
+      "forks": 589,
+      "issues": 323,
       "contributors": 102,
       "gains": {
         "daily": 118,
@@ -679,81 +436,225 @@
       ]
     },
     {
-      "slug": "Thysrael/Horizon",
-      "name": "Thysrael / Horizon",
-      "description": "📡 Your own AI-powered news radar. Generates daily briefings in English & Chinese. | 用 AI 构建你专属的新闻雷达",
-      "lang": "Python",
+      "slug": "armanlife/arman-vpn-client",
+      "name": "armanlife / arman-vpn-client",
+      "description": "Unofficial Firefox VPN client for Android, Windows, macOS, and Linux. Works with your Mozilla account.",
+      "lang": "Go",
       "topics": [
-        "aggregator",
-        "feishu-bot",
-        "llm",
-        "mcp",
-        "news",
-        "openclaw",
-        "personal-assistant",
-        "python",
-        "webhook"
+        "android-vpn",
+        "fastly",
+        "firefox-vpn",
+        "free-to-use",
+        "masque",
+        "unofficial",
+        "vpn",
+        "vpn-client"
       ],
-      "stars": 16962,
-      "forks": 2456,
-      "issues": 10,
-      "contributors": 67,
+      "stars": 2126,
+      "forks": 145,
+      "issues": 25,
+      "contributors": 6,
       "gains": {
-        "daily": 361,
+        "daily": 396,
         "weekly": null,
         "monthly": null
       },
       "signal": null,
       "summary": {
-        "goal": "Horizon is an AI-powered news aggregation tool that collects items from sources such as RSS, Hacker News, Reddit, Telegram, X, GitHub, OpenBB, GDELT, and Google News, then filters, deduplicates, and scores them using configurable Processing Profiles to generate daily multilingual (English & Chinese) briefings.",
-        "usage": "Setup can be done via an AI assistant skill with `npx skills add Thysrael/Horizon --skill horizon -g` (requires Node.js 22.20+), or via CLI: clone the repo (`git clone https://github.com/Thysrael/Horizon.git`), run `uv sync` to install (Python 3.11.5+), `uv run horizon-wizard` to configure interests interactively, and `uv run horizon [OPTIONS]` to generate briefings, saved to `data/summaries/`.",
-        "pros": "The project centralizes many source types in one place, lets users define custom 0–10 scoring rubrics per profile, merges repeated coverage, adds historical and web context, and delivers briefings via Markdown, GitHub Pages, email, WeChat, or webhooks.",
-        "cons": "Some capabilities require extra setup: the `twitter` extra needs a Playwright browser and system packages not included in the default Dockerfile, OpenBB support requires installing an optional extra, and WeChat delivery requires a QR login plus an initial message from the user, with documented reply limits.",
-        "fit": "Horizon appears suited to individuals or small teams wanting a self-hosted, customizable daily digest across varied source types (tech, finance, social, code), though configuring profiles, sources, and delivery channels seems to require following the documented setup steps."
+        "goal": "Arman VPN is an unofficial, open-source, free VPN client that signs in with a Firefox Account and routes traffic through Mozilla's servers on Fastly's infrastructure using HTTP/1.1, HTTP/2, and HTTP/3 tunnels. It targets Android, Windows, macOS, and Linux users, including a Linux server/Docker deployment, with no ads and roughly 50 GB of monthly data per Firefox Account.",
+        "usage": "Setup on Linux/macOS runs via `curl -fsSL https://raw.githubusercontent.com/armanlife/arman-vpn-client/main/install.sh | bash`; Windows and Android users instead take an installer from the release downloads. On a server, `sudo arman-vpn` opens a terminal menu for update, status, and account management; a web panel is reachable at `http://SERVER-IP:10820/app/`, a SOCKS5/HTTP proxy runs on port 10810, and a Docker deployment can use the `ghcr.io/armanlife/arman-vpn-client:latest` image.",
+        "pros": "The client offers split tunneling to exclude chosen sites and apps, TLS fragmentation and relay/SOCKS5 proxy fallback for blocked networks, encrypted DNS over HTTPS, and connections using Firefox's own TLS fingerprint. It is open source and supports 15 languages.",
+        "cons": "Mozilla's network reportedly carries only TCP ports 80, 443, 8080, and 8443, plus a limited UDP range, so protocols like mail, SSH, and some calls or games on other ports do not pass through; since the documentation does not quantify real-world latency or throughput, actual performance likely varies by network and server choice.",
+        "fit": "Given its dependence on a Firefox Account and lack of any Mozilla affiliation or endorsement, this project is likely best suited for users already comfortable with Mozilla's account terms and data limits who want a free, cross-platform VPN, rather than those needing guaranteed support for non-standard ports."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "web-app",
+        "security",
+        "productivity"
+      ],
+      "form_tags": []
+    },
+    {
+      "slug": "thesysdev/openui",
+      "name": "thesysdev / openui",
+      "description": "The Open Standard for Generative UI",
+      "lang": "TypeScript",
+      "topics": [
+        "ag-ui",
+        "agent",
+        "agents",
+        "ai",
+        "generative-ui",
+        "javascript",
+        "langchain",
+        "llm",
+        "mastra",
+        "react"
+      ],
+      "stars": 25424,
+      "forks": 1674,
+      "issues": 304,
+      "contributors": 66,
+      "gains": {
+        "daily": 301,
+        "weekly": null,
+        "monthly": 9800
+      },
+      "signal": null,
+      "summary": {
+        "goal": "OpenUI is described as a full-stack, framework-agnostic Generative UI framework built around OpenUI Lang, a compact, streaming-first language for model-generated UI, with runtimes for React, Vue, Svelte, Angular, SwiftUI, and Jetpack Compose.",
+        "usage": "Getting started involves running `npx @openuidev/cli@latest create --name genui-chat-app` to scaffold a working app, or installing specific packages such as `npm install @openuidev/react-lang @openuidev/react-ui` for a React chat experience with prebuilt components.",
+        "pros": "The README states OpenUI Lang uses up to 67% fewer tokens than JSON, and the framework offers built-in component libraries, streaming renderers, and `@openuidev/channels` support for native messages in Slack, Microsoft Teams, Discord, Telegram, and WhatsApp.",
+        "cons": "Native SwiftUI and Jetpack Compose integration appears to require separate setup through Swift Package Manager and Gradle (e.g., version 1.3.0 of the OpenUI Swift package), which suggests additional platform-specific configuration beyond the npm-based packages.",
+        "fit": "Given its multi-framework runtimes and chat-platform messaging support, OpenUI seems best suited to teams building generative UI across web, mobile, and chat-bot surfaces, though adopting it across many platforms may involve coordinating several distinct packages."
       },
       "summary_status": "retained",
       "tag_rule_version": 2,
       "field_tags": [
         "ai-ml",
-        "productivity"
+        "web-app",
+        "dev-tools"
       ],
       "form_tags": [
-        "agent"
+        "library"
       ]
     },
     {
-      "slug": "x119/OpenIHU",
-      "name": "x119 / OpenIHU",
-      "description": "Take control of your Volvo. ",
+      "slug": "BerriAI/litellm",
+      "name": "BerriAI / litellm",
+      "description": "The fastest, litest AI Gateway. Rust core with Python SDK. Call 100+ LLM APIs in OpenAI (or native) format with cost tracking, guardrails, load balancing, and logging [Bedrock, Azure, OpenAI, Anthropic, OpenAI, VertexAI, vLLM, Nvidia NIM]",
       "lang": "Python",
-      "topics": [],
-      "stars": 232,
-      "forks": 52,
-      "issues": 9,
-      "contributors": 1,
+      "topics": [
+        "ai-gateway",
+        "anthropic",
+        "azure-openai",
+        "bedrock",
+        "gateway",
+        "langchain",
+        "litellm",
+        "llm",
+        "llm-gateway",
+        "llmops",
+        "mcp-gateway",
+        "openai",
+        "openai-proxy",
+        "rust",
+        "rust-ai",
+        "vertex-ai"
+      ],
+      "stars": 65908,
+      "forks": 14397,
+      "issues": 6441,
+      "contributors": 2032,
       "gains": {
-        "daily": 37,
+        "daily": 75,
         "weekly": null,
         "monthly": null
       },
       "signal": null,
       "summary": {
-        "goal": "OpenIHU is an open, non-commercial community developing new apps for Sensus, the infotainment system in Volvo's SPA and CMA platform cars, after Volvo reportedly decommissioned several connected apps (Local Search, Weather, Wikilocation, Yelp, Internet Maps) and stated no replacements would follow.",
-        "usage": "The repository hosts the OpenIHU SDK (sdk/, currently v0.1) with a toolchain, libraries, and a sample app for building Sensus apps, plus docs/carplay-fullscreen/ containing a guide and patch scripts for full-screen native CarPlay (748×840) that are run against files from the user's own car. More project information is said to be available at https://openihu.com.",
-        "pros": "Community work reportedly enables full-screen CarPlay and Android Auto on the portrait centre display instead of the stock small window, plus phone navigation on the driver display (DIM); the CarPlay patch scripts are said to reproduce a car-tested build byte for byte.",
-        "cons": "The SDK sample app has reportedly only run in an emulator and not yet on a car, the full-screen Android Auto guide is not yet available, and the CarPlay scripts remain untested with stock Android Auto in a car; modifying a car's infotainment system also carries a stated risk of needing dealer recovery.",
-        "fit": "The project appears suited to developers, reverse engineers, and testers who own SPA/CMA Volvo vehicles and are willing to work directly with files extracted from their own car, since no Volvo files are distributed; it is non-commercial, unaffiliated with Volvo Cars, and explicitly does not support the separate commercial venture Aurora/IHU Deployment."
+        "goal": "LiteLLM is documented as an open source AI Gateway that gives a single, unified interface to call 100+ LLM providers, including OpenAI, Anthropic, Gemini, Bedrock, and Azure, using the OpenAI request format. It can be used either as a Python SDK for direct library integration or deployed as a Proxy Server (AI Gateway) acting as a centralized service for a team or organization.",
+        "usage": "The Python SDK is installed with `uv add litellm`, then models are called through the `completion` function using provider-prefixed names. The Proxy Server (AI Gateway) is installed with `uv tool install 'litellm[proxy]'` and started with `litellm --model gpt-6.1-sol`, after which any OpenAI-compatible client can send requests to the local proxy URL.",
+        "pros": "The README lists a unified API across providers, drop-in OpenAI compatibility so code does not need rewriting when switching providers, and a production-ready gateway with virtual keys, spend tracking, guardrails, load balancing, and an admin dashboard included by default. It also cites a benchmark of 8ms P95 latency at 1k RPS.",
+        "cons": "The documentation notes that the `litellm` and `litellm-core` SDK distributions share overlapping Python files, so only one should be installed per environment; `litellm-core` lacks optional extras, CLI entry points, and a bundled dashboard, and building it currently requires Git, `uv`, and a Rust toolchain since its release integration is still pending.",
+        "fit": "Given the documented Enterprise tier covering security, user management, and professional support, LiteLLM appears aimed at both individual developers integrating LLM calls in Python and larger teams, such as Gen AI enablement or ML platform teams, needing a centralized multi-provider gateway, though this team-size framing is a reasonable inference rather than an explicit claim."
       },
       "summary_status": "retained",
       "tag_rule_version": 2,
       "field_tags": [
-        "web-app",
+        "ai-ml",
         "dev-tools",
-        "systems"
+        "devops"
       ],
       "form_tags": [
-        "plugin-skill",
         "library"
+      ]
+    },
+    {
+      "slug": "0x0funky/agent-sprite-forge",
+      "name": "0x0funky / agent-sprite-forge",
+      "description": "Agent skills that turn a request into 2D game art: characters, moves, maps, and now whole games you can play in the browser.",
+      "lang": "Python",
+      "topics": [
+        "agent-skills",
+        "antigravity",
+        "claude-code",
+        "codex",
+        "gemini",
+        "grok",
+        "grok-build",
+        "pixel-art",
+        "sprite-generator"
+      ],
+      "stars": 7146,
+      "forks": 719,
+      "issues": 15,
+      "contributors": 1,
+      "gains": {
+        "daily": 127,
+        "weekly": null,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "Agent Sprite Forge provides agent skills for Claude Code, Codex, Grok and Antigravity that turn a text request into 2D game art: character sprite sets, maps, and, per the README's v1.0 update, playable browser games such as an HD-2D boss battle, a side-scrolling level with depth, and a top-down walkable map.",
+        "usage": "Install with `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` then `claude plugin install agent-sprite-forge@agent-sprite-forge`, plus a `python -m pip install` step for Python dependencies. The documented pipeline runs master_still.py to approve one character still, then sprite_set.py to generate, gate and package a full animation set for export.",
+        "pros": "The README describes deterministic Python tools that gate, key, retime, finish and package every generated action for Godot, Aseprite or a web game, and states no API cost is required since it can instead run on your own signed-in Codex, Grok or Antigravity subscription.",
+        "cons": "Building the HD-2D boss battle and side-scrolling level features requires Blender 4.2 or newer, and the README notes the whole pipeline has so far only been tried on one Windows PC with an RTX 4090 in Chrome and Edge, so broader hardware, OS and browser compatibility is not confirmed.",
+        "fit": "This tool appears best suited to developers already using Claude Code, Codex, Grok or Antigravity who want to prototype 2D sprites and playable scenes; outputs are standalone HTML pages and exportable map/sprite data rather than a full Godot or Unity project, so it likely fits asset prototyping more than complete production pipelines."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "plugin-skill"
+      ]
+    },
+    {
+      "slug": "pingdotgg/t3code",
+      "name": "pingdotgg / t3code",
+      "description": "The best way to control Claude Code, Codex and more from any computer or phone",
+      "lang": "TypeScript",
+      "topics": [
+        "agent-orchestration",
+        "agents",
+        "ai",
+        "chatgpt",
+        "claude",
+        "claude-code",
+        "code",
+        "vibe-coding"
+      ],
+      "stars": 111505,
+      "forks": 18425,
+      "issues": 2726,
+      "contributors": 1906,
+      "gains": {
+        "daily": 1051,
+        "weekly": null,
+        "monthly": 35219
+      },
+      "signal": null,
+      "summary": {
+        "goal": "T3 Code is described as an open-source control plane for coding agents, letting a user run agents such as Claude Code, Codex, OpenCode, and others on their own machine through one interface, with desktop, web, and phone clients sharing the same threads.",
+        "usage": "Install the desktop app from https://t3.codes/download or a package manager (e.g. `brew install --cask t3-code`), or install the CLI with `curl -fsSL https://t3.codes/install.sh | sh` and run `t3` to start the server and open the web app; at least one supported agent must already be installed and signed in.",
+        "pros": "It supports many agents in one place, allows switching models mid-thread, offers desktop, web, and iOS/Android clients sharing the same threads, includes built-in git workflow (diff, commit, push, pull request), and the source code is MIT licensed.",
+        "cons": "The README states the project has limited review capacity, so contributions are likely only merged if they are small and focused, and features reportedly require an approved discussion first; a working, signed-in coding agent is also a prerequisite before T3 Code can control it.",
+        "fit": "This tool seems best suited for developers who already use one or more coding agents and want a unified interface across devices; since it relies on existing agent subscriptions rather than reselling tokens, it may not suit users without an existing agent account."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "agent"
       ]
     },
     {
@@ -769,8 +670,8 @@
         "motion-design",
         "remotion"
       ],
-      "stars": 12334,
-      "forks": 767,
+      "stars": 12590,
+      "forks": 783,
       "issues": 61,
       "contributors": 3,
       "gains": {
@@ -808,10 +709,10 @@
         "kvcache",
         "rdma"
       ],
-      "stars": 12701,
-      "forks": 1331,
-      "issues": 240,
-      "contributors": 6,
+      "stars": 12746,
+      "forks": 1337,
+      "issues": 241,
+      "contributors": 8,
       "gains": {
         "daily": null,
         "weekly": 2094,
@@ -829,6 +730,51 @@
       "tag_rule_version": 2,
       "field_tags": [
         "data"
+      ],
+      "form_tags": []
+    },
+    {
+      "slug": "fastrepl/anarlog",
+      "name": "fastrepl / anarlog",
+      "description": "Open-source, local-first AI notepad for private meetings. Bot-free, local SQLite, BYOK & native Rust/GPUI alternative to Granola.",
+      "lang": "Rust",
+      "topics": [
+        "ai-notetaker",
+        "byok",
+        "gpui",
+        "local-first",
+        "mcp",
+        "meeting-notes",
+        "notetaking",
+        "open-source",
+        "privacy",
+        "rust",
+        "sqlite",
+        "typescript",
+        "whisper"
+      ],
+      "stars": 14380,
+      "forks": 1057,
+      "issues": 38,
+      "contributors": 53,
+      "gains": {
+        "daily": null,
+        "weekly": 3757,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "anarlog is an open-source, local-first AI notepad for meetings. It captures device audio directly rather than sending a bot into the call, can transcribe on-device, and stores notes in a local SQLite database; the README positions it as an alternative to Granola.",
+        "usage": "On macOS 15 or later, install with `brew install --cask anarlog`. On Windows 10 or 11 (beta), run `winget install --id Microsoft.VCRedist.2015+.x64 --exact --source winget` then `winget install --id XPDLN196NKSW10 --source msstore`. A CLI/MCP server is also available via `cargo install --locked --path apps/cli` followed by `anarlog --version`.",
+        "pros": "No bot joins the call since audio capture happens on the user's device; built-in Whisper or Soniqo models can transcribe locally; users may bring their own API key or a local model server such as Ollama or LM Studio; the community app is MIT-licensed, forkable, and auditable.",
+        "cons": "Windows and Linux builds are marked beta, live on-device transcription requires a supported Apple Silicon Mac, older Debian/Ubuntu releases reportedly let the package install but anarlog doesn't start, and the optional Anarlog Cloud runs in the US without stated SOC 2, ISO 27001, or HIPAA certification, so compliance-sensitive use may warrant closer evaluation.",
+        "fit": "Given its local SQLite storage, optional hosted AI, and MIT license, anarlog seems geared toward individuals or teams wanting a self-hostable, auditable meeting notetaker, while a separately licensed enterprise tier covers organizations needing commercial support."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "productivity"
       ],
       "form_tags": []
     },
@@ -859,9 +805,9 @@
         "pakistani-developer",
         "vibe-coding"
       ],
-      "stars": 75685,
-      "forks": 7325,
-      "issues": 81,
+      "stars": 75789,
+      "forks": 7331,
+      "issues": 83,
       "contributors": 5,
       "gains": {
         "daily": null,
@@ -870,13 +816,13 @@
       },
       "signal": null,
       "summary": {
-        "goal": "This repository compiles reference material about Claude Code, documenting concepts such as subagents, commands, skills, hooks, and workflows, framed as a move 'from vibe coding to agentic engineering.' It is presented as course-like reference material rather than a ready-to-run workflow.",
-        "usage": "Users can browse the documented commands and tables, and run the bundled example by starting with the `claude` command followed by `/weather-orchestrator` to see a complete command-to-agent-to-skill flow.",
-        "pros": "It aggregates a broad CONCEPTS table, a 'Hot' features table, 84 community tips and tricks, cross-model workflow comparisons, and several reports, giving wide coverage of Claude Code features and community practices.",
-        "cons": "The README itself instructs readers to treat the repo as a course rather than a direct workflow or skill, implying that most content may require further assembly into a working setup rather than being usable out of the box.",
-        "fit": "It appears suited for developers already using Claude Code who want to learn its primitives (agents, commands, skills, hooks) and assemble them into a custom workflow, rather than for those seeking an immediate turnkey solution."
+        "goal": "claude-code-best-practice is a curated reference repository documenting best practices, concepts, workflows, and tips for using Claude Code, Anthropic's agentic coding CLI. It organizes material on subagents, commands, skills, hooks, and orchestration patterns, and compares it against other AI coding workflow methodologies and skill/agent collections.",
+        "usage": "The README recommends reading the repository as a course rather than running it as a single workflow. A documented example command sequence is running `claude` and then `/weather-orchestrator`, which demonstrates a complete command → agent → skill orchestration flow usable as a template for other workflows.",
+        "pros": "The repository provides organized tables covering Claude Code concepts (subagents, commands, skills, hooks, MCP servers, plugins), comparison tables of ten external development-workflow methodologies, and a tips-and-tricks section with 84 entries grouped by topic (prompting, planning, context, sessions, memory, agents, hooks, debugging, and more), each attributed to a source.",
+        "cons": "Several documented capabilities, such as the dynamic workflows, agent teams, and cross-model integrations, are described through links to external docs, tweets, or separate repositories rather than through self-contained code in this project, so practical use of those features may depend on separately obtaining linked plugins, scripts, or configuration maintained outside this repository.",
+        "fit": "This repository appears best suited as a learning and reference resource for developers already using Claude Code who want to study best practices, tips, and orchestration patterns, rather than as an installable library or standalone application."
       },
-      "summary_status": "retained",
+      "summary_status": "verified",
       "tag_rule_version": 2,
       "field_tags": [
         "ai-ml",
@@ -888,113 +834,44 @@
       ]
     },
     {
-      "slug": "google-gemini/gemini-skills",
-      "name": "google-gemini / gemini-skills",
-      "description": "Skills for the Gemini API, SDK and model/agent interactions",
+      "slug": "NVIDIA/garak",
+      "name": "NVIDIA / garak",
+      "description": "the LLM vulnerability scanner",
       "lang": "Python",
       "topics": [
-        "gemini",
-        "gemini-api",
-        "skills"
+        "ai",
+        "llm-evaluation",
+        "llm-security",
+        "security-scanners",
+        "vulnerability-assessment"
       ],
-      "stars": 8057,
-      "forks": 795,
-      "issues": 27,
-      "contributors": 21,
+      "stars": 13105,
+      "forks": 1935,
+      "issues": 751,
+      "contributors": 183,
       "gains": {
         "daily": null,
-        "weekly": 2406,
-        "monthly": 3352
-      },
-      "signal": null,
-      "summary": {
-        "goal": "This repository provides a library of skills for the Gemini API, SDK, and model interactions, intended to close knowledge gaps that arise because language models have fixed training cutoffs while SDKs and best practices evolve quickly.",
-        "usage": "Skills can be installed via Vercel skills CLI (npx skills add google-gemini/gemini-skills --list), Context7 skills CLI, Antigravity (bundled or via agy plugin install), Claude Code (/plugin marketplace add google-gemini/gemini-skills), Cursor, or OpenAI Codex, depending on the coding assistant used.",
-        "pros": "The README states evaluations found the skill improved an agent's correct API code generation to 87% with Gemini 3 Flash and 96% with Gemini 3.1 Pro, and the repo covers multiple skills (gemini-api-dev, gemini-api-cli, gemini-embeddings-rag, gemini-live-api-dev, gemini-omni-flash-api, genie-4-live-world) spanning text, audio, image, video, and RAG use cases across Python and TypeScript SDKs.",
-        "cons": "The `vertex-ai-api-dev` skill has been moved out of this repo to skills/cloud/gemini-api in a separate repository, so users relying on it must redirect there; the project is also explicitly not an officially supported Google product and is not eligible for the Google Open Source Software Vulnerability Rewards Program.",
-        "fit": "This project likely suits developers building applications on the Gemini API who use coding assistants such as Claude Code, Cursor, Antigravity, or OpenAI Codex, though it does not appear intended as a standalone, officially supported product."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "dev-tools"
-      ],
-      "form_tags": [
-        "plugin-skill",
-        "library"
-      ]
-    },
-    {
-      "slug": "openai/plugins",
-      "name": "openai / plugins",
-      "description": "OpenAI Plugins",
-      "lang": "JavaScript",
-      "topics": [],
-      "stars": 13076,
-      "forks": 1520,
-      "issues": 134,
-      "contributors": 69,
-      "gains": {
-        "daily": null,
-        "weekly": 2416,
-        "monthly": 4845
-      },
-      "signal": null,
-      "summary": {
-        "goal": "openai/plugins is a curated collection of Codex plugin examples. Each plugin resides under plugins/<name>/ and requires a .codex-plugin/plugin.json manifest, with optional companion surfaces.",
-        "usage": "Plugins can include optional files such as skills/, .app.json, .mcp.json, agents/, commands/, hooks.json, and assets/. The default marketplace configuration is .agents/plugins/marketplace.json, pointing to the plugins/ directory; users who log in with an API key instead use .agents/plugins/api_marketplace.json.",
-        "pros": "Highlighted examples span multiple domains: plugins/figma (use_figma, Code to Canvas, Code Connect), plugins/notion (planning and knowledge capture), plugins/build-ios-apps and plugins/build-macos-apps (native Apple app workflows), plugins/build-web-apps (deployment and database workflows), plugins/expo (React Native/Expo apps), and plugins/netlify, plugins/remotion, plugins/google-slides (additional skill- and MCP-backed bundles).",
-        "cons": "The README notes two distinct marketplace files depending on login method, which may imply that users need to determine which configuration applies to their setup; this distinction is not further elaborated in the documented text.",
-        "fit": "Based on the highlighted examples, this repository appears best suited for developers building or exploring Codex plugins across design, productivity, mobile/desktop app development, and web deployment use cases."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "dev-tools"
-      ],
-      "form_tags": [
-        "plugin-skill"
-      ]
-    },
-    {
-      "slug": "Ray-lea/Argus",
-      "name": "Ray-lea / Argus",
-      "description": "现代 Windows 任务管理器 · A modern task manager for Windows, built with Rust and GPUI Kit.",
-      "lang": "Rust",
-      "topics": [
-        "gpui",
-        "process-manager",
-        "rust",
-        "system-monitor",
-        "task-manager",
-        "windows",
-        "windows-11"
-      ],
-      "stars": 36157,
-      "forks": 1174,
-      "issues": 199,
-      "contributors": 54,
-      "gains": {
-        "daily": null,
-        "weekly": 11887,
+        "weekly": 2487,
         "monthly": null
       },
       "signal": null,
       "summary": {
-        "goal": "Argus is described as a fast, modern, and information-rich Windows task manager. It is built in Rust, directly calling native Windows interfaces, with its UI constructed on GPUI Kit native components.",
-        "usage": "To build from source, prepare Rust stable-x86_64-pc-windows-msvc or stable-aarch64-pc-windows-msvc (1.100.0+), Node.js 26.15.0+ (or 24.24.0+ LTS) with pnpm 12.30.1, and Visual Studio Build Tools with the Desktop development with C++ workload. Then, in the repository root, run `.\\start.bat` for development mode or `.\\start.bat build` to produce target\\release\\argus.exe. Prebuilt releases are available via GitHub Releases.",
-        "pros": "Documented comparison figures indicate page switching/sorting in 28–52 ms versus 127–871 ms for the system Task Manager, and cold start in 739 ms versus 2970 ms. It also retains resource-usage history for 30 days by default, versus 60 seconds in the system tool, and includes diagnostic features like file-occupancy, port/connection, and resource-leak detection not present in the built-in tool.",
-        "cons": "Requirements indicate Windows 10 22H2 (build 19045) or later (including Windows 11), x64 or ARM64, with a DirectX 11-capable graphics device and driver; CPU temperature readings reportedly require enabling a kernel sensor driver, suggesting an extra setup step for full hardware readouts.",
-        "fit": "Based on the stated requirements and comparison data, Argus appears suited for Windows 10/11 x64 or ARM64 users seeking a faster, more detailed replacement for the system Task Manager, including optional MCP-based read-only AI access to process and performance data."
+        "goal": "garak is described as an LLM vulnerability scanner — a \"Generative AI Red-teaming & Assessment Kit\" — that checks whether an LLM-backed application can be made to fail in unwanted ways. It includes more than 190 probes covering hallucination, data leakage, prompt injection, misinformation, toxicity generation, and jailbreaks.",
+        "usage": "Install from PyPI with `python -m pip install -U garak`, or for source development create an environment with `conda create --name garak \"python>=3.11,<=3.14\"` and clone the repository. It runs with the syntax `garak <options>`; list available probes with `garak --list_probes`, and specify a scan target using the `--target_type` and `--target_name` options.",
+        "pros": "It natively supports a broad range of targets: local models (Hugging Face, Ollama, gguf via llama.cpp), model APIs (OpenAI, Anthropic, Azure OpenAI, AWS Bedrock, Cohere, Groq, Mistral, NVIDIA NIM, IBM watsonx, Replicate), frameworks (LiteLLM, LangChain, NeMo Guardrails, Rasa), and REST/WebSocket endpoints. It is described as a free tool and produces a structured JSONL report plus a dedicated hit log for attempts that revealed a vulnerability.",
+        "cons": "Some generators require an API key to be set as an environment variable before they can run, and the README only notes that they will indicate when this is needed, suggesting that several API-based targets may require separate credential and configuration setup.",
+        "fit": "Given its plugin architecture (generators, probes, detectors, buffs, harnesses, evaluators) and command-line interface, and the project's own comparison to nmap and Metasploit Framework, garak appears suited to security-testing workflows that red-team LLM-backed applications, rather than being a tool aimed at end users of LLM applications themselves."
       },
       "summary_status": "retained",
       "tag_rule_version": 2,
       "field_tags": [
-        "productivity"
+        "ai-ml",
+        "dev-tools",
+        "security"
       ],
-      "form_tags": []
+      "form_tags": [
+        "cli"
+      ]
     },
     {
       "slug": "HKUDS/Vibe-Trading",
@@ -1013,9 +890,9 @@
         "quantitative-finance",
         "trading"
       ],
-      "stars": 43435,
-      "forks": 6835,
-      "issues": 105,
+      "stars": 43602,
+      "forks": 6857,
+      "issues": 107,
       "contributors": 223,
       "gains": {
         "daily": null,
@@ -1068,9 +945,9 @@
         "mcp",
         "skill-library"
       ],
-      "stars": 54918,
-      "forks": 7852,
-      "issues": 22,
+      "stars": 54992,
+      "forks": 7866,
+      "issues": 30,
       "contributors": 587,
       "gains": {
         "daily": null,
@@ -1079,13 +956,13 @@
       },
       "signal": null,
       "summary": {
-        "goal": "Agentic Awesome Skills (AAS), formerly Antigravity Awesome Skills, is a library of 3,946+ installable skills for AI coding agents. Each skill is a `SKILL.md` file giving an agent a repeatable way to handle a task, from reviewing a pull request to planning a database migration.",
-        "usage": "Skills can be installed individually with GitHub CLI, e.g. `gh skill install sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md --agent codex --scope user --pin v23.3.0`, or previewed first with `gh skill preview`. AAS Core can also run locally with Codex or Claude Code to search, compare, and validate a stack before installing.",
-        "pros": "The catalog is large and spans many compatible hosts (Codex, Claude Code, Cursor, Gemini CLI, and others), with specialized plugin packs for focused jobs. Code is MIT-licensed and documentation CC BY 4.0, and AAS Core supports stack validation and plan preview before any install.",
-        "cons": "The current release (V23.3.0) documents that AAS Core's apply and recovery features remain experimental and outside the supported preview, and npm publication of `aas_core` is permanently disabled, so installation relies on GitHub Releases/CLI instead. Structural validation reportedly does not certify semantic fit, safety, or compatibility.",
-        "fit": "This suits teams using Codex, Claude Code, Cursor, or similar AI coding agents who want reusable, reviewable task playbooks, provided they're comfortable installing via GitHub CLI/Releases rather than npm and treating apply/recovery features as still experimental."
+        "goal": "Agentic Awesome Skills (AAS) is a library of 3,946+ installable skills for AI coding agents, where each SKILL.md file gives an agent a repeatable way to handle a task such as reviewing a pull request or planning a database migration.",
+        "usage": "Skills can be installed directly with GitHub CLI, for example `gh skill install sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md --agent codex --scope user --pin v23.3.0` after previewing with `gh skill preview sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md@v23.3.0`; the current release is V23.3.0, and the AAS Core plugin can also be used to search and compare skills.",
+        "pros": "The catalog works across many agent tools, including Codex, Claude Code, Cursor, Gemini CLI, and GitHub Copilot, and original code is MIT licensed while original writing is CC BY 4.0 licensed.",
+        "cons": "AAS Core's apply and recovery functions remain experimental and require explicit opt-in, so users likely need to rely on the documented preview/validate steps rather than one-click installation for those parts; npm publication of `aas_core` is also permanently disabled, so setup presumably depends on GitHub CLI or a GitHub release checkout instead.",
+        "fit": "This project appears best suited to teams already using one of the listed compatible coding agents who want a shared, versioned skill catalog, and it likely requires a GitHub account and GitHub CLI for direct skill installation."
       },
-      "summary_status": "retained",
+      "summary_status": "verified",
       "tag_rule_version": 2,
       "field_tags": [
         "ai-ml",
@@ -1094,6 +971,206 @@
       "form_tags": [
         "mcp",
         "plugin-skill",
+        "cli"
+      ]
+    },
+    {
+      "slug": "Ray-lea/Argus",
+      "name": "Ray-lea / Argus",
+      "description": "现代 Windows 任务管理器 · A modern task manager for Windows, built with Rust and GPUI Kit.",
+      "lang": "Rust",
+      "topics": [
+        "gpui",
+        "process-manager",
+        "rust",
+        "system-monitor",
+        "task-manager",
+        "windows",
+        "windows-11"
+      ],
+      "stars": 36723,
+      "forks": 1193,
+      "issues": 204,
+      "contributors": 55,
+      "gains": {
+        "daily": null,
+        "weekly": 11887,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "Argus is described as a fast, modern, and information-rich Windows task manager. It is built in Rust, directly calling native Windows interfaces, with its UI constructed on GPUI Kit native components.",
+        "usage": "To build from source, prepare Rust stable-x86_64-pc-windows-msvc or stable-aarch64-pc-windows-msvc (1.100.0+), Node.js 26.15.0+ (or 24.24.0+ LTS) with pnpm 12.30.1, and Visual Studio Build Tools with the Desktop development with C++ workload. Then, in the repository root, run `.\\start.bat` for development mode or `.\\start.bat build` to produce target\\release\\argus.exe. Prebuilt releases are available via GitHub Releases.",
+        "pros": "Documented comparison figures indicate page switching/sorting in 28–52 ms versus 127–871 ms for the system Task Manager, and cold start in 739 ms versus 2970 ms. It also retains resource-usage history for 30 days by default, versus 60 seconds in the system tool, and includes diagnostic features like file-occupancy, port/connection, and resource-leak detection not present in the built-in tool.",
+        "cons": "Requirements indicate Windows 10 22H2 (build 19045) or later (including Windows 11), x64 or ARM64, with a DirectX 11-capable graphics device and driver; CPU temperature readings reportedly require enabling a kernel sensor driver, suggesting an extra setup step for full hardware readouts.",
+        "fit": "Based on the stated requirements and comparison data, Argus appears suited for Windows 10/11 x64 or ARM64 users seeking a faster, more detailed replacement for the system Task Manager, including optional MCP-based read-only AI access to process and performance data."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "productivity"
+      ],
+      "form_tags": []
+    },
+    {
+      "slug": "immich-app/immich",
+      "name": "immich-app / immich",
+      "description": "High performance self-hosted photo and video management solution.",
+      "lang": "TypeScript",
+      "topics": [
+        "backup-tool",
+        "flutter",
+        "google-photos",
+        "google-photos-alternative",
+        "javascript",
+        "mobile-app",
+        "nestjs",
+        "nodejs",
+        "photo-gallery",
+        "photos",
+        "photos-management",
+        "self-hosted",
+        "svelte",
+        "sveltekit",
+        "typescript",
+        "videos"
+      ],
+      "stars": 123976,
+      "forks": 8081,
+      "issues": 640,
+      "contributors": 1081,
+      "gains": {
+        "daily": null,
+        "weekly": 2210,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": null,
+      "summary_status": "held",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "web-app",
+        "data",
+        "productivity"
+      ],
+      "form_tags": []
+    },
+    {
+      "slug": "anomalyco/rune",
+      "name": "anomalyco / rune",
+      "description": "Rune: Native UI framework",
+      "lang": "Rust",
+      "topics": [],
+      "stars": 14561,
+      "forks": 672,
+      "issues": 417,
+      "contributors": 20,
+      "gains": {
+        "daily": null,
+        "weekly": 3444,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "Rune is a native, GPU-rendered Rust UI framework for macOS, Windows, Linux, iOS, Android, and the web, providing its own renderer, text, layout, and spring-based animation system. Every app can run headless, letting an agent render to PNG, dump the element tree, and drive it with scripted input.",
+        "usage": "Rune is added as a git dependency pinned to a `dev` revision in Cargo.toml. The CLI can also be installed to scaffold and run a project: `cargo install --git https://github.com/anomalyco/rune --rev <dev rev> rune-cli`, then `rune new my-app`, `cd my-app`, `rune dev`, and `rune bundle`.",
+        "pros": "Headless mode allows automated checking of UI output via rendered PNGs and the element tree, which the README presents as useful for coding agents. Rune ships with zero vendored crates and does not require `[patch.crates-io]` entries in downstream workspaces. The CLI can also build signed desktop packages without Bash or Python.",
+        "cons": "On Windows, the GNU toolchain additionally requires installing MinGW-w64 binutils via MSYS2 and configuring PATH or RUSTFLAGS, due to a documented rustc limitation with dlltool on GNU targets. The project also does not accept pull requests; contributions go only through GitHub issues.",
+        "fit": "Based on the documented headless-rendering and agent-oriented workflow, Rune appears aimed at teams building cross-platform native and web UIs with Rust, particularly those integrating coding agents into development. Since it does not accept pull requests and relies on an issue-driven contribution model, it may suit teams comfortable with that approach."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "web-app",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "library",
+        "framework"
+      ]
+    },
+    {
+      "slug": "google-gemini/gemini-skills",
+      "name": "google-gemini / gemini-skills",
+      "description": "Skills for the Gemini API, SDK and model/agent interactions",
+      "lang": "Python",
+      "topics": [
+        "gemini",
+        "gemini-api",
+        "skills"
+      ],
+      "stars": 8121,
+      "forks": 803,
+      "issues": 27,
+      "contributors": 21,
+      "gains": {
+        "daily": null,
+        "weekly": 2406,
+        "monthly": 3352
+      },
+      "signal": null,
+      "summary": {
+        "goal": "This repository provides a library of skills for the Gemini API, SDK, and model interactions, intended to close knowledge gaps that arise because language models have fixed training cutoffs while SDKs and best practices evolve quickly.",
+        "usage": "Skills can be installed via Vercel skills CLI (npx skills add google-gemini/gemini-skills --list), Context7 skills CLI, Antigravity (bundled or via agy plugin install), Claude Code (/plugin marketplace add google-gemini/gemini-skills), Cursor, or OpenAI Codex, depending on the coding assistant used.",
+        "pros": "The README states evaluations found the skill improved an agent's correct API code generation to 87% with Gemini 3 Flash and 96% with Gemini 3.1 Pro, and the repo covers multiple skills (gemini-api-dev, gemini-api-cli, gemini-embeddings-rag, gemini-live-api-dev, gemini-omni-flash-api, genie-4-live-world) spanning text, audio, image, video, and RAG use cases across Python and TypeScript SDKs.",
+        "cons": "The `vertex-ai-api-dev` skill has been moved out of this repo to skills/cloud/gemini-api in a separate repository, so users relying on it must redirect there; the project is also explicitly not an officially supported Google product and is not eligible for the Google Open Source Software Vulnerability Rewards Program.",
+        "fit": "This project likely suits developers building applications on the Gemini API who use coding assistants such as Claude Code, Cursor, Antigravity, or OpenAI Codex, though it does not appear intended as a standalone, officially supported product."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "plugin-skill",
+        "library"
+      ]
+    },
+    {
+      "slug": "1jehuang/jcode",
+      "name": "1jehuang / jcode",
+      "description": "High performance coding agent harness written in Rust, built for heavy multi-agent dev workflows",
+      "lang": "Rust",
+      "topics": [
+        "ai",
+        "ai-agent",
+        "ai-coding-agent",
+        "claude",
+        "cli",
+        "coding-agent",
+        "llm",
+        "mcp",
+        "openai",
+        "rust",
+        "terminal",
+        "tui"
+      ],
+      "stars": 24034,
+      "forks": 2801,
+      "issues": 1266,
+      "contributors": 66,
+      "gains": {
+        "daily": null,
+        "weekly": 1402,
+        "monthly": null
+      },
+      "signal": null,
+      "summary": {
+        "goal": "jcode is a coding agent tool that runs multiple agents in parallel through one shared background process (daemon), emphasizing low memory overhead per additional session.",
+        "usage": "Install on macOS/Linux with `curl -fsSL https://jcode.sh/install | bash`, or on Windows via PowerShell with `irm https://jcode.sh/install.ps1 | iex` followed by `jcode`. A prerelease channel and `jcode update` commands are also documented for switching update tracks.",
+        "pros": "Benchmarks reported in the README claim low RAM growth per additional headless session (0.67 MiB median in a December 20, 2026 scripted test) and fast time to first input (19.1 ms) compared to other listed tools, alongside a 'Swarm' feature for multi-agent collaboration in the same repo.",
+        "cons": "The documented benchmarks rely on scripted model replies and a specific test methodology (five-turn sessions on Linux), so real-world performance with live models and other environments may differ from the reported figures.",
+        "fit": "This tool appears suited for users running multiple coding-agent sessions concurrently who want to minimize memory overhead, though it assumes installation via the provided shell/PowerShell commands and OAuth-based provider setup (e.g., Claude OAuth, OpenAI Codex OAuth)."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "agent",
         "cli"
       ]
     },
@@ -1124,8 +1201,8 @@
         "pentesting",
         "pentesting-tools"
       ],
-      "stars": 16723,
-      "forks": 3394,
+      "stars": 16783,
+      "forks": 3401,
       "issues": 143,
       "contributors": 2,
       "gains": {
@@ -1153,156 +1230,45 @@
       ]
     },
     {
-      "slug": "anomalyco/rune",
-      "name": "anomalyco / rune",
-      "description": "Rune: Native UI framework",
-      "lang": "Rust",
-      "topics": [],
-      "stars": 14477,
-      "forks": 660,
-      "issues": 405,
-      "contributors": 20,
+      "slug": "Jakubantalik/transitions.dev",
+      "name": "Jakubantalik / transitions.dev",
+      "description": "UI motion agent, a library of 66+ crafted transitions, skills that fits your workflow.",
+      "lang": "HTML",
+      "topics": [
+        "design",
+        "motion",
+        "motionskill",
+        "product",
+        "skill",
+        "ui-design",
+        "ux",
+        "ux-design"
+      ],
+      "stars": 7969,
+      "forks": 372,
+      "issues": 21,
+      "contributors": 1,
       "gains": {
         "daily": null,
-        "weekly": 3444,
+        "weekly": 1036,
         "monthly": null
       },
       "signal": null,
       "summary": {
-        "goal": "Rune is a native, GPU-rendered Rust UI framework for macOS, Windows, Linux, iOS, Android, and the web, providing its own renderer, text, layout, and spring-based animation system. Every app can run headless, letting an agent render to PNG, dump the element tree, and drive it with scripted input.",
-        "usage": "Rune is added as a git dependency pinned to a `dev` revision in Cargo.toml. The CLI can also be installed to scaffold and run a project: `cargo install --git https://github.com/anomalyco/rune --rev <dev rev> rune-cli`, then `rune new my-app`, `cd my-app`, `rune dev`, and `rune bundle`.",
-        "pros": "Headless mode allows automated checking of UI output via rendered PNGs and the element tree, which the README presents as useful for coding agents. Rune ships with zero vendored crates and does not require `[patch.crates-io]` entries in downstream workspaces. The CLI can also build signed desktop packages without Bash or Python.",
-        "cons": "On Windows, the GNU toolchain additionally requires installing MinGW-w64 binutils via MSYS2 and configuring PATH or RUSTFLAGS, due to a documented rustc limitation with dlltool on GNU targets. The project also does not accept pull requests; contributions go only through GitHub issues.",
-        "fit": "Based on the documented headless-rendering and agent-oriented workflow, Rune appears aimed at teams building cross-platform native and web UIs with Rust, particularly those integrating coding agents into development. Since it does not accept pull requests and relies on an issue-driven contribution model, it may suit teams comfortable with that approach."
+        "goal": "Transitions.dev is an interactive collection of reusable CSS transitions. The README states the library includes 66 transitions in total (51 free, 15 Pro), each with a copy-ready, portable CSS snippet.",
+        "usage": "Transitions can be installed via a CLI with commands such as `npx transitions-dev add card-resize` and `npx transitions-dev list`, or packaged as an agent skill via `npx skills add Jakubantalik/transitions.dev`. A companion tool can be started with `npx transitions-refine live`. The project can also be run locally with `python3 -m http.server 8765`.",
+        "pros": "Each snippet is described as self-contained, with semantic CSS custom properties, namespaced classes, and a `prefers-reduced-motion` guard, allowing it to be pasted into any project. The library is also packaged as an installable skill for AI coding tools like Cursor, Claude Code, and Codex, and includes a Refine tool that offers live, reversible suggestions for aligning transitions to motion tokens.",
+        "cons": "Pro transitions reportedly require a passwordless browser sign-in via device flow before they can be fetched from an authenticated API, which may add a setup step compared to the free transitions that need no account.",
+        "fit": "Based on the documented features, the project appears aimed at developers adding CSS-based UI transitions to web projects, and at users of AI coding agents who want automated or guided application of motion effects."
       },
-      "summary_status": "retained",
+      "summary_status": "verified",
       "tag_rule_version": 2,
       "field_tags": [
         "web-app",
         "dev-tools"
       ],
       "form_tags": [
-        "library",
-        "framework"
-      ]
-    },
-    {
-      "slug": "commaai/openpilot",
-      "name": "commaai / openpilot",
-      "description": "openpilot is an operating system for robotics. Currently, it upgrades the driver assistance system on 300+ supported cars.",
-      "lang": "Python",
-      "topics": [
-        "advanced-driver-assistance-systems",
-        "driver-assistance-systems",
-        "robotics"
-      ],
-      "stars": 66755,
-      "forks": 11707,
-      "issues": 252,
-      "contributors": 762,
-      "gains": {
-        "daily": null,
-        "weekly": 1845,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "openpilot is described as an operating system for robotics that currently upgrades the driver assistance system in 325+ supported cars.",
-        "usage": "Quick start on supported hardware uses `bash <(curl -fsSL openpilot.comma.ai)`; using it in a car requires a supported comma four device, a supported car from docs/CARS.md, and a car harness.",
-        "pros": "It includes software-in-the-loop tests run on every commit, hardware-in-the-loop test suites, additional panda hardware-in-the-loop tests, and continuous route replay on 10 comma devices; the safety-model code is written in C under opendbc and panda with stated code rigor.",
-        "cons": "The README states this is alpha quality software for research purposes only, not a product, with no warranty, and users are responsible for complying with local laws and regulations, suggesting readiness and liability caveats apply.",
-        "fit": "It likely fits users with a comma four or comma 3X device, a car harness, and a listed supported vehicle who want to run or contribute to an MIT-licensed driver assistance project, released under MIT with some parts under other stated licenses."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "systems"
-      ],
-      "form_tags": [
-        "agent"
-      ]
-    },
-    {
-      "slug": "immich-app/immich",
-      "name": "immich-app / immich",
-      "description": "High performance self-hosted photo and video management solution.",
-      "lang": "TypeScript",
-      "topics": [
-        "backup-tool",
-        "flutter",
-        "google-photos",
-        "google-photos-alternative",
-        "javascript",
-        "mobile-app",
-        "nestjs",
-        "nodejs",
-        "photo-gallery",
-        "photos",
-        "photos-management",
-        "self-hosted",
-        "svelte",
-        "sveltekit",
-        "typescript",
-        "videos"
-      ],
-      "stars": 123897,
-      "forks": 8071,
-      "issues": 635,
-      "contributors": 1081,
-      "gains": {
-        "daily": null,
-        "weekly": 2210,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": null,
-      "summary_status": "held",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "web-app",
-        "productivity"
-      ],
-      "form_tags": []
-    },
-    {
-      "slug": "NVIDIA/garak",
-      "name": "NVIDIA / garak",
-      "description": "the LLM vulnerability scanner",
-      "lang": "Python",
-      "topics": [
-        "ai",
-        "llm-evaluation",
-        "llm-security",
-        "security-scanners",
-        "vulnerability-assessment"
-      ],
-      "stars": 13020,
-      "forks": 1924,
-      "issues": 749,
-      "contributors": 183,
-      "gains": {
-        "daily": null,
-        "weekly": 2487,
-        "monthly": null
-      },
-      "signal": null,
-      "summary": {
-        "goal": "garak is described as an LLM vulnerability scanner — a \"Generative AI Red-teaming & Assessment Kit\" — that checks whether an LLM-backed application can be made to fail in unwanted ways. It includes more than 190 probes covering hallucination, data leakage, prompt injection, misinformation, toxicity generation, and jailbreaks.",
-        "usage": "Install from PyPI with `python -m pip install -U garak`, or for source development create an environment with `conda create --name garak \"python>=3.11,<=3.14\"` and clone the repository. It runs with the syntax `garak <options>`; list available probes with `garak --list_probes`, and specify a scan target using the `--target_type` and `--target_name` options.",
-        "pros": "It natively supports a broad range of targets: local models (Hugging Face, Ollama, gguf via llama.cpp), model APIs (OpenAI, Anthropic, Azure OpenAI, AWS Bedrock, Cohere, Groq, Mistral, NVIDIA NIM, IBM watsonx, Replicate), frameworks (LiteLLM, LangChain, NeMo Guardrails, Rasa), and REST/WebSocket endpoints. It is described as a free tool and produces a structured JSONL report plus a dedicated hit log for attempts that revealed a vulnerability.",
-        "cons": "Some generators require an API key to be set as an environment variable before they can run, and the README only notes that they will indicate when this is needed, suggesting that several API-based targets may require separate credential and configuration setup.",
-        "fit": "Given its plugin architecture (generators, probes, detectors, buffs, harnesses, evaluators) and command-line interface, and the project's own comparison to nmap and Metasploit Framework, garak appears suited to security-testing workflows that red-team LLM-backed applications, rather than being a tool aimed at end users of LLM applications themselves."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "dev-tools",
-        "security"
-      ],
-      "form_tags": [
-        "cli"
+        "library"
       ]
     },
     {
@@ -1332,10 +1298,10 @@
         "sqlite",
         "typescript"
       ],
-      "stars": 51694,
-      "forks": 18650,
-      "issues": 268,
-      "contributors": 221,
+      "stars": 52008,
+      "forks": 18770,
+      "issues": 271,
+      "contributors": 223,
       "gains": {
         "daily": null,
         "weekly": null,
@@ -1349,7 +1315,7 @@
         "cons": "The `artex-worker` and `artex-egress-proxy` images are build-only and must be built with an explicit profile command; a plain `docker compose up -d --build` skips them, so the first task of a fresh install can fail with `No such image: artex-egress-proxy:local` (tracked as issue #900).",
         "fit": "Appears best suited for self-hosted, authorized penetration testing engagements where PostgreSQL and an LLM provider (Anthropic/OpenAI API key, or a local Ollama) are available; it is licensed under AGPL-3.0, so modified versions offered as a network service would likely need to release corresponding source code."
       },
-      "summary_status": "verified",
+      "summary_status": "retained",
       "tag_rule_version": 2,
       "field_tags": [
         "ai-ml",
@@ -1358,6 +1324,43 @@
       "form_tags": [
         "agent"
       ]
+    },
+    {
+      "slug": "jesdga95/basalt",
+      "name": "jesdga95 / basalt",
+      "description": "Local inference engine optimized for NVIDIA Blackwell",
+      "lang": "C++",
+      "topics": [
+        "blackwell",
+        "cuda",
+        "llm-inference",
+        "local-llm",
+        "moe",
+        "nvidia"
+      ],
+      "stars": 9874,
+      "forks": 1711,
+      "issues": 627,
+      "contributors": 740,
+      "gains": {
+        "daily": null,
+        "weekly": null,
+        "monthly": 7833
+      },
+      "signal": null,
+      "summary": {
+        "goal": "Basalt is described as a local inference engine for large language models, running on NVIDIA Blackwell GPUs (sm_120) on Linux and Windows x64 as well as on DGX Spark/RTX Spark Arm64 devices; its server exposes OpenAI- and Anthropic-compatible APIs. More details are published at https://basaltllm.com.",
+        "usage": "To set it up, a prebuilt release archive is unpacked and `uv sync` is run in the folder containing pyproject.toml, or the project is built from source with `cmake --workflow --preset release`. After downloading a model pack, the server is started and requests are sent to its OpenAI-compatible chat completions endpoint.",
+        "pros": "The README lists support for several model families, including Qwen4-35B-A3B and DeepSeek-V4.1-Flash, most of which can read documents and some of which handle video input. Quantized STQ-Trellis packs are offered to reduce VRAM/RAM footprint.",
+        "cons": "Prebuilt Linux archives reportedly require glibc 2.38 and a matching libstdc++, so they may not run on older distributions such as Ubuntu 22.04 without building from source or using a container image.",
+        "fit": "Based on the stated requirements, Basalt appears best suited to users who have an NVIDIA Blackwell GPU and the CUDA 13 toolkit installed, rather than general-purpose or older hardware."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml"
+      ],
+      "form_tags": []
     },
     {
       "slug": "p-e-w/heretic",
@@ -1373,8 +1376,8 @@
         "llm",
         "transformer"
       ],
-      "stars": 49841,
-      "forks": 11334,
+      "stars": 49875,
+      "forks": 11362,
       "issues": 70,
       "contributors": 43,
       "gains": {
@@ -1397,6 +1400,95 @@
       ],
       "form_tags": [
         "cli"
+      ]
+    },
+    {
+      "slug": "openai/plugins",
+      "name": "openai / plugins",
+      "description": "OpenAI Plugins",
+      "lang": "JavaScript",
+      "topics": [],
+      "stars": 13116,
+      "forks": 1522,
+      "issues": 134,
+      "contributors": 69,
+      "gains": {
+        "daily": null,
+        "weekly": null,
+        "monthly": 4845
+      },
+      "signal": null,
+      "summary": {
+        "goal": "openai/plugins is a curated collection of Codex plugin examples. Each plugin resides under plugins/<name>/ and requires a .codex-plugin/plugin.json manifest, with optional companion surfaces.",
+        "usage": "Plugins can include optional files such as skills/, .app.json, .mcp.json, agents/, commands/, hooks.json, and assets/. The default marketplace configuration is .agents/plugins/marketplace.json, pointing to the plugins/ directory; users who log in with an API key instead use .agents/plugins/api_marketplace.json.",
+        "pros": "Highlighted examples span multiple domains: plugins/figma (use_figma, Code to Canvas, Code Connect), plugins/notion (planning and knowledge capture), plugins/build-ios-apps and plugins/build-macos-apps (native Apple app workflows), plugins/build-web-apps (deployment and database workflows), plugins/expo (React Native/Expo apps), and plugins/netlify, plugins/remotion, plugins/google-slides (additional skill- and MCP-backed bundles).",
+        "cons": "The README notes two distinct marketplace files depending on login method, which may imply that users need to determine which configuration applies to their setup; this distinction is not further elaborated in the documented text.",
+        "fit": "Based on the highlighted examples, this repository appears best suited for developers building or exploring Codex plugins across design, productivity, mobile/desktop app development, and web deployment use cases."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "plugin-skill"
+      ]
+    },
+    {
+      "slug": "stablyai/orca",
+      "name": "stablyai / orca",
+      "description": "Orca lets you run a fleet of bots with your own subscription (e.g. Claude Code, Grok, Agy, Codex). Available on desktop, mobile and remote runtime.",
+      "lang": "TypeScript",
+      "topics": [
+        "ade",
+        "agent-ide",
+        "ai-agents",
+        "automation",
+        "bot",
+        "claude-code",
+        "codex",
+        "ghostty",
+        "grok-bot",
+        "hermes-agent",
+        "mobile-app",
+        "openclaw",
+        "opencode",
+        "orchestration",
+        "pi",
+        "runtime",
+        "swarm",
+        "terminal",
+        "worktrees",
+        "yc-backed"
+      ],
+      "stars": 212412,
+      "forks": 13794,
+      "issues": 14296,
+      "contributors": 1394,
+      "gains": {
+        "daily": null,
+        "weekly": null,
+        "monthly": 75633
+      },
+      "signal": null,
+      "summary": {
+        "goal": "Orca is an open source desktop application (macOS, Windows, Linux) that provides an agent development environment (ADE) for running AI coding agents such as Claude Code and Codex from your own machines or remote hosts, usable from Slack, GitHub, Linear, or a mobile companion app.",
+        "usage": "Download from orca.dev/download or grab a platform build from GitHub releases, or install via a package manager: `brew install --cask stablyai/orca/orca` on macOS, or `yay -S stably-orca-bin` on Arch Linux. A mobile companion app is available on the iOS App Store and Google Play, with an Android APK (version 0.0.83) offered directly from GitHub releases.",
+        "pros": "It bundles features such as bot schedules/triggers, worktree-based parallel agent execution, remote/SSH/cloud VM run options, a CLI for orchestration and automation, diff annotation and Git integration, design-mode element inspection, and a plugin catalog, aiming to support any CLI agent that runs in a terminal.",
+        "cons": "Users must bring their own agent (e.g., Claude Code or Codex account/credentials) and their own compute (local or remote machines), since Orca itself does not provide the underlying agent or hosting; the README also notes the macOS Homebrew cask name must be used exactly, since the bare `orca` cask belongs to an unrelated Plotly package.",
+        "fit": "It appears suited for developers and teams who already use CLI-based coding agents and want a unified desktop/mobile interface to orchestrate, review, and interact with them across Slack, GitHub, Linear, and Jira, rather than for users seeking a standalone AI model or hosted agent service."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "web-app",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "agent",
+        "ide"
       ]
     },
     {
@@ -1426,10 +1518,10 @@
         "telegram",
         "wechat"
       ],
-      "stars": 26933,
-      "forks": 2544,
-      "issues": 110,
-      "contributors": 169,
+      "stars": 27018,
+      "forks": 2550,
+      "issues": 125,
+      "contributors": 170,
       "gains": {
         "daily": null,
         "weekly": null,
@@ -1437,13 +1529,13 @@
       },
       "signal": null,
       "summary": {
-        "goal": "LangBot is an open-source platform (Apache 2.0) that brings AI agents into chat apps such as Slack, Discord, Telegram, WeChat, QQ and Lark to support communities, assist teams with internal tasks, automate routine workflows, and answer customer questions. It can be self-hosted or used via LangBot Cloud.",
-        "usage": "Quick start options include LangBot Cloud at cloud.langbot.app, a beta desktop app for macOS/Windows, one-line self-hosting via `curl -fsSL https://langbot.app/install.sh | bash` (or `irm https://langbot.app/install.ps1 | iex` on Windows), and Docker Compose via `git clone https://github.com/langbot-app/LangBot`, `cd LangBot/docker`, `docker compose --profile default up -d`, then opening `http://localhost:5300`.",
-        "pros": "It officially supports Discord, Telegram, Slack, LINE, QQ, WeChat, WeCom, Lark and DingTalk, plus community-maintained adapters for platforms like WhatsApp and Matrix. It connects to major AI providers (OpenAI, Anthropic Claude, Google Gemini, DeepSeek, Qwen) and tools like Dify, Coze and n8n, and includes business features such as access control, rate limiting, observability and CSV data export, under an Apache 2.0 license permitting commercial use.",
-        "cons": "The desktop app is described as currently in beta and only runs while the computer stays on, so continuous uptime likely requires LangBot Cloud or a server-based deployment instead. Community-maintained chat adapters also sit outside official testing coverage.",
-        "fit": "LangBot appears suited for individuals or small teams wanting a quick, low-maintenance chatbot via the cloud or desktop app, as well as organizations needing self-hosted, always-on deployments (Docker, Kubernetes) with role-based collaboration and optional enterprise support."
+        "goal": "LangBot is an open-source platform that brings AI assistants into chat apps such as Slack, Discord, Telegram, WeChat, QQ and Lark, aiming to help manage communities, support teams, automate routine tasks and answer customer questions. It can be self-hosted or used via LangBot Cloud.",
+        "usage": "Setup follows three steps: pick a chat app, choose an AI model, and send a test message. For self-hosting, macOS/Linux users run `curl -fsSL https://langbot.app/install.sh | bash`, Windows users use a PowerShell equivalent, and Docker Compose users run `docker compose --profile default up -d` after cloning the repository. A beta desktop app and LangBot Cloud at https://cloud.langbot.app are also offered as no-setup alternatives.",
+        "pros": "The README lists support for major chat platforms and AI providers (OpenAI, Claude, Gemini, DeepSeek, etc.), workflow automation via a visual canvas, and integration with existing Dify, Coze or n8n apps. Business-oriented capabilities include exception handling, rate limiting, access control, observability through logs and monitoring, role-based multi-user workspaces, and CSV data export.",
+        "cons": "The desktop app currently runs only while the computer is powered on and is still in beta, so continuous uptime requires LangBot Cloud or a self-hosted server deployment instead. Some chat-platform adapters (e.g. KOOK, Matrix, Mattermost) are community-maintained and described as outside official testing coverage.",
+        "fit": "Given its multi-platform chat integration, workflow builder and team-oriented features like role-based access and data export, LangBot seems best suited to communities or businesses wanting a self-hosted or cloud-based AI assistant across multiple chat tools, though smaller or single-platform use cases may not need its broader operational features."
       },
-      "summary_status": "retained",
+      "summary_status": "verified",
       "tag_rule_version": 2,
       "field_tags": [
         "ai-ml",
@@ -1452,6 +1544,139 @@
       "form_tags": [
         "agent",
         "framework"
+      ]
+    },
+    {
+      "slug": "MengTo/Skills",
+      "name": "MengTo / Skills",
+      "description": "Agent skills for designers and builders using Codex, Claude, Cursor, and other AI coding agents. At DesignCode, I teach courses on using AI tools to build apps and games.",
+      "lang": "HTML",
+      "topics": [],
+      "stars": 13966,
+      "forks": 1451,
+      "issues": 25,
+      "contributors": 3,
+      "gains": {
+        "daily": null,
+        "weekly": null,
+        "monthly": 5720
+      },
+      "signal": null,
+      "summary": {
+        "goal": "This repository is a library of 'Agent Skills': workflow documents distilled from the author's landing pages, games, and films, meant to be given to AI coding agents like Codex, Claude Code, or Cursor so they can build a similar page or scene.",
+        "usage": "Each skill lives in a folder containing a required SKILL.md file, which agents load as working context before acting. The command `find agent-skills -name SKILL.md | sort` lists every skill as the source of truth, and the maintainer pushes repository updates with `git push origin main`.",
+        "pros": "The snapshot covers 310 skills across twelve categories, spanning web design, 3D rendering, game development, video editing and more. Most skills bundle procedural steps, reusable prompts, and runnable demos rather than open-ended descriptions, and the whole library is released under the MIT License.",
+        "cons": "The maintenance notes list adding install instructions for Codex, Claude Code, and Cursor as a future task 'once the preferred setup is stable,' which suggests no standardized setup/install guide is documented yet. Skills are plain Markdown and folder-based with no built-in automation, so wiring a skill into an agent likely still requires manual copying or referencing.",
+        "fit": "This library appears best suited to developers and designers already working with AI coding agents such as Codex, Claude Code, or Cursor who want reusable, example-backed workflows for web, game, or 3D projects rather than a standalone application."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "web-app",
+        "dev-tools",
+        "learning"
+      ],
+      "form_tags": [
+        "plugin-skill"
+      ]
+    },
+    {
+      "slug": "VoltAgent/awesome-design-md",
+      "name": "VoltAgent / awesome-design-md",
+      "description": "A collection of DESIGN.md files analysis by popular brand design systems. Drop one into your project and let coding agents generate a matching UI.",
+      "lang": null,
+      "topics": [
+        "awesome-list",
+        "design-md",
+        "design-system",
+        "design-tokens",
+        "figma",
+        "landing-page",
+        "vibe-coding",
+        "vibe-design",
+        "vibecoding"
+      ],
+      "stars": 146036,
+      "forks": 15615,
+      "issues": 311,
+      "contributors": 4,
+      "gains": {
+        "daily": null,
+        "weekly": null,
+        "monthly": 17222
+      },
+      "signal": null,
+      "summary": {
+        "goal": "awesome-design-md is a curated collection of DESIGN.md files — plain-text design-system documents extracted from real websites — that AI coding agents read to generate UI consistent with a given site's design language.",
+        "usage": "To use it, copy a site's DESIGN.md file into your project root and tell your AI coding agent to use it. A DESIGN.md for a specific website can also be requested via https://getdesign.md/request.",
+        "pros": "Per the repository's badge, it offers roughly 134 DESIGN.md files spanning many industries, and the format is plain markdown requiring no Figma exports, JSON schemas, or special tooling, making it simple to drop into a project.",
+        "cons": "Per the README, these DESIGN.md files are provided 'as is' without warranty, since the extracted design tokens merely represent publicly visible CSS values from the source sites rather than an officially verified specification, so some inaccuracies may plausibly occur.",
+        "fit": "This project likely suits developers, designers, or 'vibecoders' already working with AI coding agents or tools like Google Stitch who want a quick, consistent visual reference for prototyping UI in the style of known existing websites, rather than those needing to build an original design system from scratch."
+      },
+      "summary_status": "retained",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "web-app",
+        "dev-tools",
+        "learning"
+      ],
+      "form_tags": []
+    },
+    {
+      "slug": "mksglu/context-mode",
+      "name": "mksglu / context-mode",
+      "description": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry.",
+      "lang": "JavaScript",
+      "topics": [
+        "antigravity",
+        "claude",
+        "claude-code",
+        "claude-code-hooks",
+        "claude-code-plugins",
+        "claude-code-skill",
+        "codex",
+        "codex-cli",
+        "context-mode",
+        "copilot",
+        "cursor-plugin",
+        "kiro",
+        "mcp",
+        "mcp-server",
+        "mcp-tools",
+        "openclaw",
+        "opencode",
+        "pi-agent",
+        "skills",
+        "zed-extension"
+      ],
+      "stars": 44403,
+      "forks": 2923,
+      "issues": 43,
+      "contributors": 109,
+      "gains": {
+        "daily": null,
+        "weekly": null,
+        "monthly": 10117
+      },
+      "signal": null,
+      "summary": {
+        "goal": "Context Mode is described as a free, local plugin that runs across 11 coding agents, keeping tool output out of the agent's context window while keeping all usage data on the user's own machine.",
+        "usage": "For Claude Code, the README lists running `claude plugin marketplace add mksglu/context-mode` followed by `claude plugin install context-mode@context-mode`, or generically `npm i -g context-mode` then `context-mode setup`, which requires Node 24.15.0 or later. After installing, the README says to run `/ctx-doctor` to check the install.",
+        "pros": "It is free forever under a source-available license, runs locally with zero telemetry, and a benchmark of 36 rows reports a median of 99.4% of output bytes kept out of the context.",
+        "cons": "Code run via `ctx_execute` executes on the host machine with the user's own files, network access and environment, so the README advises keeping the agent's own permission prompts enabled; cross-session memory, recall and team cost reporting require a separate, separately billed Context Mode Gateway subscription.",
+        "fit": "Based on the documented scope table, the plugin itself seems intended for local, single-project use on one machine, while multi-session, multi-agent or team-wide needs appear to call for the separately billed Gateway."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml",
+        "dev-tools"
+      ],
+      "form_tags": [
+        "mcp",
+        "plugin-skill"
       ]
     },
     {
@@ -1481,9 +1706,9 @@
         "twitter",
         "youtube"
       ],
-      "stars": 87367,
-      "forks": 7770,
-      "issues": 43,
+      "stars": 87469,
+      "forks": 7781,
+      "issues": 48,
       "contributors": 237,
       "gains": {
         "daily": null,
@@ -1511,48 +1736,6 @@
       ]
     },
     {
-      "slug": "VoltAgent/awesome-design-md",
-      "name": "VoltAgent / awesome-design-md",
-      "description": "A collection of DESIGN.md files analysis by popular brand design systems. Drop one into your project and let coding agents generate a matching UI.",
-      "lang": null,
-      "topics": [
-        "awesome-list",
-        "design-md",
-        "design-system",
-        "design-tokens",
-        "figma",
-        "landing-page",
-        "vibe-coding",
-        "vibe-design",
-        "vibecoding"
-      ],
-      "stars": 145823,
-      "forks": 15604,
-      "issues": 311,
-      "contributors": 4,
-      "gains": {
-        "daily": null,
-        "weekly": null,
-        "monthly": 17222
-      },
-      "signal": null,
-      "summary": {
-        "goal": "awesome-design-md is a curated collection of DESIGN.md files — plain-text design-system documents extracted from real websites — that AI coding agents read to generate UI consistent with a given site's design language.",
-        "usage": "To use it, copy a site's DESIGN.md file into your project root and tell your AI coding agent to use it. A DESIGN.md for a specific website can also be requested via https://getdesign.md/request.",
-        "pros": "Per the repository's badge, it offers roughly 134 DESIGN.md files spanning many industries, and the format is plain markdown requiring no Figma exports, JSON schemas, or special tooling, making it simple to drop into a project.",
-        "cons": "Per the README, these DESIGN.md files are provided 'as is' without warranty, since the extracted design tokens merely represent publicly visible CSS values from the source sites rather than an officially verified specification, so some inaccuracies may plausibly occur.",
-        "fit": "This project likely suits developers, designers, or 'vibecoders' already working with AI coding agents or tools like Google Stitch who want a quick, consistent visual reference for prototyping UI in the style of known existing websites, rather than those needing to build an original design system from scratch."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "web-app",
-        "dev-tools",
-        "learning"
-      ],
-      "form_tags": []
-    },
-    {
       "slug": "elementalsouls/Claude-BugHunter",
       "name": "elementalsouls / Claude-BugHunter",
       "description": "A Claude Code skill bundle for bug hunting and external red-team work - 88 skills, 17 slash commands, 681 disclosed-report patterns curated across 24 core vulnerability classes, plus enterprise identity + infrastructure attack matrices.",
@@ -1575,9 +1758,9 @@
         "security-tools",
         "web-security"
       ],
-      "stars": 40769,
-      "forks": 3531,
-      "issues": 28,
+      "stars": 40828,
+      "forks": 3536,
+      "issues": 30,
       "contributors": 32,
       "gains": {
         "daily": null,
@@ -1595,99 +1778,11 @@
       "summary_status": "retained",
       "tag_rule_version": 2,
       "field_tags": [
+        "ai-ml",
         "security"
       ],
       "form_tags": [
         "agent",
-        "mcp",
-        "plugin-skill"
-      ]
-    },
-    {
-      "slug": "MengTo/Skills",
-      "name": "MengTo / Skills",
-      "description": "Agent skills for designers and builders using Codex, Claude, Cursor, and other AI coding agents. At DesignCode, I teach courses on using AI tools to build apps and games.",
-      "lang": "HTML",
-      "topics": [],
-      "stars": 13899,
-      "forks": 1444,
-      "issues": 25,
-      "contributors": 3,
-      "gains": {
-        "daily": null,
-        "weekly": null,
-        "monthly": 5720
-      },
-      "signal": null,
-      "summary": {
-        "goal": "This repository is a library of 'Agent Skills': workflow documents distilled from the author's landing pages, games, and films, meant to be given to AI coding agents like Codex, Claude Code, or Cursor so they can build a similar page or scene.",
-        "usage": "Each skill lives in a folder containing a required SKILL.md file, which agents load as working context before acting. The command `find agent-skills -name SKILL.md | sort` lists every skill as the source of truth, and the maintainer pushes repository updates with `git push origin main`.",
-        "pros": "The snapshot covers 310 skills across twelve categories, spanning web design, 3D rendering, game development, video editing and more. Most skills bundle procedural steps, reusable prompts, and runnable demos rather than open-ended descriptions, and the whole library is released under the MIT License.",
-        "cons": "The maintenance notes list adding install instructions for Codex, Claude Code, and Cursor as a future task 'once the preferred setup is stable,' which suggests no standardized setup/install guide is documented yet. Skills are plain Markdown and folder-based with no built-in automation, so wiring a skill into an agent likely still requires manual copying or referencing.",
-        "fit": "This library appears best suited to developers and designers already working with AI coding agents such as Codex, Claude Code, or Cursor who want reusable, example-backed workflows for web, game, or 3D projects rather than a standalone application."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "web-app",
-        "learning"
-      ],
-      "form_tags": [
-        "plugin-skill"
-      ]
-    },
-    {
-      "slug": "mksglu/context-mode",
-      "name": "mksglu / context-mode",
-      "description": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry.",
-      "lang": "JavaScript",
-      "topics": [
-        "antigravity",
-        "claude",
-        "claude-code",
-        "claude-code-hooks",
-        "claude-code-plugins",
-        "claude-code-skill",
-        "codex",
-        "codex-cli",
-        "context-mode",
-        "copilot",
-        "cursor-plugin",
-        "kiro",
-        "mcp",
-        "mcp-server",
-        "mcp-tools",
-        "openclaw",
-        "opencode",
-        "pi-agent",
-        "skills",
-        "zed-extension"
-      ],
-      "stars": 44336,
-      "forks": 2921,
-      "issues": 39,
-      "contributors": 109,
-      "gains": {
-        "daily": null,
-        "weekly": null,
-        "monthly": 10117
-      },
-      "signal": null,
-      "summary": {
-        "goal": "According to the README, Context Mode is a free, local plugin for 11 coding agents that appears designed to keep tool output out of the agent's context window while keeping usage data on the user's own machine.",
-        "usage": "Installation is agent-specific; for Claude Code the README gives `claude plugin marketplace add mksglu/context-mode` followed by `claude plugin install context-mode@context-mode`, while a universal route is `npm i -g context-mode` then `context-mode setup`. The plugin requires Node 24.15.0 or later.",
-        "pros": "The README describes the plugin as free forever under a source-available license, running locally with zero telemetry, and working offline after install. It also cites a benchmark of 99.4% median output bytes kept out of context across 36 measured rows.",
-        "cons": "The README notes a Windows-specific prerequisite: Git for Windows must be installed because the shell tools run through Git Bash. It also states that code executed via ctx_execute runs on the host as the user, with access to files, network and environment, so the agent's own permission prompts should remain enabled.",
-        "fit": "Based on the README's description, the plugin seems best suited for single-project, single-machine use; cross-session and cross-agent memory plus team cost reporting are presented as available only through the separately subscribed, hosted Context Mode Gateway."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "dev-tools"
-      ],
-      "form_tags": [
         "mcp",
         "plugin-skill"
       ]
@@ -1698,8 +1793,8 @@
       "description": "Cursor plugin specification and official plugins",
       "lang": "TypeScript",
       "topics": [],
-      "stars": 27578,
-      "forks": 3022,
+      "stars": 27677,
+      "forks": 3040,
       "issues": 819,
       "contributors": 43,
       "gains": {
@@ -1723,51 +1818,6 @@
       ],
       "form_tags": [
         "plugin-skill"
-      ]
-    },
-    {
-      "slug": "thesysdev/openui",
-      "name": "thesysdev / openui",
-      "description": "The Open Standard for Generative UI",
-      "lang": "TypeScript",
-      "topics": [
-        "ag-ui",
-        "agent",
-        "agents",
-        "ai",
-        "generative-ui",
-        "javascript",
-        "langchain",
-        "llm",
-        "mastra",
-        "react"
-      ],
-      "stars": 25309,
-      "forks": 1665,
-      "issues": 306,
-      "contributors": 66,
-      "gains": {
-        "daily": null,
-        "weekly": null,
-        "monthly": 9800
-      },
-      "signal": null,
-      "summary": {
-        "goal": "OpenUI is described as a full-stack, framework-agnostic Generative UI framework built around OpenUI Lang, a compact, streaming-first language for model-generated UI, with runtimes for React, Vue, Svelte, Angular, SwiftUI, and Jetpack Compose.",
-        "usage": "Getting started involves running `npx @openuidev/cli@latest create --name genui-chat-app` to scaffold a working app, or installing specific packages such as `npm install @openuidev/react-lang @openuidev/react-ui` for a React chat experience with prebuilt components.",
-        "pros": "The README states OpenUI Lang uses up to 67% fewer tokens than JSON, and the framework offers built-in component libraries, streaming renderers, and `@openuidev/channels` support for native messages in Slack, Microsoft Teams, Discord, Telegram, and WhatsApp.",
-        "cons": "Native SwiftUI and Jetpack Compose integration appears to require separate setup through Swift Package Manager and Gradle (e.g., version 1.3.0 of the OpenUI Swift package), which suggests additional platform-specific configuration beyond the npm-based packages.",
-        "fit": "Given its multi-framework runtimes and chat-platform messaging support, OpenUI seems best suited to teams building generative UI across web, mobile, and chat-bot surfaces, though adopting it across many platforms may involve coordinating several distinct packages."
-      },
-      "summary_status": "retained",
-      "tag_rule_version": 2,
-      "field_tags": [
-        "ai-ml",
-        "web-app",
-        "dev-tools"
-      ],
-      "form_tags": [
-        "library"
       ]
     },
     {
@@ -1796,10 +1846,10 @@
         "skillsmp",
         "ux"
       ],
-      "stars": 3857,
-      "forks": 381,
+      "stars": 3911,
+      "forks": 385,
       "issues": 11,
-      "contributors": 3,
+      "contributors": 4,
       "gains": {
         "daily": null,
         "weekly": null,
@@ -1813,7 +1863,7 @@
         "cons": "The README states the skills were created without directly copying or reproducing content from the original books, drawing instead on publicly available information and general LLM knowledge; it recommends purchasing the original books for the complete, authoritative treatment, suggesting the skills function as condensed aids rather than full substitutes.",
         "fit": "This appears best suited for teams already using Claude-family tools, Codex, or Cursor who want structured, book-based guidance embedded in their workflow; it may be a less suitable fit for users needing verbatim or exhaustive coverage of the source frameworks rather than condensed practical summaries."
       },
-      "summary_status": "verified",
+      "summary_status": "retained",
       "tag_rule_version": 2,
       "field_tags": [
         "ai-ml",
@@ -1831,8 +1881,8 @@
       "description": "A library of Agent Skills designed to work with the Stitch MCP server. Each skill follows the Agent Skills open standard, for compatibility with coding agents such as Antigravity, Gemini CLI, Claude Code, Cursor.",
       "lang": "TypeScript",
       "topics": [],
-      "stars": 18935,
-      "forks": 1654,
+      "stars": 18963,
+      "forks": 1658,
       "issues": 20,
       "contributors": 36,
       "gains": {
@@ -1861,58 +1911,93 @@
       ]
     },
     {
-      "slug": "lemomo-ai/lemo-opuscar",
-      "name": "lemomo-ai / lemo-opuscar",
-      "description": "A toolbox of film styles made in code for Claude Code: 99 ready to use, and your own. Each style is a style prompt plus a demo film made entirely in code by Claude Opus 5.5, with no video model. By Lemomo. · 一套用代码做片的风格工具箱：99 种现成风格，也能做出你自己的",
-      "lang": "JavaScript",
+      "slug": "unslothai/unsloth",
+      "name": "unslothai / unsloth",
+      "description": "Run and train LLMs and diffusion models locally. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, Gemma 4, FLUX and more.",
+      "lang": "Python",
       "topics": [
-        "agent-skills",
-        "ai-agents",
-        "ai-short-film",
-        "ai-video",
-        "animation",
-        "canvas",
-        "claude",
-        "claude-code",
-        "claude-code-plugin",
-        "claude-code-skill",
-        "creative-coding",
-        "ffmpeg",
-        "filmmaking",
-        "motion-graphics",
-        "opus-5-5",
-        "prompt-library",
+        "agent",
+        "ai",
+        "chatgpt",
+        "deepseek",
+        "fine-tuning",
+        "gemma",
+        "image-generation",
+        "llama",
+        "llm",
+        "llms",
+        "openai",
+        "python",
+        "qwen",
+        "reinforcement-learning",
+        "self-hosted",
+        "stable-diffusion",
         "text-to-speech",
-        "threejs",
-        "video-production",
-        "webgl"
+        "tts",
+        "ui",
+        "unsloth"
       ],
-      "stars": 32990,
-      "forks": 4374,
-      "issues": 5,
-      "contributors": 10,
+      "stars": 85154,
+      "forks": 7995,
+      "issues": 1178,
+      "contributors": 588,
       "gains": {
         "daily": null,
         "weekly": null,
-        "monthly": 12470
+        "monthly": 5215
       },
       "signal": null,
       "summary": {
-        "goal": "Lemo-Opuscar is a plugin (skill) for Claude Code that packages 99 film styles across 15 categories. A user picks a style and provides a story, and the coding agent produces a short film entirely through code — canvas/WebGL frame-by-frame rendering, original scores, and text-to-speech narration — with no video generation or stock footage.",
-        "usage": "Install with `claude plugin marketplace add lemomo-ai/lemo-opuscar` then `claude plugin install lemo-opuscar@lemolab`, or clone the repository and run `claude`. After installing, ask the agent in one sentence to make a film in a named style; details like length, narrator, or your own photos/music can be added.",
-        "pros": "Styles span categories such as documentary, painting, sketch, print, cartoon, 3D, and data visualization, each with its own demo film and style guide. Users can also customize an existing style or build a new one from a blank page and reuse it in later films.",
-        "cons": "Generating a film reportedly takes an agent about 30–60 minutes and a fair amount of tokens. The toolkit also requires Node 20+, ffmpeg 7+, and Python 3.11+ (the ffmpeg bundled with Ubuntu 24.04 appears too old to use); three styles additionally seem to depend on a separate image-generation tool such as Codex CLI.",
-        "fit": "This appears best suited to users already on Claude Code (Fable, Opus, or Sonnet, with effort set to high) who want code-rendered short films or explainers in varied artistic styles; it seems less suited to those wanting faster workflows or unable to meet the required runtime prerequisites."
+        "goal": "Unsloth is described as a desktop application for running and training AI models, including LLMs, diffusion, decision, embedding, video, and audio models, locally across Windows, Linux, macOS, and WSL.",
+        "usage": "It can be installed by downloading the desktop app, or manually with `curl -fsSL https://unsloth.ai/install.sh | sh` on macOS/Linux/WSL or `irm https://unsloth.ai/install.ps1 | iex` on Windows, then launched with the `unsloth studio` command.",
+        "pros": "The README states fine-tuning runs up to 2x faster with up to 70% less VRAM, and the project supports multi-GPU setups across NVIDIA, AMD, and Intel GPUs plus CPUs across Windows, Linux, WSL, and macOS.",
+        "cons": "On Windows, the README notes that `--torch-backend` only checks the PyTorch index for torchao, which lacks a recent Windows build, so installing without adding torchao first can silently fall back to an older Unsloth version; separately, Unsloth Desktop and the Studio UI use the AGPL-3.0 license, which may carry different conditions than the Apache 2.0-licensed core package.",
+        "fit": "Unsloth appears suited to developers or researchers who want to run or fine-tune models locally and connect them to coding agents such as Claude Code or Codex, offering three usage modes (Desktop, the Studio web UI, or code-based Core) depending on preference."
       },
-      "summary_status": "retained",
+      "summary_status": "verified",
       "tag_rule_version": 2,
       "field_tags": [
-        "ai-ml",
-        "dev-tools"
+        "ai-ml"
+      ],
+      "form_tags": []
+    },
+    {
+      "slug": "jundot/omlx",
+      "name": "jundot / omlx",
+      "description": "LLM inference server with continuous batching & SSD caching for Apple Silicon — managed from the macOS menu bar",
+      "lang": "Python",
+      "topics": [
+        "apple-silicon",
+        "inference-server",
+        "llm",
+        "macos",
+        "mlx",
+        "openai-api"
+      ],
+      "stars": 26269,
+      "forks": 2535,
+      "issues": 728,
+      "contributors": 486,
+      "gains": {
+        "daily": null,
+        "weekly": null,
+        "monthly": 2411
+      },
+      "signal": null,
+      "summary": {
+        "goal": "oMLX is an LLM inference server built for Apple Silicon Macs, providing continuous batching and a tiered (RAM + SSD) KV cache that can be managed from the macOS menu bar.",
+        "usage": "Install the macOS app via the DMG from GitHub Releases, or via Homebrew with `brew install jundot/omlx/omlx`, or build from source with `git clone https://github.com/jundot/omlx.git` followed by `make install`. Start the server with `omlx serve --model-dir ~/models`, exposing an OpenAI-compatible API at http://localhost:8000/v1 and an admin dashboard at /admin.",
+        "pros": "The server appears able to host multiple LLMs, VLMs, OCR models, embedding models, and rerankers at once, with LRU eviction, model pinning, and per-model TTL. The hot/cold KV cache persists SSD-backed cached context across server restarts, and the admin dashboard includes one-click benchmarking and one-click integrations with tools such as Codex and Copilot.",
+        "cons": "Native custom kernels, needed for full-speed inference with model families like GLM-5.2, MiniMax M3, and Qwen3.5, require a full Xcode installation with the Metal toolchain; without them, the README reports these families fall back to markedly slower generic paths (measured around 845 vs ~29 tok/s on an M3 Ultra in one case).",
+        "fit": "Given its macOS 15.0+, Python 3.11-3.13, and Apple Silicon requirements, oMLX seems best suited to developers running local LLMs directly on Mac hardware, including for coding-assistant workflows, rather than for cross-platform or cloud deployment."
+      },
+      "summary_status": "verified",
+      "tag_rule_version": 2,
+      "field_tags": [
+        "ai-ml"
       ],
       "form_tags": [
-        "plugin-skill",
-        "cli"
+        "mcp"
       ]
     }
   ]
