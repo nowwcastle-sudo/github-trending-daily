@@ -1,108 +1,113 @@
 {
   "Thysrael/Horizon": {
     "content": {
-      "goal": "Horizon is a self-hosted tool that builds a personalized AI-powered news radar, aggregating items from many sources and generating daily briefings in English and Chinese.",
-      "usage": "Setup follows two documented paths: an Agent Skill installed via `npx skills add Thysrael/Horizon --skill horizon -g` for AI assistants, or a manual CLI flow — `git clone https://github.com/Thysrael/Horizon.git`, `uv sync`, `uv run horizon-wizard` to configure, and `uv run horizon [OPTIONS]` to run the pipeline.",
-      "pros": "It aggregates from numerous sources (Hacker News, RSS/Atom, Reddit, Telegram, Twitter/X, GitHub, OpenBB, GDELT, Google News), supports configurable 'Processing Profiles' with custom 0-10 scoring rubrics, and delivers briefings through Markdown archives, GitHub Pages, email, webhooks, and WeChat.",
-      "cons": "Running it requires Python 3.11.5+ with the `uv` tool, and the optional Twitter/X extra needs a Playwright browser plus system packages that are not installed in the default Dockerfile, so that source may need extra manual setup.",
-      "fit": "The documented feature set suggests it is likely best suited to individuals or teams wanting a configurable, periodically-run personal news digest across many source types rather than real-time alerting."
+      "goal": "Horizon is an open-source, self-hosted tool that builds a personalized AI-powered news aggregator, pulling from RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, financial news, and Google News to generate daily multilingual (English & Chinese) briefings.",
+      "usage": "Install via `git clone https://github.com/Thysrael/Horizon.git`, `cd Horizon`, and `uv sync`, then run `uv run horizon-wizard` to configure and `uv run horizon` to generate briefings. Alternatively, install the agent skill with `npx skills add Thysrael/Horizon --skill horizon -g` for use with an AI assistant. The CLI route needs Python 3.11.5+; the skill route needs Node.js 22.20+.",
+      "pros": "Supports many sources (RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, OpenBB, GDELT, Google News) and multiple delivery channels (Markdown archive, GitHub Pages, email, WeChat, webhooks); customizable 'Processing Profiles' let each content type use its own scoring rubric and output structure, with optional MCP integration for AI assistants.",
+      "cons": "The optional Twitter/X extra requires a Playwright browser and system packages that are not installed in the default Dockerfile, so Docker users would seemingly need extra setup to use that source.",
+      "fit": "Appears best suited to technically comfortable users willing to self-host and configure via CLI, Docker, or an AI-assistant skill, rather than those wanting a ready-to-use hosted service without setup."
     },
     "summaries": {
       "en": {
-        "goal": "Horizon is a self-hosted tool that builds a personalized AI-powered news radar, aggregating items from many sources and generating daily briefings in English and Chinese.",
-        "usage": "Setup follows two documented paths: an Agent Skill installed via `npx skills add Thysrael/Horizon --skill horizon -g` for AI assistants, or a manual CLI flow — `git clone https://github.com/Thysrael/Horizon.git`, `uv sync`, `uv run horizon-wizard` to configure, and `uv run horizon [OPTIONS]` to run the pipeline.",
-        "pros": "It aggregates from numerous sources (Hacker News, RSS/Atom, Reddit, Telegram, Twitter/X, GitHub, OpenBB, GDELT, Google News), supports configurable 'Processing Profiles' with custom 0-10 scoring rubrics, and delivers briefings through Markdown archives, GitHub Pages, email, webhooks, and WeChat.",
-        "cons": "Running it requires Python 3.11.5+ with the `uv` tool, and the optional Twitter/X extra needs a Playwright browser plus system packages that are not installed in the default Dockerfile, so that source may need extra manual setup.",
-        "fit": "The documented feature set suggests it is likely best suited to individuals or teams wanting a configurable, periodically-run personal news digest across many source types rather than real-time alerting."
+        "goal": "Horizon is an open-source, self-hosted tool that builds a personalized AI-powered news aggregator, pulling from RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, financial news, and Google News to generate daily multilingual (English & Chinese) briefings.",
+        "usage": "Install via `git clone https://github.com/Thysrael/Horizon.git`, `cd Horizon`, and `uv sync`, then run `uv run horizon-wizard` to configure and `uv run horizon` to generate briefings. Alternatively, install the agent skill with `npx skills add Thysrael/Horizon --skill horizon -g` for use with an AI assistant. The CLI route needs Python 3.11.5+; the skill route needs Node.js 22.20+.",
+        "pros": "Supports many sources (RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, OpenBB, GDELT, Google News) and multiple delivery channels (Markdown archive, GitHub Pages, email, WeChat, webhooks); customizable 'Processing Profiles' let each content type use its own scoring rubric and output structure, with optional MCP integration for AI assistants.",
+        "cons": "The optional Twitter/X extra requires a Playwright browser and system packages that are not installed in the default Dockerfile, so Docker users would seemingly need extra setup to use that source.",
+        "fit": "Appears best suited to technically comfortable users willing to self-host and configure via CLI, Docker, or an AI-assistant skill, rather than those wanting a ready-to-use hosted service without setup."
       },
       "ko": {
-        "goal": "Horizon은 다양한 소스에서 뉴스를 수집해 영어와 중국어로 일일 브리핑을 생성하는, 개인용 AI 기반 뉴스 레이더를 구축하는 셀프 호스팅 도구입니다.",
-        "usage": "설치는 두 가지 방법이 문서화되어 있습니다: AI 어시스턴트용 Agent Skill을 `npx skills add Thysrael/Horizon --skill horizon -g` 명령으로 설치하거나, 수동 CLI 방식으로 `git clone https://github.com/Thysrael/Horizon.git`, `uv sync`를 실행한 뒤 `uv run horizon-wizard`로 설정하고 `uv run horizon [OPTIONS]`로 파이프라인을 실행합니다.",
-        "pros": "Hacker News, RSS/Atom, Reddit, Telegram, Twitter/X, GitHub, OpenBB, GDELT, Google News 등 다수의 소스를 수집하며, 0~10점 사용자 정의 채점 기준을 가진 'Processing Profiles'를 지원하고, Markdown 아카이브, GitHub Pages, 이메일, 웹훅, 위챗을 통해 브리핑을 전달합니다.",
-        "cons": "실행하려면 Python 3.11.5 이상과 `uv` 도구가 필요하며, 선택적인 Twitter/X 확장 기능은 Playwright 브라우저와 기본 Dockerfile에 설치되지 않은 시스템 패키지가 필요하므로 해당 소스는 추가 수동 설정이 필요할 수 있습니다.",
-        "fit": "문서화된 기능 구성을 보면, 실시간 알림보다는 다양한 소스 유형에 걸쳐 설정 가능한 주기적 개인 뉴스 다이제스트를 원하는 개인이나 팀에 적합할 가능성이 높아 보입니다."
+        "goal": "Horizon는 RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, 금융 뉴스, Google News 등 다양한 소스를 수집하여 영어와 중국어로 일일 브리핑을 생성하는 오픈소스 셀프호스팅 AI 뉴스 레이더 도구입니다.",
+        "usage": "`git clone https://github.com/Thysrael/Horizon.git` 후 `cd Horizon`, `uv sync`로 설치하고, `uv run horizon-wizard`로 설정한 다음 `uv run horizon`으로 브리핑을 생성합니다. AI 어시스턴트와 함께 사용하려면 `npx skills add Thysrael/Horizon --skill horizon -g` 명령으로 스킬을 설치할 수 있습니다. CLI 방식은 Python 3.11.5+가, 스킬 방식은 Node.js 22.20+가 필요합니다.",
+        "pros": "RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, OpenBB, GDELT, Google News 등 다양한 소스와 Markdown 아카이브, GitHub Pages, 이메일, WeChat, 웹훅 등 다양한 전달 채널을 지원하며, 커스터마이즈 가능한 'Processing Profiles'로 콘텐츠 유형별 채점 기준과 출력 형식을 지정할 수 있고, MCP를 통한 AI 어시스턴트 연동도 지원합니다.",
+        "cons": "선택적인 Twitter/X 확장 기능은 Playwright 브라우저와 기본 Dockerfile에 설치되지 않은 시스템 패키지를 필요로 하므로, Docker 사용자는 이 소스를 위해 추가 설정이 필요해 보입니다.",
+        "fit": "CLI, Docker, 또는 AI 어시스턴트 스킬을 통해 직접 설정하고 셀프호스팅할 의향이 있는 기술에 능숙한 사용자에게 적합해 보이며, 설정 없이 바로 쓸 수 있는 호스팅 서비스를 원하는 사용자에게는 맞지 않을 수 있습니다."
       },
       "zh-CN": {
-        "goal": "Horizon 是一款自托管工具,用于构建个人化的 AI 新闻雷达,从多个来源收集信息并生成英文和中文的每日简报。",
-        "usage": "文档中记录了两种安装方式:通过 `npx skills add Thysrael/Horizon --skill horizon -g` 为 AI 助手安装 Agent Skill,或采用手动 CLI 流程——执行 `git clone https://github.com/Thysrael/Horizon.git`、`uv sync`,再用 `uv run horizon-wizard` 进行配置,最后用 `uv run horizon [OPTIONS]` 运行管道。",
-        "pros": "它可从 Hacker News、RSS/Atom、Reddit、Telegram、Twitter/X、GitHub、OpenBB、GDELT、Google News 等众多来源聚合内容,支持带有 0 到 10 分自定义评分标准的 'Processing Profiles',并通过 Markdown 存档、GitHub Pages、邮件、Webhook 和微信推送简报。",
-        "cons": "运行它需要 Python 3.11.5 以上版本及 `uv` 工具,而可选的 Twitter/X 扩展需要 Playwright 浏览器以及默认 Dockerfile 中未安装的系统软件包,因此该来源可能需要额外的手动配置。",
-        "fit": "从已记录的功能来看,该工具似乎更适合希望针对多种来源类型获得可配置、周期性运行的个人新闻摘要的个人或团队,而非需要实时提醒的场景。"
+        "goal": "Horizon 是一款开源、自托管的 AI 新闻雷达工具,汇聚 RSS、Hacker News、Reddit、Telegram、X/Twitter、GitHub、财经新闻和 Google News 等来源,生成英文与中文的每日简报。",
+        "usage": "执行 `git clone https://github.com/Thysrael/Horizon.git`,进入目录运行 `cd Horizon` 与 `uv sync` 完成安装,再通过 `uv run horizon-wizard` 进行配置,最后用 `uv run horizon` 生成简报。若想配合 AI 助手使用,可执行 `npx skills add Thysrael/Horizon --skill horizon -g` 安装技能。CLI 方式需要 Python 3.11.5+,技能安装方式需要 Node.js 22.20+。",
+        "pros": "支持 RSS、Hacker News、Reddit、Telegram、X/Twitter、GitHub、OpenBB、GDELT、Google News 等多种信息源,以及 Markdown 归档、GitHub Pages、邮件、微信、Webhook 等多种推送渠道;可自定义的 'Processing Profiles' 让不同类型内容拥有各自的评分标准与输出格式,并支持通过 MCP 与 AI 助手集成。",
+        "cons": "可选的 Twitter/X 扩展需要 Playwright 浏览器及默认 Dockerfile 中未安装的系统软件包,因此在 Docker 环境中使用该来源看起来需要额外配置。",
+        "fit": "该项目看起来更适合愿意通过 CLI、Docker 或 AI 助手技能自行配置并自托管的技术用户,对于希望零配置直接使用托管服务的用户可能不太合适。"
       },
       "es": {
-        "goal": "Horizon es una herramienta autoalojada que construye un radar de noticias personal impulsado por IA, recopilando elementos de múltiples fuentes y generando resúmenes diarios en inglés y chino.",
-        "usage": "La documentación describe dos vías de instalación: una Agent Skill para asistentes de IA instalada con `npx skills add Thysrael/Horizon --skill horizon -g`, o un flujo manual por CLI con `git clone https://github.com/Thysrael/Horizon.git`, `uv sync`, luego `uv run horizon-wizard` para configurar y `uv run horizon [OPTIONS]` para ejecutar el pipeline.",
-        "pros": "Agrega contenido de numerosas fuentes (Hacker News, RSS/Atom, Reddit, Telegram, Twitter/X, GitHub, OpenBB, GDELT, Google News), admite 'Processing Profiles' configurables con criterios de puntuación de 0 a 10, y entrega los resúmenes mediante archivos Markdown, GitHub Pages, correo electrónico, webhooks y WeChat.",
-        "cons": "Ejecutarlo requiere Python 3.11.5 o superior junto con la herramienta `uv`, y el extra opcional de Twitter/X necesita un navegador Playwright más paquetes del sistema que no vienen instalados en el Dockerfile predeterminado, por lo que esa fuente podría requerir configuración manual adicional.",
-        "fit": "Según las funciones documentadas, parece orientado a personas o equipos que buscan un resumen de noticias personal, configurable y de ejecución periódica a partir de muchos tipos de fuentes, más que alertas en tiempo real."
+        "goal": "Horizon es una herramienta de código abierto y autoalojada que funciona como radar de noticias impulsado por IA, reuniendo fuentes como RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, noticias financieras y Google News para generar resúmenes diarios en inglés y chino.",
+        "usage": "Instálalo con `git clone https://github.com/Thysrael/Horizon.git`, luego `cd Horizon` y `uv sync`; configúralo con `uv run horizon-wizard` y genera los resúmenes con `uv run horizon`. Para usarlo con un asistente de IA, puedes instalar la skill con `npx skills add Thysrael/Horizon --skill horizon -g`. La vía CLI requiere Python 3.11.5+; la vía de la skill requiere Node.js 22.20+.",
+        "pros": "Admite múltiples fuentes (RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, OpenBB, GDELT, Google News) y canales de entrega (archivo Markdown, GitHub Pages, correo, WeChat, webhooks); los 'Processing Profiles' personalizables permiten reglas de puntuación y formatos de salida propios por tipo de contenido, con integración opcional vía MCP para asistentes de IA.",
+        "cons": "La extensión opcional de Twitter/X requiere un navegador Playwright y paquetes de sistema no incluidos en el Dockerfile predeterminado, por lo que usarla en Docker aparentemente exige configuración adicional.",
+        "fit": "Parece adecuado para usuarios con conocimientos técnicos dispuestos a configurarlo y autoalojarlo mediante CLI, Docker o una skill de asistente de IA, y menos indicado para quienes buscan un servicio alojado listo para usar sin configuración."
       },
       "ja": {
-        "goal": "Horizonは、複数の情報源からニュースを収集し、英語と中国語で毎日のブリーフィングを生成する、個人向けAI搭載ニュースレーダーを構築するセルフホスト型ツールです。",
-        "usage": "ドキュメントには2通りのセットアップ方法が記載されています。AIアシスタント向けに `npx skills add Thysrael/Horizon --skill horizon -g` でAgent Skillをインストールする方法と、手動のCLIフローとして `git clone https://github.com/Thysrael/Horizon.git`、`uv sync` を実行し、`uv run horizon-wizard` で設定した後、`uv run horizon [OPTIONS]` でパイプラインを実行する方法です。",
-        "pros": "Hacker News、RSS/Atom、Reddit、Telegram、Twitter/X、GitHub、OpenBB、GDELT、Google Newsなど多数の情報源から集約でき、0〜10点のカスタム採点基準を持つ「Processing Profiles」に対応し、Markdownアーカイブ、GitHub Pages、メール、Webhook、WeChatを通じてブリーフィングを配信します。",
-        "cons": "実行にはPython 3.11.5以上と `uv` ツールが必要で、オプションのTwitter/X拡張機能にはPlaywrightブラウザとデフォルトのDockerfileにインストールされていないシステムパッケージが必要なため、その情報源には追加の手動設定が必要になる場合があります。",
-        "fit": "文書化された機能構成から見ると、リアルタイム通知よりも、多様な情報源にわたって設定可能で定期実行される個人向けニュースダイジェストを求める個人やチームに向いている可能性が高いと考えられます。"
+        "goal": "Horizon は、RSS、Hacker News、Reddit、Telegram、X/Twitter、GitHub、金融ニュース、Google News などのソースを集約し、英語と中国語で日次ブリーフィングを生成する、オープンソースのセルフホスト型 AI ニュースレーダーツールです。",
+        "usage": "`git clone https://github.com/Thysrael/Horizon.git` の後、`cd Horizon` と `uv sync` でインストールし、`uv run horizon-wizard` で設定した後、`uv run horizon` でブリーフィングを生成します。AI アシスタントと組み合わせる場合は `npx skills add Thysrael/Horizon --skill horizon -g` でスキルをインストールできます。CLI 方式には Python 3.11.5+、スキル方式には Node.js 22.20+ が必要です。",
+        "pros": "RSS、Hacker News、Reddit、Telegram、X/Twitter、GitHub、OpenBB、GDELT、Google News など多様な情報源と、Markdown アーカイブ、GitHub Pages、メール、WeChat、Webhook などの配信チャネルに対応し、カスタマイズ可能な「Processing Profiles」でコンテンツ種別ごとに採点基準と出力形式を設定でき、MCP 経由で AI アシスタントとも連携できます。",
+        "cons": "オプションの Twitter/X 拡張機能には Playwright ブラウザとデフォルトの Dockerfile に含まれていないシステムパッケージが必要なため、Docker 環境でこのソースを使う場合は追加設定が必要になるようです。",
+        "fit": "CLI、Docker、または AI アシスタントのスキルを通じて自分で設定しセルフホストする意欲のある技術者向けに適していると考えられ、設定不要のホスティングサービスを求めるユーザーには向かない可能性があります。"
       }
     },
     "evidence": {
       "goal": [
         {
-          "start_line": 29,
-          "end_line": 29,
+          "start_line": 28,
+          "end_line": 30,
           "section_heading": ""
         },
         {
-          "start_line": 87,
-          "end_line": 89,
+          "start_line": 86,
+          "end_line": 88,
           "section_heading": "Why Horizon?"
         }
       ],
       "usage": [
         {
-          "start_line": 146,
-          "end_line": 150,
+          "start_line": 147,
+          "end_line": 149,
           "section_heading": "Option A: Set Up with an AI Assistant (Agent Skill)"
         },
         {
-          "start_line": 156,
-          "end_line": 178,
+          "start_line": 160,
+          "end_line": 163,
+          "section_heading": "Option B: CLI in 3 Steps"
+        },
+        {
+          "start_line": 175,
+          "end_line": 177,
           "section_heading": "Option B: CLI in 3 Steps"
         }
       ],
       "pros": [
         {
-          "start_line": 91,
-          "end_line": 96,
+          "start_line": 90,
+          "end_line": 95,
           "section_heading": "Why Horizon?"
         },
         {
-          "start_line": 118,
-          "end_line": 140,
+          "start_line": 117,
+          "end_line": 129,
           "section_heading": "Supported Sources"
+        },
+        {
+          "start_line": 131,
+          "end_line": 139,
+          "section_heading": "Delivery Channels"
         }
       ],
       "cons": [
         {
-          "start_line": 158,
-          "end_line": 158,
-          "section_heading": "Option B: CLI in 3 Steps"
-        },
-        {
-          "start_line": 205,
-          "end_line": 205,
+          "start_line": 204,
+          "end_line": 204,
           "section_heading": "Option B: CLI in 3 Steps"
         }
       ],
       "fit": [
         {
-          "start_line": 85,
-          "end_line": 96,
-          "section_heading": "Why Horizon?"
+          "start_line": 143,
+          "end_line": 145,
+          "section_heading": "Option A: Set Up with an AI Assistant (Agent Skill)"
         },
         {
-          "start_line": 116,
-          "end_line": 116,
-          "section_heading": "How It Works"
+          "start_line": 155,
+          "end_line": 157,
+          "section_heading": "Option B: CLI in 3 Steps"
         }
       ]
     },
@@ -137,7 +142,14 @@
       },
       {
         "kind": "command",
-        "value": "uv run horizon [OPTIONS]",
+        "value": "uv run horizon",
+        "fields": [
+          "usage"
+        ]
+      },
+      {
+        "kind": "version",
+        "value": "Node.js 22.20+",
         "fields": [
           "usage"
         ]
@@ -145,13 +157,6 @@
       {
         "kind": "version",
         "value": "Python 3.11.5+",
-        "fields": [
-          "cons"
-        ]
-      },
-      {
-        "kind": "url",
-        "value": "https://github.com/Thysrael/Horizon",
         "fields": [
           "usage"
         ]
@@ -165,23 +170,23 @@
         ]
       },
       {
-        "kind": "product",
-        "value": "uv",
+        "kind": "url",
+        "value": "https://github.com/Thysrael/Horizon",
         "fields": [
-          "usage",
-          "cons"
+          "usage"
         ]
       }
     ],
     "inference_fields": [
+      "cons",
       "fit"
     ],
     "source": {
       "kind": "readme",
       "slug": "thysrael/horizon",
       "path": "README.md",
-      "blob_sha": "e707f4123734d804a54050f9371bb64237655b0a",
-      "content_sha256": "34094fb2ec4546463bd3e949f9bc5df208771ffd9cbba471a8b316ed892e1d72",
+      "blob_sha": "0a93bbee3d1ae2240890c8c0d95ed33f4ac2c56f",
+      "content_sha256": "df51eeb232e8bc7b3c7fb66e591e07cc4cc86cf44264363f47a21d9bf78714f2",
       "provider": "claude-cli-oauth",
       "interface": "claude-p",
       "cli_version": "2.1.354",
@@ -3945,174 +3950,6 @@
       "translation_applicable": false
     }
   },
-  "sickn33/agentic-awesome-skills": {
-    "content": {
-      "goal": "Agentic Awesome Skills (AAS) is a library of 3,946+ installable skills for AI coding agents, where each SKILL.md file gives an agent a repeatable way to handle a task such as reviewing a pull request or planning a database migration.",
-      "usage": "Skills can be installed directly with GitHub CLI, for example `gh skill install sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md --agent codex --scope user --pin v23.3.0` after previewing with `gh skill preview sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md@v23.3.0`; the current release is V23.3.0, and the AAS Core plugin can also be used to search and compare skills.",
-      "pros": "The catalog works across many agent tools, including Codex, Claude Code, Cursor, Gemini CLI, and GitHub Copilot, and original code is MIT licensed while original writing is CC BY 4.0 licensed.",
-      "cons": "AAS Core's apply and recovery functions remain experimental and require explicit opt-in, so users likely need to rely on the documented preview/validate steps rather than one-click installation for those parts; npm publication of `aas_core` is also permanently disabled, so setup presumably depends on GitHub CLI or a GitHub release checkout instead.",
-      "fit": "This project appears best suited to teams already using one of the listed compatible coding agents who want a shared, versioned skill catalog, and it likely requires a GitHub account and GitHub CLI for direct skill installation."
-    },
-    "summaries": {
-      "en": {
-        "goal": "Agentic Awesome Skills (AAS) is a library of 3,946+ installable skills for AI coding agents, where each SKILL.md file gives an agent a repeatable way to handle a task such as reviewing a pull request or planning a database migration.",
-        "usage": "Skills can be installed directly with GitHub CLI, for example `gh skill install sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md --agent codex --scope user --pin v23.3.0` after previewing with `gh skill preview sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md@v23.3.0`; the current release is V23.3.0, and the AAS Core plugin can also be used to search and compare skills.",
-        "pros": "The catalog works across many agent tools, including Codex, Claude Code, Cursor, Gemini CLI, and GitHub Copilot, and original code is MIT licensed while original writing is CC BY 4.0 licensed.",
-        "cons": "AAS Core's apply and recovery functions remain experimental and require explicit opt-in, so users likely need to rely on the documented preview/validate steps rather than one-click installation for those parts; npm publication of `aas_core` is also permanently disabled, so setup presumably depends on GitHub CLI or a GitHub release checkout instead.",
-        "fit": "This project appears best suited to teams already using one of the listed compatible coding agents who want a shared, versioned skill catalog, and it likely requires a GitHub account and GitHub CLI for direct skill installation."
-      },
-      "ko": {
-        "goal": "Agentic Awesome Skills(AAS)는 AI 코딩 에이전트를 위한 3,946개 이상의 설치 가능한 스킬 라이브러리이며, 각 SKILL.md 파일은 풀 리퀘스트 검토나 데이터베이스 마이그레이션 계획과 같은 작업을 반복적으로 처리할 수 있는 방법을 에이전트에게 제공합니다.",
-        "usage": "`gh skill preview sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md@v23.3.0`으로 미리 보기를 한 뒤 `gh skill install sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md --agent codex --scope user --pin v23.3.0` 명령으로 GitHub CLI를 통해 개별 스킬을 직접 설치할 수 있으며, 현재 릴리스는 V23.3.0이고 AAS Core 플러그인을 통해 스킬을 검색하고 비교할 수도 있습니다.",
-        "pros": "이 카탈로그는 Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot 등 다양한 에이전트 도구와 호환되며, 원본 코드는 MIT 라이선스, 원본 문서는 CC BY 4.0 라이선스를 따릅니다.",
-        "cons": "AAS Core의 적용(apply) 및 복구(recovery) 기능은 아직 실험적 단계이며 명시적인 옵트인이 필요하므로, 해당 부분은 원클릭 설치보다는 문서화된 미리 보기/검증 절차에 의존해야 할 가능성이 있습니다. 또한 `aas_core`의 npm 배포는 영구적으로 비활성화되어 있어, 설정은 GitHub CLI나 GitHub 릴리스 체크아웃에 의존하는 것으로 보입니다.",
-        "fit": "이 프로젝트는 이미 호환 목록에 있는 코딩 에이전트 중 하나를 사용하면서 공유된 버전 관리형 스킬 카탈로그를 원하는 팀에 적합해 보이며, 개별 스킬을 직접 설치하려면 GitHub 계정과 GitHub CLI가 필요할 것으로 보입니다."
-      },
-      "zh-CN": {
-        "goal": "Agentic Awesome Skills (AAS) 是一个面向 AI 编程代理的技能库,收录了 3,946 个以上可安装的技能,每个 SKILL.md 文件都为代理提供处理任务(例如审查拉取请求或规划数据库迁移)的可重复方法。",
-        "usage": "可以先使用 `gh skill preview sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md@v23.3.0` 预览,再通过 GitHub CLI 执行 `gh skill install sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md --agent codex --scope user --pin v23.3.0` 直接安装单个技能,当前发布版本为 V23.3.0,也可以使用 AAS Core 插件搜索和比较技能。",
-        "pros": "该目录可兼容多种代理工具,包括 Codex、Claude Code、Cursor、Gemini CLI 和 GitHub Copilot,原始代码采用 MIT 许可,原始文档内容采用 CC BY 4.0 许可。",
-        "cons": "AAS Core 的应用(apply)与恢复(recovery)功能仍处于实验阶段,需要用户明确选择启用,因此这部分功能可能更依赖文档中的预览/验证步骤,而非一键安装;另外 `aas_core` 的 npm 发布已被永久禁用,因此安装似乎需要依赖 GitHub CLI 或 GitHub 发布版检出。",
-        "fit": "该项目看起来更适合已经在使用列出的兼容编程代理、并希望获得共享且带版本管理的技能目录的团队,直接安装单个技能可能需要 GitHub 账户和 GitHub CLI。"
-      },
-      "es": {
-        "goal": "Agentic Awesome Skills (AAS) es una biblioteca de más de 3,946 skills instalables para agentes de codificación de IA, donde cada archivo SKILL.md ofrece al agente una forma repetible de abordar una tarea, como revisar un pull request o planificar una migración de base de datos.",
-        "usage": "Las skills se pueden instalar directamente con GitHub CLI, por ejemplo con `gh skill install sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md --agent codex --scope user --pin v23.3.0` tras previsualizar con `gh skill preview sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md@v23.3.0`; la versión actual es V23.3.0, y también se puede usar el plugin AAS Core para buscar y comparar skills.",
-        "pros": "El catálogo funciona con numerosas herramientas de agentes, entre ellas Codex, Claude Code, Cursor, Gemini CLI y GitHub Copilot, y el código original tiene licencia MIT mientras que los textos originales tienen licencia CC BY 4.0.",
-        "cons": "Las funciones de aplicación (apply) y recuperación (recovery) de AAS Core siguen siendo experimentales y requieren una activación explícita, por lo que probablemente haya que depender de los pasos documentados de vista previa/validación en vez de una instalación directa para esa parte; además, la publicación en npm de `aas_core` está deshabilitada de forma permanente, por lo que la configuración parece depender de GitHub CLI o de una descarga de release de GitHub.",
-        "fit": "Este proyecto parece más adecuado para equipos que ya usan alguna de las herramientas de codificación compatibles listadas y desean un catálogo de skills compartido y versionado, y probablemente requiera una cuenta de GitHub y GitHub CLI para instalar skills directamente."
-      },
-      "ja": {
-        "goal": "Agentic Awesome Skills (AAS) は、AIコーディングエージェント向けに3,946以上のインストール可能なスキルを集めたライブラリであり、各 SKILL.md ファイルは、プルリクエストのレビューやデータベース移行の計画といったタスクに繰り返し対応する方法をエージェントに与えます。",
-        "usage": "`gh skill preview sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md@v23.3.0` でプレビューした後、GitHub CLI を使って `gh skill install sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md --agent codex --scope user --pin v23.3.0` のように個別のスキルを直接インストールできます。現在のリリースは V23.3.0 で、AAS Core プラグインを使ってスキルを検索・比較することもできます。",
-        "pros": "このカタログは Codex、Claude Code、Cursor、Gemini CLI、GitHub Copilot など多数のエージェントツールに対応しており、オリジナルコードは MIT ライセンス、オリジナルの文章は CC BY 4.0 ライセンスです。",
-        "cons": "AAS Core の apply(適用)と recovery(復旧)機能は依然として実験的であり、明示的なオプトインが必要なため、この部分についてはワンクリックインストールではなく、ドキュメント化されたプレビュー・検証手順に頼る必要がある可能性があります。また `aas_core` の npm 公開は恒久的に無効化されているため、セットアップは GitHub CLI または GitHub リリースのチェックアウトに依存すると考えられます。",
-        "fit": "このプロジェクトは、既に対応リストにあるコーディングエージェントのいずれかを使用していて、共有されたバージョン管理付きのスキルカタログを求めるチームに適していると考えられ、スキルを直接インストールするには GitHub アカウントと GitHub CLI が必要になりそうです。"
-      }
-    },
-    "evidence": {
-      "goal": [
-        {
-          "start_line": 9,
-          "end_line": 9,
-          "section_heading": "Agentic Awesome Skills | AI Skills & AAS Core"
-        }
-      ],
-      "usage": [
-        {
-          "start_line": 193,
-          "end_line": 198,
-          "section_heading": "Install selected skills directly"
-        },
-        {
-          "start_line": 66,
-          "end_line": 66,
-          "section_heading": "About the project"
-        }
-      ],
-      "pros": [
-        {
-          "start_line": 32,
-          "end_line": 52,
-          "section_heading": "Compatible tools"
-        },
-        {
-          "start_line": 59,
-          "end_line": 59,
-          "section_heading": "About the project"
-        }
-      ],
-      "cons": [
-        {
-          "start_line": 66,
-          "end_line": 68,
-          "section_heading": "About the project"
-        },
-        {
-          "start_line": 176,
-          "end_line": 177,
-          "section_heading": "AAS Core: Agent-First Preview"
-        }
-      ],
-      "fit": [
-        {
-          "start_line": 32,
-          "end_line": 52,
-          "section_heading": "Compatible tools"
-        },
-        {
-          "start_line": 68,
-          "end_line": 68,
-          "section_heading": "About the project"
-        }
-      ]
-    },
-    "invariants": [
-      {
-        "kind": "command",
-        "value": "gh skill preview sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md@v23.3.0",
-        "fields": [
-          "usage"
-        ]
-      },
-      {
-        "kind": "command",
-        "value": "gh skill install sickn33/agentic-awesome-skills skills/brainstorming/SKILL.md --agent codex --scope user --pin v23.3.0",
-        "fields": [
-          "usage"
-        ]
-      },
-      {
-        "kind": "version",
-        "value": "V23.3.0",
-        "fields": [
-          "usage"
-        ]
-      },
-      {
-        "kind": "number",
-        "value": "3,946",
-        "fields": [
-          "goal"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Agentic Awesome Skills",
-        "fields": [
-          "goal"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "AAS Core",
-        "fields": [
-          "usage",
-          "cons"
-        ]
-      }
-    ],
-    "inference_fields": [
-      "cons",
-      "fit"
-    ],
-    "source": {
-      "kind": "readme",
-      "slug": "sickn33/agentic-awesome-skills",
-      "path": "README.md",
-      "blob_sha": "ad007933de8973c106ef6461703427d8bf809994",
-      "content_sha256": "4344fcb7384c72b52436b192420d15f58b2a003884f939c5595c0e7b02c69e8a",
-      "provider": "claude-cli-oauth",
-      "interface": "claude-p",
-      "cli_version": "2.1.354",
-      "auth_method": "oauth_token",
-      "api_provider": "firstParty",
-      "model": "claude-sonnet-5",
-      "schema_version": 3,
-      "prompt_schema_version": 3,
-      "translation_applicable": false
-    }
-  },
   "Ray-lea/Argus": {
     "content": {
       "goal": "Argus is described as a fast, modern, and information-rich Windows task manager. It is built in Rust, directly calling native Windows interfaces, with its UI constructed on GPUI Kit native components.",
@@ -5314,53 +5151,53 @@
   },
   "BaaRai/ARTEX": {
     "content": {
-      "goal": "ARTEX is a self-hosted, LLM-driven, multi-agent penetration testing platform. A planner decomposes a goal into intents, workers execute them with real tools, and results are written into two linked graphs: an asset graph (what exists) and an exploration graph (what was tried), with findings tied to captured request/response evidence.",
-      "usage": "Quick start: `git clone https://github.com/BaaRai/ARTEX.git`, then `cd ARTEX`, copy `.env.example` to `.env`, run `docker compose build artex artex-runner`, `docker compose --profile build-only build artex-worker artex-egress-proxy`, and `docker compose up -d`. Open `http://localhost:8787`, where `/setup` requests a one-time setup token printed at startup.",
-      "pros": "Findings carry a verification status and evidence quotes bound to captured HTTP traffic. Autonomous actions pass through scope rules, human-in-the-loop approval gates, and token/turn budgets, described as \"autonomy with brakes.\"",
-      "cons": "The `artex-worker` and `artex-egress-proxy` images are build-only and must be built with an explicit profile command; a plain `docker compose up -d --build` skips them, so the first task of a fresh install can fail with `No such image: artex-egress-proxy:local` (tracked as issue #900).",
-      "fit": "Appears best suited for self-hosted, authorized penetration testing engagements where PostgreSQL and an LLM provider (Anthropic/OpenAI API key, or a local Ollama) are available; it is licensed under AGPL-3.0, so modified versions offered as a network service would likely need to release corresponding source code."
+      "goal": "ARTEX is a self-hosted, LLM-driven autonomous penetration testing platform. A planner decomposes a goal into intents, and workers execute them with real tools, writing results into two linked graphs (an asset graph and an exploration graph) so that each finding stays bound to the assets and traffic that support it.",
+      "usage": "Quick start: run `git clone https://github.com/BaaRai/ARTEX.git`, copy `.env.example` to `.env` (setting POSTGRES_PASSWORD and ARTEX_RUNNER_TOKEN), build the images, then run `docker compose up -d`. Open http://localhost:8787 and complete /setup using the one-time setup token printed in the startup logs.",
+      "pros": "Findings can carry captured HTTP request/response evidence; autonomous actions pass through scope rules, human-in-the-loop approval gates, token/turn budgets, and a target noise governor; tool output is framed against prompt injection. It is self-hosted and model-agnostic (Anthropic, OpenAI-compatible endpoints, or local Ollama), packaged as one Go binary with the Next.js UI embedded.",
+      "cons": "The documented setup needs an extra explicit build step (`docker compose --profile build-only build artex-worker artex-egress-proxy`) because artex-worker and artex-egress-proxy are build-only services instantiated per task; skipping this step causes the first task on a fresh install to fail with a missing-image error (issue #900).",
+      "fit": "Based on the project's stated permitted-use terms, ARTEX appears aimed at operators testing systems they own or are explicitly authorized to assess (labs, internal assets, scoped bug-bounty programs), suggesting it suits teams wanting an auditable, self-hosted agentic pentest workflow rather than unauthorized scanning use cases."
     },
     "summaries": {
       "en": {
-        "goal": "ARTEX is a self-hosted, LLM-driven, multi-agent penetration testing platform. A planner decomposes a goal into intents, workers execute them with real tools, and results are written into two linked graphs: an asset graph (what exists) and an exploration graph (what was tried), with findings tied to captured request/response evidence.",
-        "usage": "Quick start: `git clone https://github.com/BaaRai/ARTEX.git`, then `cd ARTEX`, copy `.env.example` to `.env`, run `docker compose build artex artex-runner`, `docker compose --profile build-only build artex-worker artex-egress-proxy`, and `docker compose up -d`. Open `http://localhost:8787`, where `/setup` requests a one-time setup token printed at startup.",
-        "pros": "Findings carry a verification status and evidence quotes bound to captured HTTP traffic. Autonomous actions pass through scope rules, human-in-the-loop approval gates, and token/turn budgets, described as \"autonomy with brakes.\"",
-        "cons": "The `artex-worker` and `artex-egress-proxy` images are build-only and must be built with an explicit profile command; a plain `docker compose up -d --build` skips them, so the first task of a fresh install can fail with `No such image: artex-egress-proxy:local` (tracked as issue #900).",
-        "fit": "Appears best suited for self-hosted, authorized penetration testing engagements where PostgreSQL and an LLM provider (Anthropic/OpenAI API key, or a local Ollama) are available; it is licensed under AGPL-3.0, so modified versions offered as a network service would likely need to release corresponding source code."
+        "goal": "ARTEX is a self-hosted, LLM-driven autonomous penetration testing platform. A planner decomposes a goal into intents, and workers execute them with real tools, writing results into two linked graphs (an asset graph and an exploration graph) so that each finding stays bound to the assets and traffic that support it.",
+        "usage": "Quick start: run `git clone https://github.com/BaaRai/ARTEX.git`, copy `.env.example` to `.env` (setting POSTGRES_PASSWORD and ARTEX_RUNNER_TOKEN), build the images, then run `docker compose up -d`. Open http://localhost:8787 and complete /setup using the one-time setup token printed in the startup logs.",
+        "pros": "Findings can carry captured HTTP request/response evidence; autonomous actions pass through scope rules, human-in-the-loop approval gates, token/turn budgets, and a target noise governor; tool output is framed against prompt injection. It is self-hosted and model-agnostic (Anthropic, OpenAI-compatible endpoints, or local Ollama), packaged as one Go binary with the Next.js UI embedded.",
+        "cons": "The documented setup needs an extra explicit build step (`docker compose --profile build-only build artex-worker artex-egress-proxy`) because artex-worker and artex-egress-proxy are build-only services instantiated per task; skipping this step causes the first task on a fresh install to fail with a missing-image error (issue #900).",
+        "fit": "Based on the project's stated permitted-use terms, ARTEX appears aimed at operators testing systems they own or are explicitly authorized to assess (labs, internal assets, scoped bug-bounty programs), suggesting it suits teams wanting an auditable, self-hosted agentic pentest workflow rather than unauthorized scanning use cases."
       },
       "ko": {
-        "goal": "ARTEX는 셀프 호스팅 방식의 LLM 기반 멀티 에이전트 침투 테스트 플랫폼입니다. 플래너가 목표를 여러 intent로 분해하고 워커가 실제 도구로 이를 실행하며, 결과는 자산 그래프(무엇이 존재하는지)와 탐색 그래프(무엇을 시도했는지)라는 두 개의 연결된 그래프에 기록되고, 각 finding은 캡처된 요청/응답 증거와 연결됩니다.",
-        "usage": "빠른 시작 방법은 다음과 같습니다: `git clone https://github.com/BaaRai/ARTEX.git` 실행 후 `cd ARTEX`, `.env.example`을 `.env`로 복사, `docker compose build artex artex-runner`, `docker compose --profile build-only build artex-worker artex-egress-proxy`, 마지막으로 `docker compose up -d`를 실행합니다. `http://localhost:8787`에 접속하면 `/setup` 페이지에서 시작 시 출력되는 1회용 설정 토큰을 요구합니다.",
-        "pros": "각 finding에는 검증 상태와 캡처된 HTTP 트래픽에 묶인 증거 인용이 함께 제공됩니다. 자율적인 행동은 스코프 규칙, 휴먼인더루프 승인 게이트, 토큰/턴 예산을 모두 거치도록 설계되어 있어 'autonomy with brakes(제동장치가 있는 자율성)'로 설명됩니다.",
-        "cons": "`artex-worker`와 `artex-egress-proxy` 이미지는 빌드 전용이며 별도의 profile 명령으로 명시적으로 빌드해야 합니다. 단순히 `docker compose up -d --build`를 실행하면 이 이미지들이 빌드되지 않아, 새로 설치한 직후 첫 작업이 `No such image: artex-egress-proxy:local` 오류로 실패할 수 있습니다(이슈 #900으로 추적됨).",
-        "fit": "PostgreSQL과 LLM 제공자(Anthropic/OpenAI API 키 또는 로컬 Ollama)를 준비할 수 있는 환경에서, 승인된 셀프 호스팅 침투 테스트 작업에 적합할 것으로 보입니다. AGPL-3.0 라이선스이므로 수정된 버전을 네트워크 서비스로 제공할 경우 해당 소스 코드를 공개해야 할 가능성이 높습니다."
+        "goal": "ARTEX는 자체 호스팅되는 LLM 기반 자율 침투 테스트 플랫폼입니다. 플래너가 목표를 여러 의도(intent)로 분해하고, 워커가 실제 도구로 이를 실행하여 결과를 두 개의 연결된 그래프(자산 그래프와 탐색 그래프)에 기록함으로써, 각 발견 사항이 이를 뒷받침하는 자산 및 트래픽과 연결된 상태를 유지합니다.",
+        "usage": "빠른 시작: `git clone https://github.com/BaaRai/ARTEX.git`를 실행하고, `.env.example`을 `.env`로 복사한 뒤 POSTGRES_PASSWORD와 ARTEX_RUNNER_TOKEN을 설정합니다. 이미지를 빌드한 후 `docker compose up -d`를 실행합니다. http://localhost:8787 을 열고, 시작 로그에 출력된 일회용 설정 토큰으로 /setup을 완료합니다.",
+        "pros": "발견 사항에는 캡처된 HTTP 요청/응답 증거가 첨부될 수 있으며, 자율 동작은 범위 규칙, 휴먼인더루프 승인 게이트, 토큰/턴 예산, 대상 노이즈 거버너를 거칩니다. 도구 출력은 프롬프트 인젝션에 대비해 격리 처리됩니다. Anthropic, OpenAI 호환 엔드포인트 또는 로컬 Ollama를 지원하는 모델 독립적 자체 호스팅 구조이며, Next.js UI가 내장된 단일 Go 바이너리로 패키징됩니다.",
+        "cons": "artex-worker와 artex-egress-proxy는 작업마다 인스턴스화되는 빌드 전용 서비스이기 때문에, 문서화된 설치 절차에는 별도의 명시적 빌드 단계(`docker compose --profile build-only build artex-worker artex-egress-proxy`)가 필요합니다. 이 단계를 건너뛰면 신규 설치 시 첫 번째 작업이 이미지 누락 오류로 실패합니다(이슈 #900).",
+        "fit": "프로젝트에 명시된 허용 사용 조건을 근거로 볼 때, ARTEX는 자신이 소유하거나 명시적으로 테스트 권한을 부여받은 시스템(랩 환경, 내부 자산, 범위가 정해진 버그 바운티 프로그램)을 평가하려는 운영자를 대상으로 하는 것으로 보이며, 승인되지 않은 스캔 용도가 아니라 감사 가능한 자체 호스팅 에이전트 기반 침투 테스트 워크플로를 원하는 팀에 적합할 것으로 추정됩니다."
       },
       "zh-CN": {
-        "goal": "ARTEX 是一个自托管、由 LLM 驱动的多智能体渗透测试平台。规划器(planner)将目标拆分为多个 intent，工作进程(worker)用真实工具执行这些 intent，结果被写入两个相互关联的图：资产图(记录存在什么)和探索图(记录尝试过什么)，每条 finding 都与捕获的请求/响应证据绑定。",
-        "usage": "快速开始：依次执行 `git clone https://github.com/BaaRai/ARTEX.git`、`cd ARTEX`、将 `.env.example` 复制为 `.env`、运行 `docker compose build artex artex-runner`、`docker compose --profile build-only build artex-worker artex-egress-proxy`，最后执行 `docker compose up -d`。访问 `http://localhost:8787`，首次访问时 `/setup` 页面会要求输入启动时打印的一次性设置令牌。",
-        "pros": "每条 finding 都带有验证状态，并附有绑定到已捕获 HTTP 流量的证据引用。自主操作需经过作用域规则、人工介入的审批关卡以及 token/轮次预算的约束，文档称之为“带刹车的自主性”。",
-        "cons": "`artex-worker` 和 `artex-egress-proxy` 镜像仅用于构建，需要通过单独的 profile 命令显式构建；若只执行普通的 `docker compose up -d --build`，这两个镜像不会被构建，导致全新安装后的第一个任务可能因 `No such image: artex-egress-proxy:local` 而失败(该问题以 #900 跟踪)。",
-        "fit": "该平台似乎更适合在可提供 PostgreSQL 及 LLM 提供商(Anthropic/OpenAI API 密钥，或本地 Ollama)的环境中，用于经过授权的自托管渗透测试工作。其采用 AGPL-3.0 许可证，这意味着若将修改版本作为网络服务提供，很可能需要公开相应的源代码。"
+        "goal": "ARTEX 是一个自托管的、由 LLM 驱动的自主渗透测试平台。规划器(planner)将目标分解为多个意图(intent),工作器(worker)使用真实工具执行这些意图,并将结果写入两个相互关联的图(资产图和探索图),从而使每个发现都与支持它的资产和流量绑定在一起。",
+        "usage": "快速开始:运行 `git clone https://github.com/BaaRai/ARTEX.git`,将 `.env.example` 复制为 `.env` 并设置 POSTGRES_PASSWORD 和 ARTEX_RUNNER_TOKEN,构建镜像后运行 `docker compose up -d`。打开 http://localhost:8787,使用启动日志中打印的一次性设置令牌完成 /setup。",
+        "pros": "发现结果可携带捕获的 HTTP 请求/响应证据;自主操作会经过范围规则、人工审批关卡、token/轮次预算以及目标噪声调控器;工具输出被加框以抵御提示注入。该平台自托管且与模型无关(支持 Anthropic、OpenAI 兼容端点或本地 Ollama),并打包为内嵌 Next.js UI 的单个 Go 二进制文件。",
+        "cons": "由于 artex-worker 和 artex-egress-proxy 是按任务实例化的仅构建服务,文档中的安装流程需要额外的显式构建步骤(`docker compose --profile build-only build artex-worker artex-egress-proxy`);跳过此步骤会导致全新安装后的第一个任务因镜像缺失错误而失败(问题 #900)。",
+        "fit": "根据项目声明的允许使用条款推断,ARTEX 似乎面向那些在自己拥有或已获明确授权测试的系统(实验环境、内部资产、范围明确的漏洞赏金计划)上使用的操作者,因此可能更适合希望获得可审计、自托管的智能体渗透测试工作流的团队,而非用于未经授权的扫描场景。"
       },
       "es": {
-        "goal": "ARTEX es una plataforma de pruebas de penetración autoalojada y multiagente impulsada por LLM. Un planificador descompone un objetivo en intents, los workers los ejecutan con herramientas reales, y los resultados se escriben en dos grafos enlazados: un grafo de activos (qué existe) y un grafo de exploración (qué se probó), con cada finding vinculado a evidencia de petición/respuesta capturada.",
-        "usage": "Inicio rápido: ejecutar `git clone https://github.com/BaaRai/ARTEX.git`, luego `cd ARTEX`, copiar `.env.example` como `.env`, ejecutar `docker compose build artex artex-runner`, `docker compose --profile build-only build artex-worker artex-egress-proxy` y finalmente `docker compose up -d`. Abrir `http://localhost:8787`, donde `/setup` solicita un token de configuración de un solo uso impreso al iniciar.",
-        "pros": "Cada finding incluye un estado de verificación y citas de evidencia vinculadas al tráfico HTTP capturado. Las acciones autónomas pasan por reglas de alcance, puertas de aprobación humana (human-in-the-loop) y presupuestos de tokens/turnos, descrito como \"autonomía con frenos\".",
-        "cons": "Las imágenes `artex-worker` y `artex-egress-proxy` son solo para construcción y deben compilarse explícitamente con un comando de perfil aparte; un simple `docker compose up -d --build` las omite, por lo que la primera tarea de una instalación nueva puede fallar con `No such image: artex-egress-proxy:local` (registrado como el issue #900).",
-        "fit": "Parece más adecuado para trabajos de pentesting autorizados y autoalojados, en entornos donde se disponga de PostgreSQL y un proveedor LLM (clave de API de Anthropic/OpenAI, o un Ollama local); se distribuye bajo licencia AGPL-3.0, lo que probablemente implica que las versiones modificadas ofrecidas como servicio en red deban publicar el código fuente correspondiente."
+        "goal": "ARTEX es una plataforma de pruebas de penetración autónoma autoalojada e impulsada por LLM. Un planificador descompone un objetivo en intenciones y los workers las ejecutan con herramientas reales, escribiendo los resultados en dos grafos enlazados (un grafo de activos y un grafo de exploración) para que cada hallazgo permanezca vinculado a los activos y el tráfico que lo respaldan.",
+        "usage": "Inicio rápido: ejecute `git clone https://github.com/BaaRai/ARTEX.git`, copie `.env.example` a `.env` (configurando POSTGRES_PASSWORD y ARTEX_RUNNER_TOKEN), construya las imágenes y luego ejecute `docker compose up -d`. Abra http://localhost:8787 y complete /setup con el token de configuración único impreso en los registros de inicio.",
+        "pros": "Los hallazgos pueden llevar evidencia de solicitud/respuesta HTTP capturada; las acciones autónomas pasan por reglas de alcance, puertas de aprobación humana, presupuestos de tokens/turnos y un gobernador de ruido hacia el objetivo; la salida de las herramientas se enmarca contra inyección de prompts. Es autoalojada y agnóstica de modelo (Anthropic, endpoints compatibles con OpenAI u Ollama local), empaquetada en un único binario Go con la interfaz Next.js integrada.",
+        "cons": "La configuración documentada requiere un paso de construcción explícito adicional (`docker compose --profile build-only build artex-worker artex-egress-proxy`) porque artex-worker y artex-egress-proxy son servicios solo de construcción que se instancian por tarea; omitir este paso provoca que la primera tarea de una instalación nueva falle por una imagen faltante (incidencia #900).",
+        "fit": "A partir de los términos de uso permitido declarados por el proyecto, ARTEX parece dirigido a operadores que evalúan sistemas propios o para los que cuentan con autorización explícita (laboratorios, activos internos, programas de bug bounty con alcance definido), lo que sugiere que se adapta a equipos que buscan un flujo de pruebas de penetración agentivo, auditable y autoalojado, más que a usos de escaneo no autorizado."
       },
       "ja": {
-        "goal": "ARTEXはセルフホスト型のLLM駆動マルチエージェント型ペネトレーションテストプラットフォームです。プランナーが目標を複数のintentに分解し、ワーカーが実際のツールでそれらを実行し、結果はアセットグラフ(何が存在するか)と探索グラフ(何を試したか)という2つの連結されたグラフに書き込まれ、各findingはキャプチャされたリクエスト/レスポンスの証拠に紐付けられます。",
-        "usage": "クイックスタート: `git clone https://github.com/BaaRai/ARTEX.git` を実行後 `cd ARTEX`、`.env.example` を `.env` にコピーし、`docker compose build artex artex-runner`、続けて `docker compose --profile build-only build artex-worker artex-egress-proxy`、最後に `docker compose up -d` を実行します。`http://localhost:8787` を開くと、初回アクセス時に `/setup` で起動時に表示される一回限りのセットアップトークンが求められます。",
-        "pros": "各findingには検証ステータスと、キャプチャされたHTTPトラフィックに紐付いた証拠の引用が付随します。自律的な動作はスコープルール、人間の承認ゲート、トークン/ターン予算を経由するよう設計されており、文書では「ブレーキ付きの自律性」と表現されています。",
-        "cons": "`artex-worker` と `artex-egress-proxy` イメージはビルド専用であり、専用のprofileコマンドで明示的にビルドする必要があります。単純に `docker compose up -d --build` を実行するとこれらはビルドされず、新規インストール後の最初のタスクが `No such image: artex-egress-proxy:local` で失敗する可能性があります(issue #900として追跡)。",
-        "fit": "PostgreSQLとLLMプロバイダー(Anthropic/OpenAIのAPIキー、またはローカルのOllama)を用意できる環境での、許可されたセルフホスト型ペネトレーションテスト業務に適していると考えられます。AGPL-3.0ライセンスが採用されているため、改変版をネットワークサービスとして提供する場合は対応するソースコードの公開が必要になる可能性が高いです。"
+        "goal": "ARTEXはセルフホスト型のLLM駆動自律侵入テストプラットフォームです。プランナーが目標を複数のインテントに分解し、ワーカーが実際のツールでそれらを実行して、結果を二つの連結されたグラフ(アセットグラフと探索グラフ)に書き込むことで、各発見事項がそれを裏付ける資産やトラフィックと結び付いた状態を保ちます。",
+        "usage": "クイックスタート:`git clone https://github.com/BaaRai/ARTEX.git` を実行し、`.env.example` を `.env` にコピーして POSTGRES_PASSWORD と ARTEX_RUNNER_TOKEN を設定します。イメージをビルドした後 `docker compose up -d` を実行します。http://localhost:8787 を開き、起動ログに表示される一回限りのセットアップトークンを使って /setup を完了します。",
+        "pros": "発見事項にはキャプチャされたHTTPリクエスト/レスポンスの証拠を添付でき、自律的なアクションはスコープルール、ヒューマンインザループ承認ゲート、トークン/ターン予算、ターゲットノイズガバナーを経由します。ツール出力はプロンプトインジェクション対策として枠付けされます。Anthropic、OpenAI互換エンドポイント、またはローカルOllamaに対応するモデル非依存のセルフホスト構成で、Next.js UIを組み込んだ単一のGoバイナリとして提供されます。",
+        "cons": "artex-workerとartex-egress-proxyはタスクごとにインスタンス化されるビルド専用サービスであるため、文書化されたセットアップには明示的な追加ビルド手順(`docker compose --profile build-only build artex-worker artex-egress-proxy`)が必要です。この手順を省略すると、新規インストール後の最初のタスクがイメージ不足エラーで失敗します(issue #900)。",
+        "fit": "プロジェクトが明示する許可された利用条件から判断すると、ARTEXは自身が所有するシステムや明示的にテストを許可されたシステム(ラボ環境、社内資産、範囲が定められたバグバウンティプログラム)を評価する運用者を対象としているとみられ、無許可のスキャン用途ではなく、監査可能でセルフホスト型のエージェント型侵入テストワークフローを求めるチームに適していると推測されます。"
       }
     },
     "evidence": {
       "goal": [
         {
-          "start_line": 5,
+          "start_line": 7,
           "end_line": 11,
           "section_heading": "ARTEX"
         },
@@ -5373,7 +5210,7 @@
       "usage": [
         {
           "start_line": 52,
-          "end_line": 58,
+          "end_line": 59,
           "section_heading": "Quick start"
         },
         {
@@ -5385,13 +5222,8 @@
       "pros": [
         {
           "start_line": 34,
-          "end_line": 41,
+          "end_line": 43,
           "section_heading": "ARTEX"
-        },
-        {
-          "start_line": 286,
-          "end_line": 289,
-          "section_heading": "Evidence, not chat logs"
         }
       ],
       "cons": [
@@ -5403,34 +5235,13 @@
       ],
       "fit": [
         {
-          "start_line": 389,
-          "end_line": 390,
-          "section_heading": "Installation"
-        },
-        {
-          "start_line": 1297,
-          "end_line": 1304,
+          "start_line": 1312,
+          "end_line": 1322,
           "section_heading": "Open source license"
         }
       ]
     },
     "invariants": [
-      {
-        "kind": "product",
-        "value": "ARTEX",
-        "fields": [
-          "goal",
-          "usage",
-          "cons"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "PostgreSQL",
-        "fields": [
-          "fit"
-        ]
-      },
       {
         "kind": "command",
         "value": "git clone https://github.com/BaaRai/ARTEX.git",
@@ -5442,15 +5253,14 @@
         "kind": "command",
         "value": "docker compose up -d",
         "fields": [
-          "usage",
-          "cons"
+          "usage"
         ]
       },
       {
         "kind": "command",
         "value": "docker compose --profile build-only build artex-worker artex-egress-proxy",
         "fields": [
-          "usage"
+          "cons"
         ]
       },
       {
@@ -5461,17 +5271,28 @@
         ]
       },
       {
-        "kind": "number",
-        "value": "900",
+        "kind": "product",
+        "value": "ARTEX",
         "fields": [
+          "goal",
+          "usage",
+          "cons",
+          "fit"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Docker",
+        "fields": [
+          "usage",
           "cons"
         ]
       },
       {
-        "kind": "version",
-        "value": "AGPL-3.0",
+        "kind": "number",
+        "value": "#900",
         "fields": [
-          "fit"
+          "cons"
         ]
       }
     ],
@@ -5482,8 +5303,8 @@
       "kind": "readme",
       "slug": "baarai/artex",
       "path": "README.md",
-      "blob_sha": "5387deb9ac6edfbfbdcd31fc77deb2b9fafa0f09",
-      "content_sha256": "e1696383507587fe3b73825ae8b7d25f6555e42478e1d09d194918e27eb5ed1f",
+      "blob_sha": "9aa0e4f4fca0b930ae465e3d22f329a03fbcb12b",
+      "content_sha256": "d62dd32924aa84e0be52ffc867de72918af33249a1a9fc72b1da56a7764d7eb4",
       "provider": "claude-cli-oauth",
       "interface": "claude-p",
       "cli_version": "2.1.354",
@@ -5497,47 +5318,47 @@
   },
   "jesdga95/basalt": {
     "content": {
-      "goal": "Basalt is described as a local inference engine for large language models, running on NVIDIA Blackwell GPUs (sm_120) on Linux and Windows x64 as well as on DGX Spark/RTX Spark Arm64 devices; its server exposes OpenAI- and Anthropic-compatible APIs. More details are published at https://basaltllm.com.",
-      "usage": "To set it up, a prebuilt release archive is unpacked and `uv sync` is run in the folder containing pyproject.toml, or the project is built from source with `cmake --workflow --preset release`. After downloading a model pack, the server is started and requests are sent to its OpenAI-compatible chat completions endpoint.",
-      "pros": "The README lists support for several model families, including Qwen4-35B-A3B and DeepSeek-V4.1-Flash, most of which can read documents and some of which handle video input. Quantized STQ-Trellis packs are offered to reduce VRAM/RAM footprint.",
-      "cons": "Prebuilt Linux archives reportedly require glibc 2.38 and a matching libstdc++, so they may not run on older distributions such as Ubuntu 22.04 without building from source or using a container image.",
-      "fit": "Based on the stated requirements, Basalt appears best suited to users who have an NVIDIA Blackwell GPU and the CUDA 13 toolkit installed, rather than general-purpose or older hardware."
+      "goal": "Basalt is a local inference engine for large language models (e.g. Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, among others). It runs on NVIDIA Blackwell GPUs (sm_120, Linux/Windows x64) and on the integrated Blackwell of DGX Spark/RTX Spark (Arm64, sm_121), offloading mixture-of-experts weights that do not fit in VRAM to system RAM, optionally across multiple GPUs. The server exposes OpenAI- and Anthropic-compatible APIs.",
+      "usage": "Unpack a prebuilt release archive (v0.8.0 or newer) and run `uv sync` to set up the Python environment, or build from source with `cmake --workflow --preset release`. After downloading a model pack, start the server with `bin/basalt serve --config basalt_config.json`; `bin/basalt doctor` checks for missing driver, GPU, cuBLAS, or Python dependencies. The server then accepts OpenAI-compatible chat completion requests, e.g. via curl.",
+      "pros": "Supports a wide range of modern LLMs, reads documents and, for some models, video or images, and offers STQ-Trellis mixed-bitrate quantization packs to reduce VRAM/RAM footprint.",
+      "cons": "Requires a specific NVIDIA Blackwell GPU (compute capability 12.0/12.1) plus the CUDA 13 toolkit/cuBLAS DLLs; prebuilt Linux archives need glibc 2.38, so they do not run on Ubuntu 22.04 (glibc 2.35), which may require building from source or using a container image instead.",
+      "fit": "Appears best suited to users with compatible Blackwell-class NVIDIA hardware on Linux/Windows who want to self-host multiple large language models locally with OpenAI/Anthropic API compatibility, and likely less suitable for those on older GPUs or older Linux distributions."
     },
     "summaries": {
       "en": {
-        "goal": "Basalt is described as a local inference engine for large language models, running on NVIDIA Blackwell GPUs (sm_120) on Linux and Windows x64 as well as on DGX Spark/RTX Spark Arm64 devices; its server exposes OpenAI- and Anthropic-compatible APIs. More details are published at https://basaltllm.com.",
-        "usage": "To set it up, a prebuilt release archive is unpacked and `uv sync` is run in the folder containing pyproject.toml, or the project is built from source with `cmake --workflow --preset release`. After downloading a model pack, the server is started and requests are sent to its OpenAI-compatible chat completions endpoint.",
-        "pros": "The README lists support for several model families, including Qwen4-35B-A3B and DeepSeek-V4.1-Flash, most of which can read documents and some of which handle video input. Quantized STQ-Trellis packs are offered to reduce VRAM/RAM footprint.",
-        "cons": "Prebuilt Linux archives reportedly require glibc 2.38 and a matching libstdc++, so they may not run on older distributions such as Ubuntu 22.04 without building from source or using a container image.",
-        "fit": "Based on the stated requirements, Basalt appears best suited to users who have an NVIDIA Blackwell GPU and the CUDA 13 toolkit installed, rather than general-purpose or older hardware."
+        "goal": "Basalt is a local inference engine for large language models (e.g. Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, among others). It runs on NVIDIA Blackwell GPUs (sm_120, Linux/Windows x64) and on the integrated Blackwell of DGX Spark/RTX Spark (Arm64, sm_121), offloading mixture-of-experts weights that do not fit in VRAM to system RAM, optionally across multiple GPUs. The server exposes OpenAI- and Anthropic-compatible APIs.",
+        "usage": "Unpack a prebuilt release archive (v0.8.0 or newer) and run `uv sync` to set up the Python environment, or build from source with `cmake --workflow --preset release`. After downloading a model pack, start the server with `bin/basalt serve --config basalt_config.json`; `bin/basalt doctor` checks for missing driver, GPU, cuBLAS, or Python dependencies. The server then accepts OpenAI-compatible chat completion requests, e.g. via curl.",
+        "pros": "Supports a wide range of modern LLMs, reads documents and, for some models, video or images, and offers STQ-Trellis mixed-bitrate quantization packs to reduce VRAM/RAM footprint.",
+        "cons": "Requires a specific NVIDIA Blackwell GPU (compute capability 12.0/12.1) plus the CUDA 13 toolkit/cuBLAS DLLs; prebuilt Linux archives need glibc 2.38, so they do not run on Ubuntu 22.04 (glibc 2.35), which may require building from source or using a container image instead.",
+        "fit": "Appears best suited to users with compatible Blackwell-class NVIDIA hardware on Linux/Windows who want to self-host multiple large language models locally with OpenAI/Anthropic API compatibility, and likely less suitable for those on older GPUs or older Linux distributions."
       },
       "ko": {
-        "goal": "Basalt는 대규모 언어 모델을 위한 로컬 추론 엔진으로 소개되며, Linux 및 Windows x64에서는 NVIDIA Blackwell GPU(sm_120)로, DGX Spark/RTX Spark Arm64 기기에서도 실행됩니다. 서버는 OpenAI 및 Anthropic 호환 API를 제공하며, 자세한 내용은 https://basaltllm.com 에 게시되어 있습니다.",
-        "usage": "설치는 사전 빌드된 릴리스 아카이브를 압축 해제한 뒤 pyproject.toml이 있는 폴더에서 `uv sync`를 실행하거나, 소스에서 `cmake --workflow --preset release`로 빌드하는 방식입니다. 모델 팩을 내려받은 후 서버를 시작하고 OpenAI 호환 chat completions 엔드포인트로 요청을 보낼 수 있습니다.",
-        "pros": "README에는 Qwen4-35B-A3B, DeepSeek-V4.1-Flash를 포함한 여러 모델 계열이 지원된다고 나와 있으며, 대부분 문서를 읽을 수 있고 일부는 비디오 입력도 처리합니다. VRAM/RAM 사용량을 줄이기 위한 양자화된 STQ-Trellis 팩도 제공됩니다.",
-        "cons": "사전 빌드된 Linux 아카이브는 glibc 2.38과 이에 맞는 libstdc++가 필요하다고 설명되어 있어, Ubuntu 22.04와 같은 이전 배포판에서는 소스 빌드나 컨테이너 이미지 없이는 실행되지 않을 수 있습니다.",
-        "fit": "명시된 요구 사항을 보면 Basalt는 NVIDIA Blackwell GPU와 CUDA 13 툴킷을 갖춘 사용자에게 적합해 보이며, 범용적이거나 오래된 하드웨어에는 맞지 않을 수 있습니다."
+        "goal": "Basalt는 Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B 등 다양한 대형 언어 모델을 위한 로컬 추론 엔진으로, NVIDIA Blackwell GPU(sm_120, Linux/Windows x64) 및 DGX Spark/RTX Spark의 통합 Blackwell(Arm64, sm_121)에서 동작하며, VRAM에 들어가지 않는 MoE 전문가(expert) 가중치는 시스템 RAM으로 오프로드하고 선택적으로 여러 GPU를 사용할 수 있습니다. OpenAI 및 Anthropic 호환 API를 제공합니다.",
+        "usage": "사전 빌드된 릴리스(v0.8.0 이상) 압축을 풀고 `uv sync`로 Python 환경을 구성하거나, `cmake --workflow --preset release`로 소스에서 빌드할 수 있습니다. 모델 팩을 받은 후 `bin/basalt serve --config basalt_config.json` 명령으로 서버를 시작하며, `bin/basalt doctor`로 드라이버/GPU/cuBLAS/Python 의존성을 점검할 수 있습니다. 이후 curl 등으로 OpenAI 호환 chat completions 요청을 보낼 수 있습니다.",
+        "pros": "다양한 최신 LLM을 지원하고, 문서 및 일부 모델에서는 비디오·이미지를 읽을 수 있으며, STQ-Trellis 혼합 비트레이트 양자화 팩을 통해 VRAM/RAM 사용량을 줄일 수 있습니다.",
+        "cons": "특정 NVIDIA Blackwell GPU(compute capability 12.0/12.1)와 CUDA 13 툴킷/cuBLAS DLL이 필요하며, 사전 빌드된 Linux 아카이브는 glibc 2.38이 필요해 Ubuntu 22.04(glibc 2.35)에서는 실행되지 않아 소스 빌드나 컨테이너 이미지가 필요할 수 있습니다.",
+        "fit": "호환되는 Blackwell 계열 NVIDIA 하드웨어를 갖춘 Linux/Windows 사용자가 여러 대형 언어 모델을 로컬에서 OpenAI/Anthropic 호환 API로 운용하려는 경우에 적합할 수 있으며, 구형 GPU나 구형 Linux 배포판 사용자에게는 적합하지 않을 것으로 보입니다."
       },
       "zh-CN": {
-        "goal": "Basalt 被描述为面向大型语言模型的本地推理引擎,在 Linux 和 Windows x64 上使用 NVIDIA Blackwell GPU(sm_120)运行,也可在 DGX Spark/RTX Spark 的 Arm64 设备上运行。其服务器提供与 OpenAI 和 Anthropic 兼容的 API,更多信息发布于 https://basaltllm.com。",
-        "usage": "安装时,先解压预构建的发行版压缩包,并在包含 pyproject.toml 的文件夹中运行 `uv sync`,或者使用 `cmake --workflow --preset release` 从源代码构建。下载模型包后即可启动服务器,并向其兼容 OpenAI 的 chat completions 接口发送请求。",
-        "pros": "README 列出了对多个模型系列的支持,包括 Qwen4-35B-A3B 和 DeepSeek-V4.1-Flash,其中大多数可以读取文档,部分还支持视频输入。项目还提供经过量化的 STQ-Trellis 模型包,以减少显存/内存占用。",
-        "cons": "据说预构建的 Linux 压缩包需要 glibc 2.38 及匹配的 libstdc++,因此在 Ubuntu 22.04 等较旧的发行版上,如果不从源代码构建或使用容器镜像,可能无法运行。",
-        "fit": "根据所列的要求来看,Basalt 似乎更适合配备 NVIDIA Blackwell GPU 并安装了 CUDA 13 工具包的用户,而非通用或较旧的硬件环境。"
+        "goal": "Basalt 是一个面向大型语言模型(如 Qwen3.8-Flash-Next、DeepSeek-V4.1-Flash、Qwen4-35B-A3B 等)的本地推理引擎,运行在 NVIDIA Blackwell GPU(sm_120,Linux/Windows x64)以及 DGX Spark/RTX Spark 的集成 Blackwell(Arm64,sm_121)上,会将无法放入显存的 MoE 专家权重卸载到系统内存,并可选择使用多块 GPU。服务器提供与 OpenAI 和 Anthropic 兼容的 API。",
+        "usage": "可以解压预编译发行版(v0.8.0 及以上)并运行 `uv sync` 配置 Python 环境,或使用 `cmake --workflow --preset release` 从源码构建。下载模型包后,通过 `bin/basalt serve --config basalt_config.json` 启动服务器,`bin/basalt doctor` 用于检查驱动、GPU、cuBLAS 和 Python 依赖是否缺失。随后可用 curl 发送与 OpenAI 兼容的 chat completions 请求。",
+        "pros": "支持多种现代大语言模型,可读取文档,部分模型支持视频/图像输入,并提供 STQ-Trellis 混合比特率量化包以降低显存/内存占用。",
+        "cons": "需要特定的 NVIDIA Blackwell GPU(计算能力 12.0/12.1)及 CUDA 13 工具包/cuBLAS DLL,预编译的 Linux 压缩包需要 glibc 2.38,因此无法在 Ubuntu 22.04(glibc 2.35)上运行,可能需要从源码构建或使用容器镜像。",
+        "fit": "对于拥有兼容 Blackwell 系列 NVIDIA 硬件、希望在 Linux/Windows 上本地托管多种大语言模型并使用 OpenAI/Anthropic 兼容 API 的用户可能较为合适,而对使用较旧 GPU 或较旧 Linux 发行版的用户可能不太适用。"
       },
       "es": {
-        "goal": "Basalt se describe como un motor de inferencia local para modelos de lenguaje grandes, que se ejecuta con GPUs NVIDIA Blackwell (sm_120) en Linux y Windows x64, así como en dispositivos Arm64 de DGX Spark/RTX Spark. Su servidor ofrece APIs compatibles con OpenAI y Anthropic; más información en https://basaltllm.com.",
-        "usage": "Para ponerlo en marcha se descomprime un archivo de lanzamiento preconstruido y se ejecuta `uv sync` en la carpeta que contiene pyproject.toml, o bien se compila desde el código fuente con `cmake --workflow --preset release`. Tras descargar un paquete de modelo, se inicia el servidor y se envían solicitudes a su endpoint de chat completions compatible con OpenAI.",
-        "pros": "El README menciona compatibilidad con varias familias de modelos, entre ellas Qwen4-35B-A3B y DeepSeek-V4.1-Flash, la mayoría capaces de leer documentos y algunas con entrada de vídeo. También se ofrecen paquetes cuantizados STQ-Trellis para reducir el uso de VRAM/RAM.",
-        "cons": "Según se indica, los archivos precompilados para Linux requieren glibc 2.38 y una libstdc++ compatible, por lo que podrían no funcionar en distribuciones más antiguas como Ubuntu 22.04 sin compilar desde el código fuente o usar una imagen de contenedor.",
-        "fit": "A partir de los requisitos indicados, Basalt parece estar pensado para usuarios con una GPU NVIDIA Blackwell y el toolkit CUDA 13 instalado, más que para hardware genérico o más antiguo."
+        "goal": "Basalt es un motor de inferencia local para grandes modelos de lenguaje (como Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, entre otros), que se ejecuta en GPU NVIDIA Blackwell (sm_120, Linux/Windows x64) y en la Blackwell integrada de DGX Spark/RTX Spark (Arm64, sm_121), descargando a la RAM del sistema los pesos de expertos de mezcla de expertos que no caben en la VRAM, y opcionalmente usando varias GPU. El servidor ofrece APIs compatibles con OpenAI y Anthropic.",
+        "usage": "Se puede descomprimir un archivo de lanzamiento precompilado (v0.8.0 o posterior) y ejecutar `uv sync` para preparar el entorno Python, o compilar desde el código fuente con `cmake --workflow --preset release`. Tras descargar un paquete de modelo, el servidor se inicia con `bin/basalt serve --config basalt_config.json`, y `bin/basalt doctor` comprueba si faltan el controlador, la GPU, cuBLAS o paquetes de Python. Después se pueden enviar solicitudes de chat completions compatibles con OpenAI, por ejemplo mediante curl.",
+        "pros": "Admite una amplia variedad de LLM modernos, puede leer documentos y, en algunos modelos, video o imágenes, y ofrece paquetes de cuantización STQ-Trellis de tasa de bits mixta para reducir el uso de VRAM/RAM.",
+        "cons": "Requiere una GPU NVIDIA Blackwell específica (capacidad de cómputo 12.0/12.1) además del kit CUDA 13/DLL de cuBLAS; los archivos precompilados de Linux necesitan glibc 2.38, por lo que no funcionan en Ubuntu 22.04 (glibc 2.35), lo que puede requerir compilar desde el código fuente o usar una imagen de contenedor.",
+        "fit": "Puede resultar adecuado para usuarios con hardware NVIDIA Blackwell compatible en Linux/Windows que deseen alojar localmente varios modelos de lenguaje grandes con APIs compatibles con OpenAI/Anthropic, y probablemente menos adecuado para quienes usan GPU más antiguas o distribuciones de Linux más antiguas."
       },
       "ja": {
-        "goal": "Basaltは大規模言語モデル向けのローカル推論エンジンとして紹介されており、Linux/Windows x64ではNVIDIA Blackwell GPU(sm_120)で、DGX Spark/RTX SparkのArm64デバイスでも動作するとされています。サーバーはOpenAIおよびAnthropic互換APIを提供し、詳細はhttps://basaltllm.comに掲載されています。",
-        "usage": "導入には、ビルド済みのリリースアーカイブを展開してpyproject.tomlのあるフォルダで`uv sync`を実行するか、ソースから`cmake --workflow --preset release`でビルドする方法が示されています。モデルパックをダウンロードした後にサーバーを起動し、OpenAI互換のchat completionsエンドポイントにリクエストを送ります。",
-        "pros": "READMEにはQwen4-35B-A3BやDeepSeek-V4.1-Flashを含む複数のモデルファミリーへの対応が挙げられており、その多くは文書を読み込め、一部は動画入力にも対応しています。VRAM/RAM使用量を抑えるための量子化STQ-Trellisパックも提供されています。",
-        "cons": "記載によれば、ビルド済みのLinuxアーカイブはglibc 2.38と対応するlibstdc++を必要とするため、Ubuntu 22.04のような古いディストリビューションではソースからのビルドやコンテナイメージを使わない限り動作しない可能性があります。",
-        "fit": "記載された要件から見ると、BasaltはNVIDIA Blackwell GPUとCUDA 13ツールキットを備えたユーザー向けに適していると考えられ、汎用または古いハードウェアには向かない可能性があります。"
+        "goal": "Basalt は、Qwen3.8-Flash-Next、DeepSeek-V4.1-Flash、Qwen4-35B-A3B などの大規模言語モデル向けのローカル推論エンジンであり、NVIDIA Blackwell GPU(sm_120、Linux/Windows x64)および DGX Spark/RTX Spark の統合 Blackwell(Arm64、sm_121)上で動作し、VRAM に収まらない MoE のエキスパート重みをシステム RAM にオフロードし、必要に応じて複数の GPU を使用できます。サーバーは OpenAI および Anthropic 互換の API を提供します。",
+        "usage": "ビルド済みリリース(v0.8.0 以降)を展開して `uv sync` を実行し Python 環境を構築するか、`cmake --workflow --preset release` によりソースからビルドできます。モデルパックのダウンロード後、`bin/basalt serve --config basalt_config.json` でサーバーを起動し、`bin/basalt doctor` でドライバー、GPU、cuBLAS、Python 依存関係の不足を確認できます。その後 curl などで OpenAI 互換の chat completions リクエストを送信できます。",
+        "pros": "多様な最新 LLM をサポートし、文書を読み取れるほか、一部モデルでは動画・画像にも対応し、VRAM/RAM 使用量を削減する STQ-Trellis 混合ビットレート量子化パックが提供されています。",
+        "cons": "特定の NVIDIA Blackwell GPU(計算能力 12.0/12.1)と CUDA 13 ツールキット/cuBLAS DLL が必要であり、ビルド済み Linux アーカイブは glibc 2.38 を必要とするため Ubuntu 22.04(glibc 2.35)では動作せず、ソースからのビルドやコンテナイメージの利用が必要になる場合があります。",
+        "fit": "互換性のある Blackwell 系 NVIDIA ハードウェアを持つ Linux/Windows ユーザーが、複数の大規模言語モデルを OpenAI/Anthropic 互換 API でローカルにホストしたい場合に適している可能性がありますが、旧世代の GPU や古い Linux ディストリビューションのユーザーには適さないと考えられます。"
       }
     },
     "evidence": {
@@ -5550,34 +5371,34 @@
       ],
       "usage": [
         {
-          "start_line": 38,
-          "end_line": 40,
-          "section_heading": "Quick start"
-        },
-        {
           "start_line": 49,
           "end_line": 52,
           "section_heading": "Quick start"
         },
         {
-          "start_line": 56,
-          "end_line": 59,
+          "start_line": 59,
+          "end_line": 60,
+          "section_heading": "Quick start"
+        },
+        {
+          "start_line": 105,
+          "end_line": 107,
           "section_heading": "Quick start"
         }
       ],
       "pros": [
         {
-          "start_line": 133,
-          "end_line": 135,
-          "section_heading": "Models"
-        },
-        {
-          "start_line": 145,
-          "end_line": 147,
+          "start_line": 146,
+          "end_line": 148,
           "section_heading": "Models"
         }
       ],
       "cons": [
+        {
+          "start_line": 24,
+          "end_line": 27,
+          "section_heading": "Requirements"
+        },
         {
           "start_line": 30,
           "end_line": 30,
@@ -5586,6 +5407,11 @@
       ],
       "fit": [
         {
+          "start_line": 3,
+          "end_line": 6,
+          "section_heading": ""
+        },
+        {
           "start_line": 24,
           "end_line": 27,
           "section_heading": "Requirements"
@@ -5593,6 +5419,14 @@
       ]
     },
     "invariants": [
+      {
+        "kind": "product",
+        "value": "Basalt",
+        "fields": [
+          "goal",
+          "usage"
+        ]
+      },
       {
         "kind": "command",
         "value": "uv sync",
@@ -5608,66 +5442,43 @@
         ]
       },
       {
-        "kind": "version",
-        "value": "CUDA 13",
+        "kind": "command",
+        "value": "bin/basalt serve --config basalt_config.json",
         "fields": [
-          "fit"
+          "usage"
+        ]
+      },
+      {
+        "kind": "command",
+        "value": "bin/basalt doctor",
+        "fields": [
+          "usage"
         ]
       },
       {
         "kind": "version",
-        "value": "glibc 2.38",
+        "value": "v0.8.0",
         "fields": [
-          "cons"
+          "usage"
         ]
       },
       {
         "kind": "number",
-        "value": "sm_120",
+        "value": "12.0",
         "fields": [
-          "goal"
-        ]
-      },
-      {
-        "kind": "url",
-        "value": "https://basaltllm.com",
-        "fields": [
-          "goal"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Basalt",
-        "fields": [
-          "goal",
-          "fit"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Qwen4-35B-A3B",
-        "fields": [
-          "pros"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "DeepSeek-V4.1-Flash",
-        "fields": [
-          "pros"
+          "cons"
         ]
       }
     ],
     "inference_fields": [
-      "cons",
       "fit"
     ],
     "source": {
       "kind": "readme",
       "slug": "jesdga95/basalt",
       "path": "README.md",
-      "blob_sha": "ea13ad2cc511b3b06b732f2551b863189bfe7200",
-      "content_sha256": "f2bcfb5c0a8197490797f75905c3f97e2fe15a70d1e31e4584bb976ac6c31d77",
+      "blob_sha": "deb6c028ddf485633d623bb32f55aa94091b6f6b",
+      "content_sha256": "7c8b68d8e2c7fc98922dd97aeb76d63ff8ef769240eea30eb01863e95cdfedb5",
       "provider": "claude-cli-oauth",
       "interface": "claude-p",
       "cli_version": "2.1.354",
@@ -7555,47 +7366,47 @@
   },
   "wondelai/skills": {
     "content": {
-      "goal": "The wondelai/skills repository provides 67 agent skills for Claude, Claude Code, Claude Cowork, Codex, Cursor, OpenClaw, Hermes Agent, and other agentskills.io-compatible agents. It packages 52 expert frameworks drawn from bestselling business, marketing, UX, and coding books, plus 15 metaskills that orchestrate those frameworks into guided journeys or quality-scoring loops.",
-      "usage": "Skills can be installed via the Claude Code plugin marketplace with commands such as `/plugin marketplace add wondelai/skills`, or through the skills.sh installer with `npx skills add wondelai/skills --all --global` for all skills or per-skill. Other supported tools include Codex, Gemini CLI, GitHub Copilot CLI, Grok Build, Muse Code, and Antigravity. The full catalog can be browsed at skills.wondel.ai.",
-      "pros": "Each skill documents its source book/author, concrete 'use when you need to' scenarios, and example prompts. The 15 metaskills record progress as living documents in a project's docs/ folder, letting multi-phase journeys (e.g., create-business, improve-code-quality) resume across sessions, and a hillclimb skill scores and iteratively improves any created artifact.",
-      "cons": "The README states the skills were created without directly copying or reproducing content from the original books, drawing instead on publicly available information and general LLM knowledge; it recommends purchasing the original books for the complete, authoritative treatment, suggesting the skills function as condensed aids rather than full substitutes.",
-      "fit": "This appears best suited for teams already using Claude-family tools, Codex, or Cursor who want structured, book-based guidance embedded in their workflow; it may be a less suitable fit for users needing verbatim or exhaustive coverage of the source frameworks rather than condensed practical summaries."
+      "goal": "This repository packages 67 agent skills for Claude, Claude Code, Claude Cowork, Codex, Cursor, OpenClaw, Hermes Agent and other agentskills.io-compatible agents, also distributed as Agent Plugins. It combines 52 expert frameworks drawn from bestselling business, marketing, UX and coding books with 15 metaskills that orchestrate those frameworks to guide tasks like creating or improving a business, website, or app, and improving code quality.",
+      "usage": "Installation documented for several tools, e.g. via the Claude Code Plugin Marketplace with `/plugin marketplace add wondelai/skills`, or via skills.sh with `npx skills add wondelai/skills --all --global` to install every skill, or individually by name.",
+      "pros": "The collection spans a broad range of disciplines (product strategy, UX design, marketing, sales, software architecture) in one place, and skills are packaged for multiple agent tools and plugin formats rather than a single ecosystem.",
+      "cons": "Some installers reportedly do not support global skill installation for two specific agents (Eve and PromptScript), meaning setup may require per-agent handling rather than a single uniform install path.",
+      "fit": "Based on its stated compatibility list, this appears best suited to teams already using Claude-family tools, Codex, Cursor, or other agentskills.io-compatible agents who want structured frameworks available as callable skills."
     },
     "summaries": {
       "en": {
-        "goal": "The wondelai/skills repository provides 67 agent skills for Claude, Claude Code, Claude Cowork, Codex, Cursor, OpenClaw, Hermes Agent, and other agentskills.io-compatible agents. It packages 52 expert frameworks drawn from bestselling business, marketing, UX, and coding books, plus 15 metaskills that orchestrate those frameworks into guided journeys or quality-scoring loops.",
-        "usage": "Skills can be installed via the Claude Code plugin marketplace with commands such as `/plugin marketplace add wondelai/skills`, or through the skills.sh installer with `npx skills add wondelai/skills --all --global` for all skills or per-skill. Other supported tools include Codex, Gemini CLI, GitHub Copilot CLI, Grok Build, Muse Code, and Antigravity. The full catalog can be browsed at skills.wondel.ai.",
-        "pros": "Each skill documents its source book/author, concrete 'use when you need to' scenarios, and example prompts. The 15 metaskills record progress as living documents in a project's docs/ folder, letting multi-phase journeys (e.g., create-business, improve-code-quality) resume across sessions, and a hillclimb skill scores and iteratively improves any created artifact.",
-        "cons": "The README states the skills were created without directly copying or reproducing content from the original books, drawing instead on publicly available information and general LLM knowledge; it recommends purchasing the original books for the complete, authoritative treatment, suggesting the skills function as condensed aids rather than full substitutes.",
-        "fit": "This appears best suited for teams already using Claude-family tools, Codex, or Cursor who want structured, book-based guidance embedded in their workflow; it may be a less suitable fit for users needing verbatim or exhaustive coverage of the source frameworks rather than condensed practical summaries."
+        "goal": "This repository packages 67 agent skills for Claude, Claude Code, Claude Cowork, Codex, Cursor, OpenClaw, Hermes Agent and other agentskills.io-compatible agents, also distributed as Agent Plugins. It combines 52 expert frameworks drawn from bestselling business, marketing, UX and coding books with 15 metaskills that orchestrate those frameworks to guide tasks like creating or improving a business, website, or app, and improving code quality.",
+        "usage": "Installation documented for several tools, e.g. via the Claude Code Plugin Marketplace with `/plugin marketplace add wondelai/skills`, or via skills.sh with `npx skills add wondelai/skills --all --global` to install every skill, or individually by name.",
+        "pros": "The collection spans a broad range of disciplines (product strategy, UX design, marketing, sales, software architecture) in one place, and skills are packaged for multiple agent tools and plugin formats rather than a single ecosystem.",
+        "cons": "Some installers reportedly do not support global skill installation for two specific agents (Eve and PromptScript), meaning setup may require per-agent handling rather than a single uniform install path.",
+        "fit": "Based on its stated compatibility list, this appears best suited to teams already using Claude-family tools, Codex, Cursor, or other agentskills.io-compatible agents who want structured frameworks available as callable skills."
       },
       "ko": {
-        "goal": "wondelai/skills 저장소는 Claude, Claude Code, Claude Cowork, Codex, Cursor, OpenClaw, Hermes Agent 및 기타 agentskills.io 호환 에이전트를 위한 67개의 agent skills를 제공합니다. 베스트셀러 비즈니스, 마케팅, UX, 코딩 서적에서 가져온 52개의 전문 프레임워크와, 이를 안내형 여정이나 품질 평가 루프로 오케스트레이션하는 15개의 metaskills를 패키징합니다.",
-        "usage": "`/plugin marketplace add wondelai/skills` 같은 명령으로 Claude Code 플러그인 마켓플레이스를 통해 설치하거나, skills.sh 설치 프로그램을 사용해 `npx skills add wondelai/skills --all --global` 명령으로 전체 또는 개별 skill을 설치할 수 있습니다. Codex, Gemini CLI, GitHub Copilot CLI, Grok Build, Muse Code, Antigravity 등 다른 도구도 지원됩니다. 전체 목록은 skills.wondel.ai에서 확인할 수 있습니다.",
-        "pros": "각 skill은 출처가 되는 책/저자, 구체적인 'use when you need to' 시나리오, 예시 프롬프트를 문서화합니다. 15개의 metaskills는 프로젝트의 docs/ 폴더에 진행 상황을 기록하여 create-business, improve-code-quality 같은 다단계 여정이 세션 간에 이어질 수 있게 하며, hillclimb skill은 생성된 결과물을 점수화하고 반복적으로 개선합니다.",
-        "cons": "README에 따르면 이 skill들은 원본 책의 내용을 직접 복사하거나 재현하지 않고, 공개적으로 이용 가능한 정보와 LLM의 일반 지식을 기반으로 제작되었다고 명시되어 있으며, 완전하고 권위 있는 내용을 위해 원본 책 구매를 권장합니다. 이는 이 skill들이 완전한 대체물이라기보다는 축약된 보조 도구로 기능할 수 있음을 시사합니다.",
-        "fit": "이는 이미 Claude 계열 도구, Codex, 또는 Cursor를 사용하며 워크플로우에 서적 기반의 구조화된 가이드를 통합하고자 하는 팀에 적합해 보입니다. 반면 축약된 실용 요약이 아니라 원본 프레임워크의 축어적이거나 전면적인 내용을 필요로 하는 사용자에게는 덜 적합할 수 있습니다."
+        "goal": "이 저장소는 Claude, Claude Code, Claude Cowork, Codex, Cursor, OpenClaw, Hermes Agent 및 기타 agentskills.io 호환 에이전트를 위한 67개의 agent skills를 패키징하며, Agent Plugins 형식으로도 배포됩니다. 베스트셀러 비즈니스, 마케팅, UX, 코딩 도서에서 추출한 52개의 전문 프레임워크와 이를 조율하는 15개의 metaskills로 구성되어 있으며, 비즈니스·웹사이트·앱 생성 및 개선, 코드 품질 향상 같은 작업을 안내합니다.",
+        "usage": "여러 도구를 위한 설치 방법이 문서화되어 있습니다. 예를 들어 Claude Code Plugin Marketplace에서는 `/plugin marketplace add wondelai/skills` 명령을, skills.sh에서는 `npx skills add wondelai/skills --all --global` 명령으로 모든 스킬을 한 번에 설치하거나 이름으로 개별 설치할 수 있습니다.",
+        "pros": "제품 전략, UX 디자인, 마케팅, 영업, 소프트웨어 아키텍처 등 다양한 분야를 한 곳에서 다루며, 단일 생태계에 국한되지 않고 여러 에이전트 도구와 플러그인 형식으로 패키징되어 있습니다.",
+        "cons": "일부 설치 프로그램은 Eve와 PromptScript 두 에이전트에 대해 전역 스킬 설치를 지원하지 않는다고 보고되어 있어, 균일한 단일 설치 경로 대신 에이전트별 처리가 필요할 수 있습니다.",
+        "fit": "명시된 호환성 목록에 근거할 때, 이미 Claude 계열 도구, Codex, Cursor 또는 기타 agentskills.io 호환 에이전트를 사용 중이며 구조화된 프레임워크를 호출 가능한 스킬로 활용하려는 팀에 적합해 보입니다."
       },
       "zh-CN": {
-        "goal": "wondelai/skills 仓库为 Claude、Claude Code、Claude Cowork、Codex、Cursor、OpenClaw、Hermes Agent 及其他兼容 agentskills.io 的智能体提供了 67 个 agent skills。它打包了源自畅销商业、营销、UX 和编程书籍的 52 个专家框架,以及将这些框架编排为引导式流程或质量评分循环的 15 个 metaskills。",
-        "usage": "可以通过 Claude Code 插件市场使用诸如 `/plugin marketplace add wondelai/skills` 的命令安装,也可以通过 skills.sh 安装程序使用 `npx skills add wondelai/skills --all --global` 命令一次性安装全部或单个技能。其他受支持的工具包括 Codex、Gemini CLI、GitHub Copilot CLI、Grok Build、Muse Code 和 Antigravity。完整目录可在 skills.wondel.ai 浏览。",
-        "pros": "每个 skill 都记录了其来源书籍/作者、具体的「use when you need to」使用场景以及示例提示词。15 个 metaskills 会将进度记录为项目 docs/ 文件夹中的实时文档,使 create-business、improve-code-quality 等多阶段流程可以跨会话继续;hillclimb 技能则会对任何生成的成果进行评分并反复改进。",
-        "cons": "README 指出,这些 skills 并非直接复制或再现原书内容制作而成,而是基于公开可获得的信息和大型语言模型的一般知识;文档建议购买原书以获得完整、权威的内容,这表明这些 skills 更像是精简的辅助工具,而非完全替代品。",
-        "fit": "这似乎更适合已经在使用 Claude 系列工具、Codex 或 Cursor、并希望在工作流程中嵌入基于书籍的结构化指导的团队;对于需要逐字或详尽覆盖原始框架内容、而非精简实用摘要的用户,可能不太适合。"
+        "goal": "该仓库为 Claude、Claude Code、Claude Cowork、Codex、Cursor、OpenClaw、Hermes Agent 及其他兼容 agentskills.io 的智能体打包了 67 个 agent skills,并以 Agent Plugins 格式分发。它汇集了从畅销商业、营销、UX 和编程书籍中提炼出的 52 个专家框架,以及 15 个用于编排这些框架的 metaskills,用于指导创建或改进业务、网站、应用以及提升代码质量等任务。",
+        "usage": "文档中记录了多种工具的安装方式,例如通过 Claude Code Plugin Marketplace 执行 `/plugin marketplace add wondelai/skills`,或通过 skills.sh 使用 `npx skills add wondelai/skills --all --global` 一次性安装全部技能,也可按名称单独安装。",
+        "pros": "该集合在产品策略、UX 设计、营销、销售、软件架构等多个领域提供覆盖,并且打包支持多种智能体工具和插件格式,而非局限于单一生态系统。",
+        "cons": "据报告,部分安装器对 Eve 和 PromptScript 这两个特定智能体不支持全局技能安装,这意味着安装过程可能需要针对各智能体分别处理,而非统一的单一安装路径。",
+        "fit": "根据其所列出的兼容性,该项目看起来更适合已经在使用 Claude 系列工具、Codex、Cursor 或其他兼容 agentskills.io 的智能体、并希望将结构化框架作为可调用技能使用的团队。"
       },
       "es": {
-        "goal": "El repositorio wondelai/skills ofrece 67 agent skills para Claude, Claude Code, Claude Cowork, Codex, Cursor, OpenClaw, Hermes Agent y otros agentes compatibles con agentskills.io. Empaqueta 52 marcos expertos extraídos de libros superventas de negocios, marketing, UX y programación, además de 15 metaskills que orquestan esos marcos en recorridos guiados o bucles de puntuación de calidad.",
-        "usage": "Los skills pueden instalarse a través del marketplace de plugins de Claude Code con comandos como `/plugin marketplace add wondelai/skills`, o mediante el instalador skills.sh con `npx skills add wondelai/skills --all --global` para instalar todos los skills o uno por uno. Otras herramientas compatibles incluyen Codex, Gemini CLI, GitHub Copilot CLI, Grok Build, Muse Code y Antigravity. El catálogo completo puede explorarse en skills.wondel.ai.",
-        "pros": "Cada skill documenta su libro/autor de origen, escenarios concretos de 'use when you need to' y prompts de ejemplo. Los 15 metaskills registran el progreso como documentos vivos en la carpeta docs/ del proyecto, permitiendo que recorridos de varias fases (por ejemplo, create-business, improve-code-quality) continúen entre sesiones, y un skill hillclimb puntúa y mejora iterativamente cualquier artefacto creado.",
-        "cons": "El README indica que los skills se crearon sin copiar ni reproducir directamente el contenido de los libros originales, basándose en información disponible públicamente y en el conocimiento general de los LLM; recomienda comprar los libros originales para obtener el tratamiento completo y autorizado, lo que sugiere que los skills funcionan como ayudas condensadas más que como sustitutos completos.",
-        "fit": "Esto parece más adecuado para equipos que ya usan herramientas de la familia Claude, Codex o Cursor y desean incorporar orientación estructurada basada en libros en su flujo de trabajo; podría ser menos adecuado para usuarios que necesiten una cobertura textual o exhaustiva de los marcos originales en lugar de resúmenes prácticos condensados."
+        "goal": "Este repositorio empaqueta 67 agent skills para Claude, Claude Code, Claude Cowork, Codex, Cursor, OpenClaw, Hermes Agent y otros agentes compatibles con agentskills.io, también distribuidos como Agent Plugins. Combina 52 marcos expertos extraídos de libros superventas de negocios, marketing, UX y programación con 15 metaskills que orquestan esos marcos para guiar tareas como crear o mejorar un negocio, sitio web o aplicación, y mejorar la calidad del código.",
+        "usage": "Se documentan instalaciones para varias herramientas, por ejemplo mediante el Claude Code Plugin Marketplace con `/plugin marketplace add wondelai/skills`, o mediante skills.sh con `npx skills add wondelai/skills --all --global` para instalar todas las skills de una vez, o individualmente por nombre.",
+        "pros": "La colección abarca una amplia gama de disciplinas (estrategia de producto, diseño UX, marketing, ventas, arquitectura de software) en un solo lugar, y las skills se empaquetan para múltiples herramientas de agentes y formatos de plugin en lugar de un solo ecosistema.",
+        "cons": "Según se indica, algunos instaladores no soportan la instalación global de skills para dos agentes específicos (Eve y PromptScript), lo que implica que la configuración puede requerir un manejo por agente en vez de una vía de instalación uniforme única.",
+        "fit": "Según la lista de compatibilidad declarada, este proyecto parece más adecuado para equipos que ya usan herramientas de la familia Claude, Codex, Cursor u otros agentes compatibles con agentskills.io y que desean marcos estructurados disponibles como skills invocables."
       },
       "ja": {
-        "goal": "wondelai/skills リポジトリは、Claude、Claude Code、Claude Cowork、Codex、Cursor、OpenClaw、Hermes Agent、その他の agentskills.io 互換エージェント向けに67個のagent skillsを提供します。ベストセラーのビジネス・マーケティング・UX・コーディング書籍から得た52個の専門フレームワークと、それらをガイド付きジャーニーや品質スコアリングループとしてオーケストレーションする15個のmetaskillsをパッケージ化しています。",
-        "usage": "`/plugin marketplace add wondelai/skills` のようなコマンドでClaude Codeプラグインマーケットプレイス経由でインストールするか、skills.sh インストーラーを使って `npx skills add wondelai/skills --all --global` コマンドで全skillまたは個別のskillをインストールできます。その他、Codex、Gemini CLI、GitHub Copilot CLI、Grok Build、Muse Code、Antigravityなどのツールにも対応しています。全カタログは skills.wondel.ai で閲覧できます。",
-        "pros": "各skillは、出典となる書籍・著者、具体的な「use when you need to」シナリオ、プロンプト例を文書化しています。15個のmetaskillsはプロジェクトのdocs/フォルダに進捗を生きたドキュメントとして記録し、create-businessやimprove-code-qualityのような複数フェーズのジャーニーがセッションをまたいで再開できるようにし、hillclimb skillは作成された成果物をスコアリングして反復的に改善します。",
-        "cons": "READMEによると、これらのskillsは原著書の内容を直接コピー・再現することなく、一般に公開された情報とLLMの一般知識に基づいて作成されたとされており、完全で権威ある内容については原著の購入を勧めています。これは、これらのskillsが完全な代替物というよりも、簡略化された補助ツールとして機能する可能性を示唆しています。",
-        "fit": "これは、すでにClaudeファミリーのツール、Codex、またはCursorを使用しており、書籍ベースの構造化されたガイダンスをワークフローに組み込みたいチームに最も適しているように見えます。一方、簡略化された実用的な要約ではなく、原典フレームワークの逐語的または網羅的な内容が必要なユーザーには、あまり適さない可能性があります。"
+        "goal": "このリポジトリは、Claude、Claude Code、Claude Cowork、Codex、Cursor、OpenClaw、Hermes Agentおよびその他のagentskills.io互換エージェント向けに67個のagent skillsをパッケージ化しており、Agent Plugins形式でも配布されています。ベストセラーのビジネス、マーケティング、UX、コーディング関連書籍から抽出された52個の専門フレームワークと、それらを編成する15個のmetaskillsを組み合わせ、ビジネス・ウェブサイト・アプリの作成や改善、コード品質の向上といった作業を導きます。",
+        "usage": "複数のツール向けのインストール方法が文書化されています。例えばClaude Code Plugin Marketplaceでは`/plugin marketplace add wondelai/skills`を、skills.sh経由では`npx skills add wondelai/skills --all --global`で全スキルを一括インストールするか、名前を指定して個別にインストールできます。",
+        "pros": "このコレクションは製品戦略、UXデザイン、マーケティング、営業、ソフトウェアアーキテクチャなど幅広い分野を一箇所でカバーしており、単一のエコシステムに限定されず複数のエージェントツールやプラグイン形式向けにパッケージ化されています。",
+        "cons": "報告によれば、一部のインストーラーはEveとPromptScriptという2つの特定エージェントに対してグローバルなスキルインストールをサポートしておらず、統一された単一のインストール経路ではなくエージェントごとの対応が必要になる場合があります。",
+        "fit": "記載された互換性リストに基づくと、このプロジェクトはすでにClaude系ツール、Codex、Cursor、またはその他のagentskills.io互換エージェントを使用しており、構造化されたフレームワークを呼び出し可能なスキルとして利用したいチームに適していると考えられます。"
       }
     },
     "evidence": {
@@ -7614,53 +7425,40 @@
         },
         {
           "start_line": 30,
-          "end_line": 32,
+          "end_line": 36,
           "section_heading": "Via skills.sh"
-        },
-        {
-          "start_line": 108,
-          "end_line": 121,
-          "section_heading": "Codex"
         }
       ],
       "pros": [
         {
-          "start_line": 255,
-          "end_line": 269,
-          "section_heading": "[jobs-to-be-done](https://skills.wondel.ai/skills/jobs-to-be-done/)"
-        },
-        {
-          "start_line": 1444,
-          "end_line": 1446,
-          "section_heading": "[create-business](https://skills.wondel.ai/skills/create-business/)"
-        },
-        {
-          "start_line": 1722,
-          "end_line": 1726,
-          "section_heading": "[hillclimb](https://skills.wondel.ai/skills/hillclimb/)"
+          "start_line": 2,
+          "end_line": 3,
+          "section_heading": "Wondel.ai Agent Skills — Business, Marketing, UX & Coding Frameworks from Bestselling Books"
         }
       ],
       "cons": [
         {
-          "start_line": 1843,
-          "end_line": 1848,
-          "section_heading": "Copyright & Disclaimer"
+          "start_line": 175,
+          "end_line": 175,
+          "section_heading": "Cursor, OpenCode, OpenClaw and other agents that read skill folders"
         }
       ],
       "fit": [
         {
-          "start_line": 108,
-          "end_line": 170,
-          "section_heading": "Codex"
-        },
-        {
-          "start_line": 1843,
-          "end_line": 1848,
-          "section_heading": "Copyright & Disclaimer"
+          "start_line": 2,
+          "end_line": 2,
+          "section_heading": "Wondel.ai Agent Skills — Business, Marketing, UX & Coding Frameworks from Bestselling Books"
         }
       ]
     },
     "invariants": [
+      {
+        "kind": "product",
+        "value": "wondelai/skills",
+        "fields": [
+          "usage"
+        ]
+      },
       {
         "kind": "command",
         "value": "/plugin marketplace add wondelai/skills",
@@ -7693,36 +7491,19 @@
         "kind": "number",
         "value": "15",
         "fields": [
-          "goal",
-          "pros"
-        ]
-      },
-      {
-        "kind": "url",
-        "value": "skills.wondel.ai",
-        "fields": [
-          "usage"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Claude Code",
-        "fields": [
-          "goal",
-          "usage"
+          "goal"
         ]
       }
     ],
     "inference_fields": [
-      "cons",
       "fit"
     ],
     "source": {
       "kind": "readme",
       "slug": "wondelai/skills",
       "path": "README.md",
-      "blob_sha": "6d5c4e0872513102d3c61263d5816fb301a88732",
-      "content_sha256": "a4e126fb5eb1c97a0fbec11ba1ce7e70e08b35ec802dffc12ba631171424266c",
+      "blob_sha": "64e78737cfe590d91669bf565ab42cf0aab3d570",
+      "content_sha256": "88c4caa05b63beb904e1c93b7e9ff289687d7efda8e3778caca7ac7dfedf2487",
       "provider": "claude-cli-oauth",
       "interface": "claude-p",
       "cli_version": "2.1.354",
@@ -7926,47 +7707,47 @@
   },
   "unslothai/unsloth": {
     "content": {
-      "goal": "Unsloth is described as a desktop application for running and training AI models, including LLMs, diffusion, decision, embedding, video, and audio models, locally across Windows, Linux, macOS, and WSL.",
-      "usage": "It can be installed by downloading the desktop app, or manually with `curl -fsSL https://unsloth.ai/install.sh | sh` on macOS/Linux/WSL or `irm https://unsloth.ai/install.ps1 | iex` on Windows, then launched with the `unsloth studio` command.",
-      "pros": "The README states fine-tuning runs up to 2x faster with up to 70% less VRAM, and the project supports multi-GPU setups across NVIDIA, AMD, and Intel GPUs plus CPUs across Windows, Linux, WSL, and macOS.",
-      "cons": "On Windows, the README notes that `--torch-backend` only checks the PyTorch index for torchao, which lacks a recent Windows build, so installing without adding torchao first can silently fall back to an older Unsloth version; separately, Unsloth Desktop and the Studio UI use the AGPL-3.0 license, which may carry different conditions than the Apache 2.0-licensed core package.",
-      "fit": "Unsloth appears suited to developers or researchers who want to run or fine-tune models locally and connect them to coding agents such as Claude Code or Codex, offering three usage modes (Desktop, the Studio web UI, or code-based Core) depending on preference."
+      "goal": "According to the README, Unsloth presents itself as the first desktop app for running and training AI models, offered in three forms: Unsloth Desktop, Unsloth Studio (a web UI), and Unsloth Core (a code-based package).",
+      "usage": "Installation commands differ by platform: macOS/Linux/WSL users run `curl -fsSL https://unsloth.ai/install.sh | sh`, Windows users run `irm https://unsloth.ai/install.ps1 | iex`. Unsloth Core users can set up a Python virtual environment with uv and then run `uv pip install unsloth --torch-backend=auto`; Studio is then launched with the `unsloth studio` command.",
+      "pros": "The README states fine-tuning can be up to 2x faster while using 70% less VRAM with no accuracy loss, and documents support for LoRA, QLoRA, full fine-tuning, pretraining, RL, GRPO, DPO, and FP8. It also lists compatibility across Windows, Linux, WSL, and macOS, with NVIDIA, AMD, and Intel GPUs, CPUs, and a Vulkan backend.",
+      "cons": "On systems without an NVIDIA or AMD GPU, the documented `--torch-backend=auto` install flag reportedly cannot find a recent xformers build and silently installs an older Unsloth version (2024.8) instead of the current one, which could cause confusion for users on such hardware.",
+      "fit": "Given the dual-licensing described—Apache 2.0 for the core package and AGPL-3.0 for Desktop and the Studio UI—the project appears aimed at developers and researchers who want to fine-tune or run models locally or in the cloud across varied hardware, though AGPL terms may be a consideration for some commercial users."
     },
     "summaries": {
       "en": {
-        "goal": "Unsloth is described as a desktop application for running and training AI models, including LLMs, diffusion, decision, embedding, video, and audio models, locally across Windows, Linux, macOS, and WSL.",
-        "usage": "It can be installed by downloading the desktop app, or manually with `curl -fsSL https://unsloth.ai/install.sh | sh` on macOS/Linux/WSL or `irm https://unsloth.ai/install.ps1 | iex` on Windows, then launched with the `unsloth studio` command.",
-        "pros": "The README states fine-tuning runs up to 2x faster with up to 70% less VRAM, and the project supports multi-GPU setups across NVIDIA, AMD, and Intel GPUs plus CPUs across Windows, Linux, WSL, and macOS.",
-        "cons": "On Windows, the README notes that `--torch-backend` only checks the PyTorch index for torchao, which lacks a recent Windows build, so installing without adding torchao first can silently fall back to an older Unsloth version; separately, Unsloth Desktop and the Studio UI use the AGPL-3.0 license, which may carry different conditions than the Apache 2.0-licensed core package.",
-        "fit": "Unsloth appears suited to developers or researchers who want to run or fine-tune models locally and connect them to coding agents such as Claude Code or Codex, offering three usage modes (Desktop, the Studio web UI, or code-based Core) depending on preference."
+        "goal": "According to the README, Unsloth presents itself as the first desktop app for running and training AI models, offered in three forms: Unsloth Desktop, Unsloth Studio (a web UI), and Unsloth Core (a code-based package).",
+        "usage": "Installation commands differ by platform: macOS/Linux/WSL users run `curl -fsSL https://unsloth.ai/install.sh | sh`, Windows users run `irm https://unsloth.ai/install.ps1 | iex`. Unsloth Core users can set up a Python virtual environment with uv and then run `uv pip install unsloth --torch-backend=auto`; Studio is then launched with the `unsloth studio` command.",
+        "pros": "The README states fine-tuning can be up to 2x faster while using 70% less VRAM with no accuracy loss, and documents support for LoRA, QLoRA, full fine-tuning, pretraining, RL, GRPO, DPO, and FP8. It also lists compatibility across Windows, Linux, WSL, and macOS, with NVIDIA, AMD, and Intel GPUs, CPUs, and a Vulkan backend.",
+        "cons": "On systems without an NVIDIA or AMD GPU, the documented `--torch-backend=auto` install flag reportedly cannot find a recent xformers build and silently installs an older Unsloth version (2024.8) instead of the current one, which could cause confusion for users on such hardware.",
+        "fit": "Given the dual-licensing described—Apache 2.0 for the core package and AGPL-3.0 for Desktop and the Studio UI—the project appears aimed at developers and researchers who want to fine-tune or run models locally or in the cloud across varied hardware, though AGPL terms may be a consideration for some commercial users."
       },
       "ko": {
-        "goal": "Unsloth는 Windows, Linux, macOS, WSL 환경에서 LLM, 디퓨전, 의사결정, 임베딩, 비디오, 오디오 모델 등을 로컬로 실행하고 학습할 수 있는 데스크톱 애플리케이션으로 소개됩니다.",
-        "usage": "데스크톱 앱을 다운로드하거나, macOS/Linux/WSL에서는 `curl -fsSL https://unsloth.ai/install.sh | sh`, Windows에서는 `irm https://unsloth.ai/install.ps1 | iex` 명령으로 수동 설치할 수 있으며, 이후 `unsloth studio` 명령으로 실행합니다.",
-        "pros": "README에 따르면 파인튜닝 속도가 최대 2배 빨라지고 VRAM 사용량은 최대 70% 줄어들며, Windows, Linux, WSL, macOS 전반에서 NVIDIA·AMD·Intel GPU 및 CPU를 아우르는 멀티 GPU 구성을 지원합니다.",
-        "cons": "Windows에서는 `--torch-backend`가 PyTorch 인덱스에서만 torchao를 찾는데 해당 인덱스에 최신 Windows용 torchao가 없어서, torchao를 먼저 설치하지 않으면 설치 과정이 조용히 이전 버전의 Unsloth로 대체될 수 있다고 README는 설명합니다. 또한 Unsloth Desktop과 Studio UI는 AGPL-3.0 라이선스를 사용하므로, Apache 2.0 라이선스인 핵심 패키지와는 다른 조건이 적용될 수 있을 것으로 보입니다.",
-        "fit": "Unsloth는 모델을 로컬에서 실행·파인튜닝하면서 Claude Code나 Codex 같은 코딩 에이전트와 연동하려는 개발자나 연구자에게 적합할 것으로 보이며, 선호에 따라 Desktop, Studio 웹 UI, 코드 기반 Core 중 하나를 선택할 수 있는 세 가지 사용 방식을 제공하는 것으로 보입니다."
+        "goal": "README에 따르면 Unsloth는 모델을 실행하고 훈련할 수 있는 최초의 데스크톱 앱이라고 소개되며, Unsloth Desktop, 웹 UI인 Unsloth Studio, 코드 기반 패키지인 Unsloth Core라는 세 가지 형태로 제공됩니다.",
+        "usage": "설치 명령은 플랫폼마다 다릅니다. macOS/Linux/WSL 사용자는 `curl -fsSL https://unsloth.ai/install.sh | sh`를 실행하고, Windows 사용자는 `irm https://unsloth.ai/install.ps1 | iex`를 실행합니다. Unsloth Core 사용자는 uv로 Python 가상환경을 구성한 뒤 `uv pip install unsloth --torch-backend=auto`를 실행할 수 있으며, 이후 `unsloth studio` 명령으로 Studio를 실행할 수 있습니다.",
+        "pros": "README는 파인튜닝 속도가 최대 2배 빨라지고 VRAM 사용량이 70% 줄어들면서도 정확도 손실이 없다고 설명하며, LoRA, QLoRA, 전체 파인튜닝, 사전학습, RL, GRPO, DPO, FP8 지원을 명시합니다. 또한 Windows, Linux, WSL, macOS에서 NVIDIA, AMD, Intel GPU, CPU, Vulkan 백엔드와의 호환성도 나열합니다.",
+        "cons": "NVIDIA나 AMD GPU가 없는 시스템에서는 문서화된 `--torch-backend=auto` 설치 플래그가 최신 xformers 빌드를 찾지 못해 현재 버전 대신 이전 버전인 Unsloth 2024.8을 조용히 설치하는 것으로 보이며, 이는 해당 하드웨어 사용자에게 혼란을 줄 수 있습니다.",
+        "fit": "핵심 패키지는 Apache 2.0, Desktop과 Studio UI는 AGPL-3.0으로 이원화된 라이선스 구조를 고려할 때, 이 프로젝트는 다양한 하드웨어 환경에서 로컬 또는 클라우드로 모델을 파인튜닝하거나 실행하려는 개발자와 연구자에게 적합해 보이지만, AGPL 조건은 일부 상업적 사용자에게 고려 사항이 될 수 있습니다."
       },
       "zh-CN": {
-        "goal": "README 介绍 Unsloth 是一款桌面应用程序，可在 Windows、Linux、macOS 和 WSL 上本地运行和训练 LLM、扩散模型、决策模型、嵌入模型、视频和音频模型等。",
-        "usage": "可以下载桌面应用程序安装，或者手动安装：在 macOS/Linux/WSL 上运行 `curl -fsSL https://unsloth.ai/install.sh | sh`，在 Windows 上运行 `irm https://unsloth.ai/install.ps1 | iex`，之后使用 `unsloth studio` 命令启动。",
-        "pros": "根据 README，微调速度最多可提升 2 倍，显存占用最多可减少 70%，并且在 Windows、Linux、WSL、macOS 上支持跨 NVIDIA、AMD、Intel GPU 以及 CPU 的多 GPU 配置。",
-        "cons": "README 提到，在 Windows 上 `--torch-backend` 只会在 PyTorch 索引中查找 torchao，而该索引没有较新的 Windows 版 torchao，因此如果不先安装 torchao，安装过程可能会悄悄退回到旧版本的 Unsloth。此外，Unsloth Desktop 和 Studio UI 采用 AGPL-3.0 许可证，这可能意味着其使用条件与采用 Apache 2.0 许可证的核心包有所不同。",
-        "fit": "Unsloth 似乎适合希望在本地运行或微调模型，并将其与 Claude Code、Codex 等编码代理结合使用的开发者或研究人员，提供了 Desktop、Studio 网页界面和基于代码的 Core 三种使用方式，可根据偏好选择。"
+        "goal": "根据 README,Unsloth 被描述为首个可运行和训练模型的桌面应用,提供三种使用方式:Unsloth Desktop、基于网页的 Unsloth Studio,以及基于代码的 Unsloth Core。",
+        "usage": "安装命令因平台而异:macOS/Linux/WSL 用户运行 `curl -fsSL https://unsloth.ai/install.sh | sh`,Windows 用户运行 `irm https://unsloth.ai/install.ps1 | iex`。Unsloth Core 用户可以先用 uv 创建 Python 虚拟环境,再运行 `uv pip install unsloth --torch-backend=auto`,随后可用 `unsloth studio` 命令启动 Studio。",
+        "pros": "README 指出微调速度最高可提升 2 倍,显存占用减少 70%,且不损失精度,并说明支持 LoRA、QLoRA、全量微调、预训练、RL、GRPO、DPO 和 FP8。此外还列出了在 Windows、Linux、WSL、macOS 上对 NVIDIA、AMD、Intel GPU、CPU 以及 Vulkan 后端的兼容性。",
+        "cons": "在没有 NVIDIA 或 AMD GPU 的系统上,文档中提到的 `--torch-backend=auto` 安装标志似乎找不到较新的 xformers 构建,从而默默安装较旧的 Unsloth 2024.8 版本而非当前版本,这可能给此类硬件用户带来困惑。",
+        "fit": "考虑到核心包采用 Apache 2.0、Desktop 与 Studio UI 采用 AGPL-3.0 的双重许可结构,该项目看起来更适合希望在多样硬件环境下本地或云端微调及运行模型的开发者和研究人员,不过 AGPL 条款可能是部分商业用户需要考量的因素。"
       },
       "es": {
-        "goal": "El README describe Unsloth como una aplicación de escritorio para ejecutar y entrenar modelos de forma local en Windows, Linux, macOS y WSL, incluyendo LLM, modelos de difusión, decisión, embedding, video y audio.",
-        "usage": "Se puede instalar descargando la app de escritorio, o manualmente con `curl -fsSL https://unsloth.ai/install.sh | sh` en macOS/Linux/WSL o `irm https://unsloth.ai/install.ps1 | iex` en Windows, y luego iniciarse con el comando `unsloth studio`.",
-        "pros": "Según el README, el ajuste fino es hasta 2 veces más rápido y usa hasta un 70% menos de VRAM, además de admitir configuraciones multi-GPU con NVIDIA, AMD, Intel y CPU en Windows, Linux, WSL y macOS.",
-        "cons": "El README señala que en Windows `--torch-backend` solo busca torchao en el índice de PyTorch, que no tiene una versión reciente para Windows, por lo que instalar sin agregar antes torchao puede hacer que el proceso recaiga silenciosamente en una versión anterior de Unsloth. Además, Unsloth Desktop y la interfaz de Studio usan la licencia AGPL-3.0, lo que podría implicar condiciones de uso distintas a las del paquete principal bajo Apache 2.0.",
-        "fit": "Unsloth parece estar orientado a desarrolladores o investigadores que quieran ejecutar o ajustar modelos localmente y conectarlos con agentes de codificación como Claude Code o Codex, ofreciendo aparentemente tres modos de uso (Desktop, la interfaz web de Studio, o Core basado en código) según la preferencia."
+        "goal": "Según el README, Unsloth se presenta como la primera aplicación de escritorio para ejecutar y entrenar modelos, disponible en tres formas: Unsloth Desktop, Unsloth Studio (una interfaz web) y Unsloth Core (un paquete basado en código).",
+        "usage": "Los comandos de instalación varían según la plataforma: en macOS/Linux/WSL se ejecuta `curl -fsSL https://unsloth.ai/install.sh | sh`, y en Windows `irm https://unsloth.ai/install.ps1 | iex`. Los usuarios de Unsloth Core pueden crear un entorno virtual de Python con uv y luego ejecutar `uv pip install unsloth --torch-backend=auto`; después, Studio se inicia con el comando `unsloth studio`.",
+        "pros": "El README indica que el ajuste fino puede ser hasta 2 veces más rápido usando un 70% menos de VRAM sin pérdida de precisión, y documenta soporte para LoRA, QLoRA, ajuste fino completo, preentrenamiento, RL, GRPO, DPO y FP8. También enumera compatibilidad con Windows, Linux, WSL y macOS, junto con GPUs NVIDIA, AMD e Intel, CPUs y un backend Vulkan.",
+        "cons": "En sistemas sin GPU NVIDIA o AMD, el indicador de instalación documentado `--torch-backend=auto` aparentemente no encuentra una compilación reciente de xformers e instala silenciosamente una versión anterior de Unsloth (2024.8) en lugar de la actual, lo que podría causar confusión en ese tipo de hardware.",
+        "fit": "Dada la estructura de doble licencia descrita —Apache 2.0 para el paquete principal y AGPL-3.0 para Desktop y la interfaz de Studio—, el proyecto parece orientado a desarrolladores e investigadores que desean ajustar o ejecutar modelos localmente o en la nube en hardware variado, aunque los términos de AGPL podrían ser una consideración para algunos usuarios comerciales."
       },
       "ja": {
-        "goal": "README によると、Unsloth は Windows、Linux、macOS、WSL 上で LLM、拡散モデル、意思決定モデル、埋め込みモデル、動画・音声モデルなどをローカルで実行・学習できるデスクトップアプリケーションとして紹介されています。",
-        "usage": "デスクトップアプリをダウンロードするか、macOS/Linux/WSL では `curl -fsSL https://unsloth.ai/install.sh | sh`、Windows では `irm https://unsloth.ai/install.ps1 | iex` コマンドで手動インストールでき、その後 `unsloth studio` コマンドで起動します。",
-        "pros": "README によれば、ファインチューニングは最大2倍高速化され、VRAM使用量も最大70%削減されるとされ、Windows、Linux、WSL、macOS において NVIDIA・AMD・Intel の GPU や CPU にまたがるマルチ GPU 構成に対応しています。",
-        "cons": "README では、Windows では `--torch-backend` が torchao を PyTorch インデックスでしか探さず、そのインデックスには最新の Windows 向け torchao が存在しないため、事前に torchao をインストールしないと、インストール処理が気づかないうちに古いバージョンの Unsloth にフォールバックする可能性があると説明されています。また、Unsloth Desktop と Studio UI は AGPL-3.0 ライセンスを採用しており、Apache 2.0 ライセンスのコアパッケージとは異なる利用条件が課される可能性があると考えられます。",
-        "fit": "Unsloth は、モデルをローカルで実行・ファインチューニングしつつ、Claude Code や Codex のようなコーディングエージェントと連携させたい開発者や研究者に向いていると考えられ、好みに応じて Desktop、Studio の Web UI、コードベースの Core という3つの利用方法から選べるようです。"
+        "goal": "READMEによると、Unslothはモデルの実行とトレーニングを行える最初のデスクトップアプリとして紹介されており、Unsloth Desktop、ウェブUIのUnsloth Studio、コードベースのUnsloth Coreという3つの形態で提供されています。",
+        "usage": "インストールコマンドはプラットフォームごとに異なります。macOS/Linux/WSLでは `curl -fsSL https://unsloth.ai/install.sh | sh` を実行し、Windowsでは `irm https://unsloth.ai/install.ps1 | iex` を実行します。Unsloth Coreの利用者はuvでPython仮想環境を作成した後、`uv pip install unsloth --torch-backend=auto` を実行でき、その後 `unsloth studio` コマンドでStudioを起動できます。",
+        "pros": "READMEでは、ファインチューニングが最大2倍高速化し、VRAM使用量が70%削減され、精度の低下もないと説明されており、LoRA、QLoRA、フルファインチューニング、事前学習、RL、GRPO、DPO、FP8への対応が明記されています。また、Windows、Linux、WSL、macOS上でNVIDIA、AMD、IntelのGPU、CPU、Vulkanバックエンドとの互換性も挙げられています。",
+        "cons": "NVIDIAまたはAMDのGPUを搭載していないシステムでは、文書化された `--torch-backend=auto` インストールフラグが最新のxformersビルドを見つけられず、現行バージョンの代わりに古いUnsloth 2024.8を黙ってインストールしてしまうようで、該当ハードウェアのユーザーに混乱を招く可能性があります。",
+        "fit": "コアパッケージはApache 2.0、DesktopとStudio UIはAGPL-3.0というデュアルライセンス構成が記載されていることを踏まえると、このプロジェクトは多様なハードウェア環境でモデルをローカルまたはクラウドでファインチューニング・実行したい開発者や研究者に向いていると考えられますが、AGPLの条件は一部の商用利用者にとって検討事項となる可能性があります。"
       }
     },
     "evidence": {
@@ -7977,9 +7758,9 @@
           "section_heading": ""
         },
         {
-          "start_line": 88,
-          "end_line": 89,
-          "section_heading": "Run & Build with AI"
+          "start_line": 130,
+          "end_line": 130,
+          "section_heading": "📥 Install"
         }
       ],
       "usage": [
@@ -7994,15 +7775,15 @@
           "section_heading": "Windows:"
         },
         {
-          "start_line": 203,
-          "end_line": 205,
+          "start_line": 204,
+          "end_line": 204,
           "section_heading": "Launch"
         }
       ],
       "pros": [
         {
           "start_line": 100,
-          "end_line": 100,
+          "end_line": 101,
           "section_heading": "Train & Deploy"
         },
         {
@@ -8013,26 +7794,16 @@
       ],
       "cons": [
         {
-          "start_line": 273,
-          "end_line": 273,
-          "section_heading": "Windows:"
-        },
-        {
-          "start_line": 428,
-          "end_line": 428,
-          "section_heading": "License"
+          "start_line": 264,
+          "end_line": 264,
+          "section_heading": "Linux, WSL:"
         }
       ],
       "fit": [
         {
-          "start_line": 130,
-          "end_line": 130,
-          "section_heading": "📥 Install"
-        },
-        {
-          "start_line": 91,
-          "end_line": 91,
-          "section_heading": "Run & Build with AI"
+          "start_line": 429,
+          "end_line": 429,
+          "section_heading": "License"
         }
       ]
     },
@@ -8053,47 +7824,23 @@
       },
       {
         "kind": "command",
+        "value": "uv pip install unsloth --torch-backend=auto",
+        "fields": [
+          "usage"
+        ]
+      },
+      {
+        "kind": "command",
         "value": "unsloth studio",
         "fields": [
           "usage"
         ]
       },
       {
-        "kind": "product",
-        "value": "Unsloth",
+        "kind": "number",
+        "value": "70%",
         "fields": [
-          "goal",
-          "usage",
-          "cons",
-          "fit"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Unsloth Desktop",
-        "fields": [
-          "cons"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Unsloth Studio",
-        "fields": [
-          "usage"
-        ]
-      },
-      {
-        "kind": "version",
-        "value": "Apache 2.0",
-        "fields": [
-          "cons"
-        ]
-      },
-      {
-        "kind": "version",
-        "value": "AGPL-3.0",
-        "fields": [
-          "cons"
+          "pros"
         ]
       },
       {
@@ -8104,10 +7851,40 @@
         ]
       },
       {
-        "kind": "number",
-        "value": "70%",
+        "kind": "product",
+        "value": "Unsloth Desktop",
         "fields": [
-          "pros"
+          "goal"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Unsloth Studio",
+        "fields": [
+          "goal",
+          "usage"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Unsloth Core",
+        "fields": [
+          "goal",
+          "usage"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Apache 2.0",
+        "fields": [
+          "fit"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "AGPL-3.0",
+        "fields": [
+          "fit"
         ]
       }
     ],
@@ -8119,8 +7896,8 @@
       "kind": "readme",
       "slug": "unslothai/unsloth",
       "path": "README.md",
-      "blob_sha": "78eb0b92fb33ae8bf5e35fe2e11f23534eb0bcd8",
-      "content_sha256": "b8a1183a40fe8877ade46f78cad82062e0d2aed17c7698d0f93ee24b1d4e0202",
+      "blob_sha": "2857b639221a2516018ece09514f17bc08442da8",
+      "content_sha256": "6fce3c1f6614c3ac1210238c9d6a673fd20cb7dce27573a1f569e28fdfa9a6ce",
       "provider": "claude-cli-oauth",
       "interface": "claude-p",
       "cli_version": "2.1.354",
