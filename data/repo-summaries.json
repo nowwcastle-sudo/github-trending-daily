@@ -1,131 +1,117 @@
 {
   "Thysrael/Horizon": {
     "content": {
-      "goal": "Horizon is an open-source, self-hosted tool that builds a personalized AI-powered news aggregator, pulling from RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, financial news, and Google News to generate daily multilingual (English & Chinese) briefings.",
-      "usage": "Install via `git clone https://github.com/Thysrael/Horizon.git`, `cd Horizon`, and `uv sync`, then run `uv run horizon-wizard` to configure and `uv run horizon` to generate briefings. Alternatively, install the agent skill with `npx skills add Thysrael/Horizon --skill horizon -g` for use with an AI assistant. The CLI route needs Python 3.11.5+; the skill route needs Node.js 22.20+.",
-      "pros": "Supports many sources (RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, OpenBB, GDELT, Google News) and multiple delivery channels (Markdown archive, GitHub Pages, email, WeChat, webhooks); customizable 'Processing Profiles' let each content type use its own scoring rubric and output structure, with optional MCP integration for AI assistants.",
-      "cons": "The optional Twitter/X extra requires a Playwright browser and system packages that are not installed in the default Dockerfile, so Docker users would seemingly need extra setup to use that source.",
-      "fit": "Appears best suited to technically comfortable users willing to self-host and configure via CLI, Docker, or an AI-assistant skill, rather than those wanting a ready-to-use hosted service without setup."
+      "goal": "Horizon is a self-hosted, AI-powered news aggregator that pulls items from sources such as RSS, Hacker News, Reddit, Telegram, X, GitHub, and financial feeds, then scores, filters, and deduplicates them to produce daily briefings in English and Chinese.",
+      "usage": "It can be installed as an AI-assistant skill via `npx skills add Thysrael/Horizon --skill horizon -g`, or from source by running `git clone https://github.com/Thysrael/Horizon.git`, `cd Horizon`, and `uv sync`, then configuring with `uv run horizon-wizard` and running with `uv run horizon`.",
+      "pros": "Horizon brings many source types together in one place, lets users define custom 0-10 scoring rubrics per content profile, tailors output structure (summaries, background, takeaways) per profile, and delivers multilingual Markdown briefings via GitHub Pages, email, WeChat, or webhooks.",
+      "cons": "The CLI setup requires Python 3.11.5+ (with `uv` recommended), and optional features like the Twitter/X source extra need a Playwright browser and system packages not included in the default Dockerfile, which may add setup overhead. The README also notes the project is maintained in spare time, which could cautiously imply limited turnaround for support.",
+      "fit": "Horizon seems best suited to individuals or small teams wanting a personalized, automatable daily digest pipeline, since it supports CLI, Docker, MCP tool invocation, and scheduled runs via GitHub Actions workflows."
     },
     "summaries": {
       "en": {
-        "goal": "Horizon is an open-source, self-hosted tool that builds a personalized AI-powered news aggregator, pulling from RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, financial news, and Google News to generate daily multilingual (English & Chinese) briefings.",
-        "usage": "Install via `git clone https://github.com/Thysrael/Horizon.git`, `cd Horizon`, and `uv sync`, then run `uv run horizon-wizard` to configure and `uv run horizon` to generate briefings. Alternatively, install the agent skill with `npx skills add Thysrael/Horizon --skill horizon -g` for use with an AI assistant. The CLI route needs Python 3.11.5+; the skill route needs Node.js 22.20+.",
-        "pros": "Supports many sources (RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, OpenBB, GDELT, Google News) and multiple delivery channels (Markdown archive, GitHub Pages, email, WeChat, webhooks); customizable 'Processing Profiles' let each content type use its own scoring rubric and output structure, with optional MCP integration for AI assistants.",
-        "cons": "The optional Twitter/X extra requires a Playwright browser and system packages that are not installed in the default Dockerfile, so Docker users would seemingly need extra setup to use that source.",
-        "fit": "Appears best suited to technically comfortable users willing to self-host and configure via CLI, Docker, or an AI-assistant skill, rather than those wanting a ready-to-use hosted service without setup."
+        "goal": "Horizon is a self-hosted, AI-powered news aggregator that pulls items from sources such as RSS, Hacker News, Reddit, Telegram, X, GitHub, and financial feeds, then scores, filters, and deduplicates them to produce daily briefings in English and Chinese.",
+        "usage": "It can be installed as an AI-assistant skill via `npx skills add Thysrael/Horizon --skill horizon -g`, or from source by running `git clone https://github.com/Thysrael/Horizon.git`, `cd Horizon`, and `uv sync`, then configuring with `uv run horizon-wizard` and running with `uv run horizon`.",
+        "pros": "Horizon brings many source types together in one place, lets users define custom 0-10 scoring rubrics per content profile, tailors output structure (summaries, background, takeaways) per profile, and delivers multilingual Markdown briefings via GitHub Pages, email, WeChat, or webhooks.",
+        "cons": "The CLI setup requires Python 3.11.5+ (with `uv` recommended), and optional features like the Twitter/X source extra need a Playwright browser and system packages not included in the default Dockerfile, which may add setup overhead. The README also notes the project is maintained in spare time, which could cautiously imply limited turnaround for support.",
+        "fit": "Horizon seems best suited to individuals or small teams wanting a personalized, automatable daily digest pipeline, since it supports CLI, Docker, MCP tool invocation, and scheduled runs via GitHub Actions workflows."
       },
       "ko": {
-        "goal": "Horizon는 RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, 금융 뉴스, Google News 등 다양한 소스를 수집하여 영어와 중국어로 일일 브리핑을 생성하는 오픈소스 셀프호스팅 AI 뉴스 레이더 도구입니다.",
-        "usage": "`git clone https://github.com/Thysrael/Horizon.git` 후 `cd Horizon`, `uv sync`로 설치하고, `uv run horizon-wizard`로 설정한 다음 `uv run horizon`으로 브리핑을 생성합니다. AI 어시스턴트와 함께 사용하려면 `npx skills add Thysrael/Horizon --skill horizon -g` 명령으로 스킬을 설치할 수 있습니다. CLI 방식은 Python 3.11.5+가, 스킬 방식은 Node.js 22.20+가 필요합니다.",
-        "pros": "RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, OpenBB, GDELT, Google News 등 다양한 소스와 Markdown 아카이브, GitHub Pages, 이메일, WeChat, 웹훅 등 다양한 전달 채널을 지원하며, 커스터마이즈 가능한 'Processing Profiles'로 콘텐츠 유형별 채점 기준과 출력 형식을 지정할 수 있고, MCP를 통한 AI 어시스턴트 연동도 지원합니다.",
-        "cons": "선택적인 Twitter/X 확장 기능은 Playwright 브라우저와 기본 Dockerfile에 설치되지 않은 시스템 패키지를 필요로 하므로, Docker 사용자는 이 소스를 위해 추가 설정이 필요해 보입니다.",
-        "fit": "CLI, Docker, 또는 AI 어시스턴트 스킬을 통해 직접 설정하고 셀프호스팅할 의향이 있는 기술에 능숙한 사용자에게 적합해 보이며, 설정 없이 바로 쓸 수 있는 호스팅 서비스를 원하는 사용자에게는 맞지 않을 수 있습니다."
+        "goal": "Horizon는 RSS, Hacker News, Reddit, Telegram, X, GitHub, 금융 뉴스 등 다양한 출처에서 항목을 수집한 뒤 점수를 매기고 필터링 및 중복 제거를 거쳐 영어와 중국어로 일일 브리핑을 생성하는, 셀프 호스팅 방식의 AI 기반 뉴스 수집 도구입니다.",
+        "usage": "AI 어시스턴트용 스킬로 `npx skills add Thysrael/Horizon --skill horizon -g` 명령을 통해 설치하거나, 소스 코드에서 `git clone https://github.com/Thysrael/Horizon.git`, `cd Horizon`, `uv sync`를 실행한 뒤 `uv run horizon-wizard`로 설정하고 `uv run horizon`으로 실행할 수 있습니다.",
+        "pros": "Horizon는 여러 유형의 출처를 한곳에 모으고, 콘텐츠 프로필별로 0~10점 사용자 지정 채점 기준을 정의할 수 있으며, 프로필마다 출력 구조(요약, 배경, 핵심 요점)를 맞춤화하고, GitHub Pages, 이메일, WeChat, 웹훅을 통해 다국어 Markdown 브리핑을 전달합니다.",
+        "cons": "CLI 설치에는 Python 3.11.5+ 버전이 필요하며, `uv` 사용이 권장됩니다. 일부 선택적 확장 기능은 추가 시스템 패키지를 요구하므로 설정 부담이 늘어날 수 있습니다. README에는 이 프로젝트가 여가 시간에 유지보수된다고 적혀 있어, 지원 응답 속도가 제한적일 수 있음을 조심스럽게 시사합니다.",
+        "fit": "Horizon는 CLI, Docker, MCP 도구 호출, GitHub Actions를 통한 예약 실행을 지원하므로 개인화되고 자동화 가능한 일일 다이제스트 파이프라인을 원하는 개인이나 소규모 팀에 적합해 보입니다."
       },
       "zh-CN": {
-        "goal": "Horizon 是一款开源、自托管的 AI 新闻雷达工具,汇聚 RSS、Hacker News、Reddit、Telegram、X/Twitter、GitHub、财经新闻和 Google News 等来源,生成英文与中文的每日简报。",
-        "usage": "执行 `git clone https://github.com/Thysrael/Horizon.git`,进入目录运行 `cd Horizon` 与 `uv sync` 完成安装,再通过 `uv run horizon-wizard` 进行配置,最后用 `uv run horizon` 生成简报。若想配合 AI 助手使用,可执行 `npx skills add Thysrael/Horizon --skill horizon -g` 安装技能。CLI 方式需要 Python 3.11.5+,技能安装方式需要 Node.js 22.20+。",
-        "pros": "支持 RSS、Hacker News、Reddit、Telegram、X/Twitter、GitHub、OpenBB、GDELT、Google News 等多种信息源,以及 Markdown 归档、GitHub Pages、邮件、微信、Webhook 等多种推送渠道;可自定义的 'Processing Profiles' 让不同类型内容拥有各自的评分标准与输出格式,并支持通过 MCP 与 AI 助手集成。",
-        "cons": "可选的 Twitter/X 扩展需要 Playwright 浏览器及默认 Dockerfile 中未安装的系统软件包,因此在 Docker 环境中使用该来源看起来需要额外配置。",
-        "fit": "该项目看起来更适合愿意通过 CLI、Docker 或 AI 助手技能自行配置并自托管的技术用户,对于希望零配置直接使用托管服务的用户可能不太合适。"
+        "goal": "Horizon 是一个自托管的 AI 驱动新闻聚合工具，可从 RSS、Hacker News、Reddit、Telegram、X、GitHub 以及财经资讯等来源抓取内容，并进行打分、筛选与去重，生成英文和中文的每日简报。",
+        "usage": "可以通过 `npx skills add Thysrael/Horizon --skill horizon -g` 作为 AI 助手技能安装，也可以从源码安装：执行 `git clone https://github.com/Thysrael/Horizon.git`、`cd Horizon`、`uv sync`，再用 `uv run horizon-wizard` 进行配置，最后用 `uv run horizon` 运行。",
+        "pros": "Horizon 可以把多种来源汇聚到一处，允许为每个内容配置档（profile）定义 0 到 10 分的自定义评分规则，为不同配置档定制输出结构（摘要、背景、要点），并通过 GitHub Pages、邮件、微信或 Webhook 推送多语言 Markdown 简报。",
+        "cons": "CLI 方式安装需要 Python 3.11.5 以上版本（推荐使用 `uv`），而诸如 Twitter/X 来源这类可选扩展需要 Playwright 浏览器及默认 Dockerfile 中未包含的系统依赖包，可能增加额外的配置成本。README 中也提到该项目是作者利用业余时间维护的，这或许暗示支持响应速度可能有限。",
+        "fit": "由于 Horizon 支持 CLI、Docker、MCP 工具调用以及通过 GitHub Actions 的定时运行，它看起来比较适合希望获得个性化、可自动化的每日摘要流程的个人或小团队。"
       },
       "es": {
-        "goal": "Horizon es una herramienta de código abierto y autoalojada que funciona como radar de noticias impulsado por IA, reuniendo fuentes como RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, noticias financieras y Google News para generar resúmenes diarios en inglés y chino.",
-        "usage": "Instálalo con `git clone https://github.com/Thysrael/Horizon.git`, luego `cd Horizon` y `uv sync`; configúralo con `uv run horizon-wizard` y genera los resúmenes con `uv run horizon`. Para usarlo con un asistente de IA, puedes instalar la skill con `npx skills add Thysrael/Horizon --skill horizon -g`. La vía CLI requiere Python 3.11.5+; la vía de la skill requiere Node.js 22.20+.",
-        "pros": "Admite múltiples fuentes (RSS, Hacker News, Reddit, Telegram, X/Twitter, GitHub, OpenBB, GDELT, Google News) y canales de entrega (archivo Markdown, GitHub Pages, correo, WeChat, webhooks); los 'Processing Profiles' personalizables permiten reglas de puntuación y formatos de salida propios por tipo de contenido, con integración opcional vía MCP para asistentes de IA.",
-        "cons": "La extensión opcional de Twitter/X requiere un navegador Playwright y paquetes de sistema no incluidos en el Dockerfile predeterminado, por lo que usarla en Docker aparentemente exige configuración adicional.",
-        "fit": "Parece adecuado para usuarios con conocimientos técnicos dispuestos a configurarlo y autoalojarlo mediante CLI, Docker o una skill de asistente de IA, y menos indicado para quienes buscan un servicio alojado listo para usar sin configuración."
+        "goal": "Horizon es un agregador de noticias autoalojado e impulsado por IA que recopila elementos de fuentes como RSS, Hacker News, Reddit, Telegram, X, GitHub y noticias financieras, y luego los puntúa, filtra y deduplica para generar resúmenes diarios en inglés y chino.",
+        "usage": "Puede instalarse como skill de asistente de IA ejecutando `npx skills add Thysrael/Horizon --skill horizon -g`, o desde el código fuente con `git clone https://github.com/Thysrael/Horizon.git`, `cd Horizon` y `uv sync`, configurándolo luego con `uv run horizon-wizard` y ejecutándolo con `uv run horizon`.",
+        "pros": "Horizon reúne múltiples tipos de fuentes en un solo lugar, permite definir criterios de puntuación personalizados de 0 a 10 por perfil de contenido, adapta la estructura de salida (resúmenes, contexto, conclusiones) según el perfil, y entrega resúmenes en Markdown multilingüe a través de GitHub Pages, correo, WeChat o webhooks.",
+        "cons": "La instalación vía CLI requiere Python 3.11.5+ (se recomienda `uv`), y funciones opcionales como la fuente de Twitter/X necesitan un navegador Playwright y paquetes del sistema que no están incluidos en el Dockerfile predeterminado, lo que podría añadir esfuerzo adicional de configuración. El README también menciona que el proyecto se mantiene en tiempo libre, lo que podría sugerir con cautela que el soporte tiene un tiempo de respuesta limitado.",
+        "fit": "Horizon parece adecuado para personas o equipos pequeños que buscan un flujo de resúmenes diarios personalizado y automatizable, ya que admite CLI, Docker, invocación de herramientas MCP y ejecuciones programadas mediante flujos de trabajo de GitHub Actions."
       },
       "ja": {
-        "goal": "Horizon は、RSS、Hacker News、Reddit、Telegram、X/Twitter、GitHub、金融ニュース、Google News などのソースを集約し、英語と中国語で日次ブリーフィングを生成する、オープンソースのセルフホスト型 AI ニュースレーダーツールです。",
-        "usage": "`git clone https://github.com/Thysrael/Horizon.git` の後、`cd Horizon` と `uv sync` でインストールし、`uv run horizon-wizard` で設定した後、`uv run horizon` でブリーフィングを生成します。AI アシスタントと組み合わせる場合は `npx skills add Thysrael/Horizon --skill horizon -g` でスキルをインストールできます。CLI 方式には Python 3.11.5+、スキル方式には Node.js 22.20+ が必要です。",
-        "pros": "RSS、Hacker News、Reddit、Telegram、X/Twitter、GitHub、OpenBB、GDELT、Google News など多様な情報源と、Markdown アーカイブ、GitHub Pages、メール、WeChat、Webhook などの配信チャネルに対応し、カスタマイズ可能な「Processing Profiles」でコンテンツ種別ごとに採点基準と出力形式を設定でき、MCP 経由で AI アシスタントとも連携できます。",
-        "cons": "オプションの Twitter/X 拡張機能には Playwright ブラウザとデフォルトの Dockerfile に含まれていないシステムパッケージが必要なため、Docker 環境でこのソースを使う場合は追加設定が必要になるようです。",
-        "fit": "CLI、Docker、または AI アシスタントのスキルを通じて自分で設定しセルフホストする意欲のある技術者向けに適していると考えられ、設定不要のホスティングサービスを求めるユーザーには向かない可能性があります。"
+        "goal": "Horizonは、RSS、Hacker News、Reddit、Telegram、X、GitHub、金融ニュースなどの情報源から項目を収集し、スコアリング・フィルタリング・重複排除を行って、英語と中国語で日次ブリーフィングを生成する、セルフホスト型のAI搭載ニュース集約ツールです。",
+        "usage": "AIアシスタント用スキルとして `npx skills add Thysrael/Horizon --skill horizon -g` でインストールするか、ソースから `git clone https://github.com/Thysrael/Horizon.git`、`cd Horizon`、`uv sync` を実行し、`uv run horizon-wizard` で設定してから `uv run horizon` で実行できます。",
+        "pros": "Horizonは多様な情報源を一箇所にまとめ、コンテンツのプロファイルごとに0〜10点のカスタムスコアリング基準を定義でき、プロファイルごとに出力構成（要約、背景、要点）を調整でき、GitHub Pages、メール、WeChat、Webhook経由で多言語のMarkdownブリーフィングを配信します。",
+        "cons": "CLIでの導入にはPython 3.11.5以上（`uv`の使用が推奨）が必要であり、Twitter/Xソースのようなオプション機能は、デフォルトのDockerfileに含まれていないPlaywrightブラウザやシステムパッケージを必要とするため、設定の手間が増える可能性があります。READMEにはこのプロジェクトが空き時間に維持されているとも記されており、サポート対応に時間がかかる可能性を慎重に示唆していると考えられます。",
+        "fit": "HorizonはCLI、Docker、MCPツール呼び出し、GitHub Actionsによるスケジュール実行に対応しているため、個人向けに自動化可能な日次ダイジェストを求める個人や小規模チームに適していると考えられます。"
       }
     },
     "evidence": {
       "goal": [
         {
-          "start_line": 28,
-          "end_line": 30,
+          "start_line": 33,
+          "end_line": 33,
           "section_heading": ""
         },
         {
-          "start_line": 86,
-          "end_line": 88,
+          "start_line": 91,
+          "end_line": 91,
+          "section_heading": "Why Horizon?"
+        },
+        {
+          "start_line": 93,
+          "end_line": 93,
           "section_heading": "Why Horizon?"
         }
       ],
       "usage": [
         {
-          "start_line": 147,
-          "end_line": 149,
+          "start_line": 153,
+          "end_line": 154,
           "section_heading": "Option A: Set Up with an AI Assistant (Agent Skill)"
         },
         {
-          "start_line": 160,
-          "end_line": 163,
-          "section_heading": "Option B: CLI in 3 Steps"
-        },
-        {
-          "start_line": 175,
-          "end_line": 177,
+          "start_line": 164,
+          "end_line": 182,
           "section_heading": "Option B: CLI in 3 Steps"
         }
       ],
       "pros": [
         {
-          "start_line": 90,
-          "end_line": 95,
+          "start_line": 95,
+          "end_line": 100,
           "section_heading": "Why Horizon?"
-        },
-        {
-          "start_line": 117,
-          "end_line": 129,
-          "section_heading": "Supported Sources"
-        },
-        {
-          "start_line": 131,
-          "end_line": 139,
-          "section_heading": "Delivery Channels"
         }
       ],
       "cons": [
         {
-          "start_line": 204,
-          "end_line": 204,
+          "start_line": 162,
+          "end_line": 162,
           "section_heading": "Option B: CLI in 3 Steps"
+        },
+        {
+          "start_line": 209,
+          "end_line": 209,
+          "section_heading": "Option B: CLI in 3 Steps"
+        },
+        {
+          "start_line": 313,
+          "end_line": 313,
+          "section_heading": "Supported By"
         }
       ],
       "fit": [
         {
-          "start_line": 143,
-          "end_line": 145,
-          "section_heading": "Option A: Set Up with an AI Assistant (Agent Skill)"
+          "start_line": 120,
+          "end_line": 120,
+          "section_heading": "How It Works"
         },
         {
-          "start_line": 155,
-          "end_line": 157,
+          "start_line": 191,
+          "end_line": 191,
           "section_heading": "Option B: CLI in 3 Steps"
         }
       ]
     },
     "invariants": [
-      {
-        "kind": "command",
-        "value": "npx skills add Thysrael/Horizon --skill horizon -g",
-        "fields": [
-          "usage"
-        ]
-      },
-      {
-        "kind": "command",
-        "value": "git clone https://github.com/Thysrael/Horizon.git",
-        "fields": [
-          "usage"
-        ]
-      },
       {
         "kind": "command",
         "value": "uv sync",
@@ -148,8 +134,8 @@
         ]
       },
       {
-        "kind": "version",
-        "value": "Node.js 22.20+",
+        "kind": "command",
+        "value": "npx skills add Thysrael/Horizon --skill horizon -g",
         "fields": [
           "usage"
         ]
@@ -158,7 +144,7 @@
         "kind": "version",
         "value": "Python 3.11.5+",
         "fields": [
-          "usage"
+          "cons"
         ]
       },
       {
@@ -166,12 +152,22 @@
         "value": "Horizon",
         "fields": [
           "goal",
-          "usage"
+          "usage",
+          "pros",
+          "fit"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "uv",
+        "fields": [
+          "usage",
+          "cons"
         ]
       },
       {
         "kind": "url",
-        "value": "https://github.com/Thysrael/Horizon",
+        "value": "https://github.com/Thysrael/Horizon.git",
         "fields": [
           "usage"
         ]
@@ -185,8 +181,8 @@
       "kind": "readme",
       "slug": "thysrael/horizon",
       "path": "README.md",
-      "blob_sha": "0a93bbee3d1ae2240890c8c0d95ed33f4ac2c56f",
-      "content_sha256": "df51eeb232e8bc7b3c7fb66e591e07cc4cc86cf44264363f47a21d9bf78714f2",
+      "blob_sha": "34c7c314b0023f2b0056fccdb8deedb7ef6df1cc",
+      "content_sha256": "2481e367de1b8b3371e5928352545f46cead3b470f1a3a5b3aaeb023204a1707",
       "provider": "claude-cli-oauth",
       "interface": "claude-p",
       "cli_version": "2.1.354",
@@ -2449,154 +2445,132 @@
   },
   "0x0funky/agent-sprite-forge": {
     "content": {
-      "goal": "Agent Sprite Forge provides agent skills for Claude Code, Codex, Grok and Antigravity that turn a text request into 2D game art: character sprite sets, maps, and, per the README's v1.0 update, playable browser games such as an HD-2D boss battle, a side-scrolling level with depth, and a top-down walkable map.",
-      "usage": "Install with `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` then `claude plugin install agent-sprite-forge@agent-sprite-forge`, plus a `python -m pip install` step for Python dependencies. The documented pipeline runs master_still.py to approve one character still, then sprite_set.py to generate, gate and package a full animation set for export.",
-      "pros": "The README describes deterministic Python tools that gate, key, retime, finish and package every generated action for Godot, Aseprite or a web game, and states no API cost is required since it can instead run on your own signed-in Codex, Grok or Antigravity subscription.",
-      "cons": "Building the HD-2D boss battle and side-scrolling level features requires Blender 4.2 or newer, and the README notes the whole pipeline has so far only been tried on one Windows PC with an RTX 4090 in Chrome and Edge, so broader hardware, OS and browser compatibility is not confirmed.",
-      "fit": "This tool appears best suited to developers already using Claude Code, Codex, Grok or Antigravity who want to prototype 2D sprites and playable scenes; outputs are standalone HTML pages and exportable map/sprite data rather than a full Godot or Unity project, so it likely fits asset prototyping more than complete production pipelines."
+      "goal": "Agent Sprite Forge provides agent skills that generate 2D game art—characters, moves, maps—and, as of v1.0, complete playable browser games (HD-2D boss battles, side-scrollers, top-down maps) for Claude Code, Codex, Grok, and Antigravity CLI agents.",
+      "usage": "Install as a Claude Code plugin with `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` and `claude plugin install agent-sprite-forge@agent-sprite-forge`, or clone the repository and run `python tools/install_skills.py --apply --host codex` (or grok/agents) for other CLIs; each playable game builds to a single HTML file.",
+      "pros": "From one approved master still, it generates full action sets (idle, walk, attack, etc.) with gating, retiming, and export to Godot, Aseprite, or web formats; v1.0 adds playable HD-2D battles with breakable boss parts, depth-mapped side-scrollers, and animated top-down maps.",
+      "cons": "HD-2D battles and side-scrolling depth features require Blender 4.2 or newer; without it those modes reportedly fall back to flat plates or flat layers. The tools have apparently only been tried on one Windows PC with an RTX 4090 in Chrome and Edge, so behavior on other platforms or browsers seems unconfirmed.",
+      "fit": "Likely fits developers already using Claude Code, Codex, Grok, or Antigravity CLI agents who want AI-generated 2D sprites, maps, or prototype browser games without per-call API costs (using CLI subscription quotas); outputs appear to be web pages or data exports rather than ready-made Unity or Godot projects, so deeper engine integration may need extra work."
     },
     "summaries": {
       "en": {
-        "goal": "Agent Sprite Forge provides agent skills for Claude Code, Codex, Grok and Antigravity that turn a text request into 2D game art: character sprite sets, maps, and, per the README's v1.0 update, playable browser games such as an HD-2D boss battle, a side-scrolling level with depth, and a top-down walkable map.",
-        "usage": "Install with `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` then `claude plugin install agent-sprite-forge@agent-sprite-forge`, plus a `python -m pip install` step for Python dependencies. The documented pipeline runs master_still.py to approve one character still, then sprite_set.py to generate, gate and package a full animation set for export.",
-        "pros": "The README describes deterministic Python tools that gate, key, retime, finish and package every generated action for Godot, Aseprite or a web game, and states no API cost is required since it can instead run on your own signed-in Codex, Grok or Antigravity subscription.",
-        "cons": "Building the HD-2D boss battle and side-scrolling level features requires Blender 4.2 or newer, and the README notes the whole pipeline has so far only been tried on one Windows PC with an RTX 4090 in Chrome and Edge, so broader hardware, OS and browser compatibility is not confirmed.",
-        "fit": "This tool appears best suited to developers already using Claude Code, Codex, Grok or Antigravity who want to prototype 2D sprites and playable scenes; outputs are standalone HTML pages and exportable map/sprite data rather than a full Godot or Unity project, so it likely fits asset prototyping more than complete production pipelines."
+        "goal": "Agent Sprite Forge provides agent skills that generate 2D game art—characters, moves, maps—and, as of v1.0, complete playable browser games (HD-2D boss battles, side-scrollers, top-down maps) for Claude Code, Codex, Grok, and Antigravity CLI agents.",
+        "usage": "Install as a Claude Code plugin with `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` and `claude plugin install agent-sprite-forge@agent-sprite-forge`, or clone the repository and run `python tools/install_skills.py --apply --host codex` (or grok/agents) for other CLIs; each playable game builds to a single HTML file.",
+        "pros": "From one approved master still, it generates full action sets (idle, walk, attack, etc.) with gating, retiming, and export to Godot, Aseprite, or web formats; v1.0 adds playable HD-2D battles with breakable boss parts, depth-mapped side-scrollers, and animated top-down maps.",
+        "cons": "HD-2D battles and side-scrolling depth features require Blender 4.2 or newer; without it those modes reportedly fall back to flat plates or flat layers. The tools have apparently only been tried on one Windows PC with an RTX 4090 in Chrome and Edge, so behavior on other platforms or browsers seems unconfirmed.",
+        "fit": "Likely fits developers already using Claude Code, Codex, Grok, or Antigravity CLI agents who want AI-generated 2D sprites, maps, or prototype browser games without per-call API costs (using CLI subscription quotas); outputs appear to be web pages or data exports rather than ready-made Unity or Godot projects, so deeper engine integration may need extra work."
       },
       "ko": {
-        "goal": "Agent Sprite Forge는 Claude Code, Codex, Grok, Antigravity용 에이전트 스킬로, 텍스트 요청을 2D 게임 아트로 변환합니다: 캐릭터 스프라이트 세트, 맵, 그리고 README의 v1.0 업데이트에 따르면 HD-2D 보스전, 깊이감 있는 사이드스크롤 레벨, 위에서 내려다보는 걸어다닐 수 있는 맵과 같은 브라우저에서 플레이 가능한 게임까지 만듭니다.",
-        "usage": "`claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` 명령 이후 `claude plugin install agent-sprite-forge@agent-sprite-forge`를 실행하고, Python 의존성을 위해 `python -m pip install` 단계를 거쳐 설치합니다. 문서화된 파이프라인은 master_still.py로 캐릭터 스틸 이미지 하나를 승인한 뒤 sprite_set.py로 전체 애니메이션 세트를 생성, 검증, 패키징하여 내보냅니다.",
-        "pros": "README에 따르면 생성된 모든 동작을 Godot, Aseprite 또는 웹 게임용으로 게이트 검사, 키잉, 리타이밍, 마무리 및 패키징하는 결정론적 Python 도구들이 제공되며, 자신의 Codex, Grok 또는 Antigravity 구독 로그인으로 실행할 수 있어 API 비용이 필요하지 않다고 명시되어 있습니다.",
-        "cons": "HD-2D 보스전과 사이드스크롤 깊이감 레벨 기능을 만들려면 Blender 4.2 이상이 필요하며, README는 전체 파이프라인이 지금까지 RTX 4090이 장착된 Windows PC 한 대에서 Chrome과 Edge로만 시도되었다고 밝히고 있어 더 넓은 하드웨어, OS, 브라우저 호환성은 확인되지 않았습니다.",
-        "fit": "이 도구는 이미 Claude Code, Codex, Grok 또는 Antigravity를 사용하며 2D 스프라이트와 플레이 가능한 장면을 프로토타이핑하려는 개발자에게 적합해 보입니다. 결과물은 완전한 Godot나 Unity 프로젝트가 아니라 독립 실행형 HTML 페이지와 내보낼 수 있는 맵/스프라이트 데이터이므로, 완전한 제작 파이프라인보다는 에셋 프로토타이핑에 더 적합할 가능성이 있습니다."
+        "goal": "Agent Sprite Forge는 2D 게임 아트(캐릭터, 동작, 맵)를 생성하는 에이전트 스킬이며, v1.0부터는 Claude Code, Codex, Grok, Antigravity CLI 에이전트용으로 브라우저에서 플레이 가능한 완전한 게임(HD-2D 보스전, 사이드스크롤러, 탑다운 맵)까지 만들어 줍니다.",
+        "usage": "Claude Code 플러그인으로 설치하려면 `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` 와 `claude plugin install agent-sprite-forge@agent-sprite-forge` 를 실행하거나, 저장소를 clone한 뒤 다른 CLI에서는 `python tools/install_skills.py --apply --host codex`(또는 grok/agents)를 실행합니다. 각 플레이 가능한 게임은 단일 HTML 파일로 빌드됩니다.",
+        "pros": "승인된 하나의 마스터 스틸 이미지로부터 idle, walk, attack 등 전체 동작 세트를 게이팅과 리타이밍을 거쳐 Godot, Aseprite 또는 웹 형식으로 내보낼 수 있으며, v1.0에서는 부위가 파괴되는 보스가 있는 HD-2D 전투, 깊이감 있는 사이드스크롤러, 움직이는 탑다운 맵을 플레이 가능하게 만들어 줍니다.",
+        "cons": "HD-2D 전투와 사이드뷰의 깊이 표현 기능은 Blender 4.2 이상이 필요하며, 없을 경우 평평한 배경판이나 평면 레이어로 대체되는 것으로 보입니다. 해당 도구는 RTX 4090을 장착한 Windows PC 한 대에서 Chrome과 Edge로만 테스트된 것으로 보여, 다른 플랫폼이나 브라우저에서의 동작은 확인되지 않은 듯합니다.",
+        "fit": "이미 Claude Code, Codex, Grok 또는 Antigravity CLI 에이전트를 사용 중이며 API 호출 비용 없이(CLI 구독 할당량 사용) AI로 2D 스프라이트, 맵, 브라우저 프로토타입 게임을 만들고 싶은 개발자에게 적합해 보입니다. 다만 결과물은 완성된 Unity나 Godot 프로젝트가 아니라 웹 페이지나 데이터 내보내기 형태로 보이므로, 엔진에 깊이 통합하려면 추가 작업이 필요할 수 있습니다."
       },
       "zh-CN": {
-        "goal": "Agent Sprite Forge 为 Claude Code、Codex、Grok 和 Antigravity 提供代理技能，可将文字请求转化为 2D 游戏美术素材：角色精灵集、地图，以及根据 README 的 v1.0 更新，还能生成可在浏览器中游玩的游戏，例如 HD-2D 首领战、具有景深的横版关卡和可俯视行走的地图。",
-        "usage": "先执行 `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills`，再执行 `claude plugin install agent-sprite-forge@agent-sprite-forge`，并通过 `python -m pip install` 安装 Python 依赖完成安装。文档中的流程是先用 master_still.py 确认一张角色原画，再用 sprite_set.py 生成、校验并打包完整的动画集以供导出。",
-        "pros": "README 描述了确定性的 Python 工具，可对每个生成的动作进行把关、抠像、调时、精修和打包，输出给 Godot、Aseprite 或网页游戏使用，并说明无需 API 费用，因为可以改用你自己已登录的 Codex、Grok 或 Antigravity 订阅来运行。",
-        "cons": "要构建 HD-2D 首领战和具有景深的横版关卡功能，需要 Blender 4.2 或更新版本；README 还提到整个流程目前仅在一台配备 RTX 4090 的 Windows 电脑上，使用 Chrome 和 Edge 浏览器测试过，因此更广泛的硬件、操作系统和浏览器兼容性尚未得到确认。",
-        "fit": "该工具似乎最适合已经在使用 Claude Code、Codex、Grok 或 Antigravity 的开发者，用于快速原型化 2D 精灵和可玩场景；其输出是独立的 HTML 页面以及可导出的地图/精灵数据，而非完整的 Godot 或 Unity 项目，因此可能更适合素材原型制作，而非完整的生产流程。"
+        "goal": "Agent Sprite Forge 是一套生成 2D 游戏美术(角色、动作、地图)的智能体技能集,自 v1.0 起,还可为 Claude Code、Codex、Grok 和 Antigravity CLI 智能体生成可在浏览器中游玩的完整游戏(HD-2D Boss 战、横版过关关卡、俯视地图)。",
+        "usage": "作为 Claude Code 插件安装时运行 `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` 和 `claude plugin install agent-sprite-forge@agent-sprite-forge`;若用于其他 CLI,则克隆仓库后运行 `python tools/install_skills.py --apply --host codex`(或 grok/agents)。每个可玩游戏都会构建成单个 HTML 文件。",
+        "pros": "从一张获批的主图出发,可生成包含待机、行走、攻击等完整动作集,经过筛选和重定时后导出为 Godot、Aseprite 或网页格式;v1.0 新增了可破坏部位的 Boss HD-2D 战斗、具有景深的横版关卡以及动态俯视地图,均可直接游玩。",
+        "cons": "HD-2D 战斗和横版景深功能需要 Blender 4.2 或更高版本,据称若未安装,这两种模式会退回到平面背景或平面图层。该工具据称仅在一台搭载 RTX 4090 的 Windows 电脑上、使用 Chrome 和 Edge 测试过,在其他平台或浏览器上的表现似乎尚未得到确认。",
+        "fit": "似乎适合已经在使用 Claude Code、Codex、Grok 或 Antigravity CLI 智能体、希望在不产生按次 API 费用(使用 CLI 订阅额度)的情况下用 AI 生成 2D 精灵、地图或浏览器原型游戏的开发者。不过其产出看起来是网页或数据导出形式,而非现成的 Unity 或 Godot 项目,深度集成到引擎中可能还需额外工作。"
       },
       "es": {
-        "goal": "Agent Sprite Forge ofrece habilidades de agente para Claude Code, Codex, Grok y Antigravity que convierten una solicitud de texto en arte de juego 2D: conjuntos de sprites de personajes, mapas y, según la actualización v1.0 del README, juegos jugables en el navegador como una batalla de jefe HD-2D, un nivel lateral con profundidad y un mapa cenital explorable.",
-        "usage": "Se instala con `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills`, luego `claude plugin install agent-sprite-forge@agent-sprite-forge`, además de un paso `python -m pip install` para las dependencias de Python. El flujo documentado ejecuta master_still.py para aprobar una imagen fija del personaje y luego sprite_set.py para generar, validar y empaquetar un conjunto completo de animación para exportarlo.",
-        "pros": "El README describe herramientas Python deterministas que validan, recortan, retemporizan, terminan y empaquetan cada acción generada para Godot, Aseprite o un juego web, e indica que no se requiere coste de API porque puede funcionar con tu propia suscripción iniciada de Codex, Grok o Antigravity.",
-        "cons": "Construir las funciones de batalla HD-2D y nivel lateral con profundidad requiere Blender 4.2 o posterior, y el README señala que todo el flujo solo se ha probado hasta ahora en un único PC con Windows y una RTX 4090 en Chrome y Edge, por lo que la compatibilidad más amplia de hardware, sistema operativo y navegador no está confirmada.",
-        "fit": "Esta herramienta parece orientada a desarrolladores que ya usan Claude Code, Codex, Grok o Antigravity y quieren prototipar sprites 2D y escenas jugables; las salidas son páginas HTML independientes y datos de mapas/sprites exportables en lugar de un proyecto completo de Godot o Unity, por lo que probablemente encaje mejor en la creación de prototipos de assets que en flujos de producción completos."
+        "goal": "Agent Sprite Forge ofrece habilidades de agente que generan arte 2D para videojuegos (personajes, movimientos, mapas) y, desde la v1.0, juegos jugables completos en el navegador (combates HD-2D, niveles de desplazamiento lateral, mapas vistos desde arriba) para agentes de Claude Code, Codex, Grok y Antigravity CLI.",
+        "usage": "Para instalarlo como plugin de Claude Code, ejecute `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` y `claude plugin install agent-sprite-forge@agent-sprite-forge`; para otras CLI, clone el repositorio y ejecute `python tools/install_skills.py --apply --host codex` (o grok/agents). Cada juego jugable se compila en un único archivo HTML.",
+        "pros": "A partir de una imagen maestra aprobada, genera conjuntos completos de acciones (reposo, caminar, atacar, etc.) con control de calidad y reajuste de tiempos, exportables a Godot, Aseprite o formatos web; la v1.0 añade combates HD-2D jugables con jefes que pierden partes, niveles de desplazamiento lateral con profundidad y mapas vistos desde arriba animados.",
+        "cons": "Las funciones de combate HD-2D y de profundidad en vista lateral requieren Blender 4.2 o posterior; sin él, al parecer esos modos recurren a planos planos o capas planas. Según el repositorio, las herramientas solo se habrían probado en un PC con Windows con una RTX 4090, en Chrome y Edge, por lo que su comportamiento en otras plataformas o navegadores no parece estar confirmado.",
+        "fit": "Parece adecuado para quienes ya usan agentes de Claude Code, Codex, Grok o Antigravity CLI y desean generar sprites, mapas o prototipos de juegos en el navegador con IA sin coste por llamada a la API (usando la cuota de su propia suscripción de CLI). Sin embargo, el resultado parece ser páginas web o exportaciones de datos, no proyectos listos de Unity o Godot, por lo que integrarlo a fondo en un motor podría requerir trabajo adicional."
       },
       "ja": {
-        "goal": "Agent Sprite Forgeは、Claude Code、Codex、Grok、Antigravity向けのエージェントスキルで、テキストによる依頼を2Dゲームアートに変換します。キャラクターのスプライトセット、マップ、そしてREADMEのv1.0アップデートによれば、HD-2Dのボス戦、奥行きのあるサイドスクロールレベル、上から見下ろす歩行可能なマップといったブラウザでプレイできるゲームも作成できます。",
-        "usage": "`claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` を実行し、続いて `claude plugin install agent-sprite-forge@agent-sprite-forge` を実行、さらにPython依存関係のために `python -m pip install` の手順を行ってインストールします。文書化されたパイプラインでは、まずmaster_still.pyで1枚のキャラクター静止画を承認し、次にsprite_set.pyでアニメーションセット全体を生成・チェック・パッケージ化してエクスポートします。",
-        "pros": "READMEによれば、生成されたすべてのアクションをGodot、Aseprite、またはウェブゲーム向けにゲートチェック、キーイング、リタイミング、仕上げ、パッケージ化する決定論的なPythonツールが用意されており、自分がサインイン済みのCodex、Grok、Antigravityのサブスクリプションで動作させられるため、APIコストは不要だと記載されています。",
-        "cons": "HD-2Dのボス戦や奥行きのあるサイドスクロールレベル機能を構築するにはBlender 4.2以降が必要であり、READMEにはパイプライン全体がこれまでのところRTX 4090搭載のWindows PC1台でChromeとEdgeを使ってのみ試されたと記載されているため、より広範なハードウェア、OS、ブラウザの互換性は確認されていません。",
-        "fit": "このツールは、すでにClaude Code、Codex、Grok、Antigravityを使用していて2Dスプライトやプレイ可能なシーンを試作したい開発者に適していると考えられます。出力は完全なGodotやUnityのプロジェクトではなく、独立したHTMLページとエクスポート可能なマップ/スプライトデータであるため、完全な制作パイプラインというよりはアセットの試作用途に向いている可能性があります。"
+        "goal": "Agent Sprite Forgeは、2Dゲームアート(キャラクター、モーション、マップ)を生成するエージェントスキル群であり、v1.0からはClaude Code、Codex、Grok、Antigravity CLIエージェント向けに、ブラウザでプレイ可能な完全なゲーム(HD-2Dボス戦、サイドスクローラー、見下ろし型マップ)も生成できます。",
+        "usage": "Claude Codeプラグインとしてインストールする場合は `claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills` と `claude plugin install agent-sprite-forge@agent-sprite-forge` を実行し、他のCLIを使う場合はリポジトリをcloneしてから `python tools/install_skills.py --apply --host codex`(またはgrok/agents)を実行します。各プレイ可能ゲームは単一のHTMLファイルとしてビルドされます。",
+        "pros": "承認済みのマスター静止画1枚から、アイドル・歩行・攻撃などの動作一式をゲーティングとリタイミングを経て生成し、Godot、Aseprite、またはウェブ形式に書き出せます。v1.0では、部位破壊可能なボスがいるHD-2D戦闘、奥行きのあるサイドスクロール面、動きのある見下ろし型マップをプレイ可能な形で追加しています。",
+        "cons": "HD-2D戦闘とサイドビューの奥行き表現にはBlender 4.2以降が必要とされ、無い場合はそれらのモードが平面の背景板やフラットレイヤーに戻るとされています。このツール群はRTX 4090搭載のWindows PC 1台上でChromeとEdgeのみでしか試されていないとのことで、他のプラットフォームやブラウザでの動作は確認されていない可能性があります。",
+        "fit": "すでにClaude Code、Codex、Grok、Antigravity CLIエージェントを利用しており、API呼び出し課金なしで(CLIのサブスクリプション枠を使って)AIによる2Dスプライト、マップ、ブラウザ向けプロトタイプゲームを作りたい開発者に向いていると考えられます。ただし出力はウェブページやデータエクスポートのようであり、完成済みのUnityやGodotプロジェクトではないため、エンジンへの深い統合には追加作業が必要になる可能性があります。"
       }
     },
     "evidence": {
       "goal": [
+        {
+          "start_line": 1,
+          "end_line": 1,
+          "section_heading": "Agent Sprite Forge"
+        },
         {
           "start_line": 14,
           "end_line": 17,
           "section_heading": "Agent Sprite Forge"
         },
         {
-          "start_line": 79,
-          "end_line": 81,
+          "start_line": 85,
+          "end_line": 87,
           "section_heading": "New in v1.0: from one hero to a playable game"
         }
       ],
       "usage": [
         {
-          "start_line": 675,
-          "end_line": 679,
+          "start_line": 679,
+          "end_line": 685,
           "section_heading": "1. Install"
         },
         {
-          "start_line": 702,
-          "end_line": 727,
-          "section_heading": "2. Make the master still"
+          "start_line": 692,
+          "end_line": 696,
+          "section_heading": "1. Install"
+        },
+        {
+          "start_line": 700,
+          "end_line": 700,
+          "section_heading": "1. Install"
         }
       ],
       "pros": [
         {
-          "start_line": 661,
-          "end_line": 665,
-          "section_heading": "What's new in 0.4 — the big upgrade"
+          "start_line": 57,
+          "end_line": 58,
+          "section_heading": "One still → a whole game-ready sprite set"
         },
         {
-          "start_line": 303,
-          "end_line": 303,
-          "section_heading": "What it takes"
+          "start_line": 85,
+          "end_line": 87,
+          "section_heading": "New in v1.0: from one hero to a playable game"
+        },
+        {
+          "start_line": 97,
+          "end_line": 97,
+          "section_heading": "New in v1.0: from one hero to a playable game"
         }
       ],
       "cons": [
         {
-          "start_line": 300,
-          "end_line": 300,
+          "start_line": 306,
+          "end_line": 306,
           "section_heading": "What it takes"
         },
         {
-          "start_line": 306,
-          "end_line": 306,
+          "start_line": 312,
+          "end_line": 312,
           "section_heading": "What it takes"
         }
       ],
       "fit": [
         {
-          "start_line": 16,
-          "end_line": 16,
-          "section_heading": "Agent Sprite Forge"
+          "start_line": 307,
+          "end_line": 307,
+          "section_heading": "What it takes"
         },
         {
-          "start_line": 301,
-          "end_line": 301,
+          "start_line": 309,
+          "end_line": 309,
           "section_heading": "What it takes"
+        },
+        {
+          "start_line": 665,
+          "end_line": 665,
+          "section_heading": "What's new in 0.4 — the big upgrade"
         }
       ]
     },
     "invariants": [
-      {
-        "kind": "product",
-        "value": "Agent Sprite Forge",
-        "fields": [
-          "goal"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Claude Code",
-        "fields": [
-          "goal",
-          "fit"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Codex",
-        "fields": [
-          "goal",
-          "pros",
-          "fit"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Grok",
-        "fields": [
-          "goal",
-          "pros",
-          "fit"
-        ]
-      },
-      {
-        "kind": "product",
-        "value": "Antigravity",
-        "fields": [
-          "goal",
-          "pros",
-          "fit"
-        ]
-      },
       {
         "kind": "command",
         "value": "claude plugin marketplace add 0x0funky/agent-sprite-forge --sparse .claude-plugin skills",
@@ -2613,16 +2587,58 @@
       },
       {
         "kind": "command",
-        "value": "python -m pip install",
+        "value": "python tools/install_skills.py --apply --host codex",
         "fields": [
           "usage"
         ]
       },
       {
         "kind": "version",
-        "value": "4.2",
+        "value": "4.2 or newer",
         "fields": [
           "cons"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Agent Sprite Forge",
+        "fields": [
+          "goal"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Claude Code",
+        "fields": [
+          "goal",
+          "usage",
+          "fit"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Codex",
+        "fields": [
+          "goal",
+          "usage",
+          "fit"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Grok",
+        "fields": [
+          "goal",
+          "usage",
+          "fit"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Antigravity",
+        "fields": [
+          "goal",
+          "fit"
         ]
       }
     ],
@@ -2634,8 +2650,8 @@
       "kind": "readme",
       "slug": "0x0funky/agent-sprite-forge",
       "path": "README.md",
-      "blob_sha": "e630d6290582c49439536743e8f41d37975fd73a",
-      "content_sha256": "ed218c6fbc8c1f7d6b031df2727bc83a3f930f0c20fa8603ceda03a6034bc317",
+      "blob_sha": "ccf5552ff707e1c7976f2361c7b0ef5b8a4d6fbb",
+      "content_sha256": "f2cc19bcf65af3573ff5e0c8c8aace8c8f50fa5d5554739a4b3e4ed8b8248f14",
       "provider": "claude-cli-oauth",
       "interface": "claude-p",
       "cli_version": "2.1.354",
@@ -5151,54 +5167,54 @@
   },
   "BaaRai/ARTEX": {
     "content": {
-      "goal": "ARTEX is a self-hosted, LLM-driven autonomous penetration testing platform. A planner decomposes a goal into intents, and workers execute them with real tools, writing results into two linked graphs (an asset graph and an exploration graph) so that each finding stays bound to the assets and traffic that support it.",
-      "usage": "Quick start: run `git clone https://github.com/BaaRai/ARTEX.git`, copy `.env.example` to `.env` (setting POSTGRES_PASSWORD and ARTEX_RUNNER_TOKEN), build the images, then run `docker compose up -d`. Open http://localhost:8787 and complete /setup using the one-time setup token printed in the startup logs.",
-      "pros": "Findings can carry captured HTTP request/response evidence; autonomous actions pass through scope rules, human-in-the-loop approval gates, token/turn budgets, and a target noise governor; tool output is framed against prompt injection. It is self-hosted and model-agnostic (Anthropic, OpenAI-compatible endpoints, or local Ollama), packaged as one Go binary with the Next.js UI embedded.",
-      "cons": "The documented setup needs an extra explicit build step (`docker compose --profile build-only build artex-worker artex-egress-proxy`) because artex-worker and artex-egress-proxy are build-only services instantiated per task; skipping this step causes the first task on a fresh install to fail with a missing-image error (issue #900).",
-      "fit": "Based on the project's stated permitted-use terms, ARTEX appears aimed at operators testing systems they own or are explicitly authorized to assess (labs, internal assets, scoped bug-bounty programs), suggesting it suits teams wanting an auditable, self-hosted agentic pentest workflow rather than unauthorized scanning use cases."
+      "goal": "ARTEX is a self-hosted, LLM-driven multi-agent platform for autonomous penetration testing. A planner decomposes a goal into intents that workers execute using real tools, with results written into two linked graphs: an asset graph and a per-task exploration graph, so findings stay tied to the evidence that supports them.",
+      "usage": "Quick start: run `git clone https://github.com/BaaRai/ARTEX.git`, then `cd ARTEX`, configure `.env`, and run `docker compose build artex artex-runner` followed by `docker compose up -d`. The web UI is reached at `http://localhost:8787`, where the first visit requires a one-time setup token printed at startup.",
+      "pros": "Findings can be bound to captured request/response evidence via a recording MITM proxy and browser extension. Autonomy is paired with controls: human-in-the-loop approval gates, scope/deny rules, token and turn budgets, and a noise governor that paces requests sent to targets.",
+      "cons": "The `artex-worker` and `artex-egress-proxy` images are build-only and need an explicit separate build command; a plain `docker compose up -d --build` skips them, so the first task on a fresh install can fail with a missing-image error, documented as issue #900.",
+      "fit": "Licensed under AGPL-3.0, ARTEX appears suited for security teams or researchers conducting authorized penetration tests in self-hosted lab or organizational environments, since the documentation explicitly restricts use to owned or authorized targets."
     },
     "summaries": {
       "en": {
-        "goal": "ARTEX is a self-hosted, LLM-driven autonomous penetration testing platform. A planner decomposes a goal into intents, and workers execute them with real tools, writing results into two linked graphs (an asset graph and an exploration graph) so that each finding stays bound to the assets and traffic that support it.",
-        "usage": "Quick start: run `git clone https://github.com/BaaRai/ARTEX.git`, copy `.env.example` to `.env` (setting POSTGRES_PASSWORD and ARTEX_RUNNER_TOKEN), build the images, then run `docker compose up -d`. Open http://localhost:8787 and complete /setup using the one-time setup token printed in the startup logs.",
-        "pros": "Findings can carry captured HTTP request/response evidence; autonomous actions pass through scope rules, human-in-the-loop approval gates, token/turn budgets, and a target noise governor; tool output is framed against prompt injection. It is self-hosted and model-agnostic (Anthropic, OpenAI-compatible endpoints, or local Ollama), packaged as one Go binary with the Next.js UI embedded.",
-        "cons": "The documented setup needs an extra explicit build step (`docker compose --profile build-only build artex-worker artex-egress-proxy`) because artex-worker and artex-egress-proxy are build-only services instantiated per task; skipping this step causes the first task on a fresh install to fail with a missing-image error (issue #900).",
-        "fit": "Based on the project's stated permitted-use terms, ARTEX appears aimed at operators testing systems they own or are explicitly authorized to assess (labs, internal assets, scoped bug-bounty programs), suggesting it suits teams wanting an auditable, self-hosted agentic pentest workflow rather than unauthorized scanning use cases."
+        "goal": "ARTEX is a self-hosted, LLM-driven multi-agent platform for autonomous penetration testing. A planner decomposes a goal into intents that workers execute using real tools, with results written into two linked graphs: an asset graph and a per-task exploration graph, so findings stay tied to the evidence that supports them.",
+        "usage": "Quick start: run `git clone https://github.com/BaaRai/ARTEX.git`, then `cd ARTEX`, configure `.env`, and run `docker compose build artex artex-runner` followed by `docker compose up -d`. The web UI is reached at `http://localhost:8787`, where the first visit requires a one-time setup token printed at startup.",
+        "pros": "Findings can be bound to captured request/response evidence via a recording MITM proxy and browser extension. Autonomy is paired with controls: human-in-the-loop approval gates, scope/deny rules, token and turn budgets, and a noise governor that paces requests sent to targets.",
+        "cons": "The `artex-worker` and `artex-egress-proxy` images are build-only and need an explicit separate build command; a plain `docker compose up -d --build` skips them, so the first task on a fresh install can fail with a missing-image error, documented as issue #900.",
+        "fit": "Licensed under AGPL-3.0, ARTEX appears suited for security teams or researchers conducting authorized penetration tests in self-hosted lab or organizational environments, since the documentation explicitly restricts use to owned or authorized targets."
       },
       "ko": {
-        "goal": "ARTEX는 자체 호스팅되는 LLM 기반 자율 침투 테스트 플랫폼입니다. 플래너가 목표를 여러 의도(intent)로 분해하고, 워커가 실제 도구로 이를 실행하여 결과를 두 개의 연결된 그래프(자산 그래프와 탐색 그래프)에 기록함으로써, 각 발견 사항이 이를 뒷받침하는 자산 및 트래픽과 연결된 상태를 유지합니다.",
-        "usage": "빠른 시작: `git clone https://github.com/BaaRai/ARTEX.git`를 실행하고, `.env.example`을 `.env`로 복사한 뒤 POSTGRES_PASSWORD와 ARTEX_RUNNER_TOKEN을 설정합니다. 이미지를 빌드한 후 `docker compose up -d`를 실행합니다. http://localhost:8787 을 열고, 시작 로그에 출력된 일회용 설정 토큰으로 /setup을 완료합니다.",
-        "pros": "발견 사항에는 캡처된 HTTP 요청/응답 증거가 첨부될 수 있으며, 자율 동작은 범위 규칙, 휴먼인더루프 승인 게이트, 토큰/턴 예산, 대상 노이즈 거버너를 거칩니다. 도구 출력은 프롬프트 인젝션에 대비해 격리 처리됩니다. Anthropic, OpenAI 호환 엔드포인트 또는 로컬 Ollama를 지원하는 모델 독립적 자체 호스팅 구조이며, Next.js UI가 내장된 단일 Go 바이너리로 패키징됩니다.",
-        "cons": "artex-worker와 artex-egress-proxy는 작업마다 인스턴스화되는 빌드 전용 서비스이기 때문에, 문서화된 설치 절차에는 별도의 명시적 빌드 단계(`docker compose --profile build-only build artex-worker artex-egress-proxy`)가 필요합니다. 이 단계를 건너뛰면 신규 설치 시 첫 번째 작업이 이미지 누락 오류로 실패합니다(이슈 #900).",
-        "fit": "프로젝트에 명시된 허용 사용 조건을 근거로 볼 때, ARTEX는 자신이 소유하거나 명시적으로 테스트 권한을 부여받은 시스템(랩 환경, 내부 자산, 범위가 정해진 버그 바운티 프로그램)을 평가하려는 운영자를 대상으로 하는 것으로 보이며, 승인되지 않은 스캔 용도가 아니라 감사 가능한 자체 호스팅 에이전트 기반 침투 테스트 워크플로를 원하는 팀에 적합할 것으로 추정됩니다."
+        "goal": "ARTEX는 자체 호스팅되는 LLM 기반 멀티 에이전트 침투 테스트 플랫폼입니다. 플래너가 목표를 여러 intent로 분해하면 워커가 실제 도구를 사용해 이를 실행하며, 결과는 자산 그래프와 작업별 탐색 그래프라는 두 개의 연결된 그래프에 기록되어 발견 사항이 근거 자료와 항상 연결됩니다.",
+        "usage": "빠른 시작: `git clone https://github.com/BaaRai/ARTEX.git` 실행 후 `cd ARTEX`로 이동하고 `.env`를 설정한 다음 `docker compose build artex artex-runner`와 `docker compose up -d`를 차례로 실행합니다. 웹 UI는 `http://localhost:8787`에서 접근하며, 최초 접속 시 시작 시 출력되는 일회성 설정 토큰이 필요합니다.",
+        "pros": "기록형 MITM 프록시와 브라우저 확장을 통해 발견 사항을 실제 요청/응답 증거와 연결할 수 있습니다. 자율성에는 통제 장치가 함께 제공되는데, 휴먼인더루프 승인 게이트, 범위/거부 규칙, 토큰 및 턴 예산, 대상에 보내는 요청 속도를 조절하는 노이즈 거버너 등이 있습니다.",
+        "cons": "`artex-worker`와 `artex-egress-proxy` 이미지는 빌드 전용이라 별도의 명시적 빌드 명령이 필요합니다. 단순히 `docker compose up -d --build`만 실행하면 이 이미지들이 빌드되지 않아, 신규 설치 시 첫 작업이 이미지 누락 오류로 실패할 수 있으며 이는 이슈 #900으로 문서화되어 있습니다.",
+        "fit": "AGPL-3.0 라이선스를 따르는 ARTEX는 문서에서 소유하거나 승인받은 대상에만 사용하도록 명시적으로 제한하고 있어, 자체 호스팅 랩이나 조직 환경에서 승인된 침투 테스트를 수행하는 보안팀이나 연구자에게 적합한 것으로 보입니다."
       },
       "zh-CN": {
-        "goal": "ARTEX 是一个自托管的、由 LLM 驱动的自主渗透测试平台。规划器(planner)将目标分解为多个意图(intent),工作器(worker)使用真实工具执行这些意图,并将结果写入两个相互关联的图(资产图和探索图),从而使每个发现都与支持它的资产和流量绑定在一起。",
-        "usage": "快速开始:运行 `git clone https://github.com/BaaRai/ARTEX.git`,将 `.env.example` 复制为 `.env` 并设置 POSTGRES_PASSWORD 和 ARTEX_RUNNER_TOKEN,构建镜像后运行 `docker compose up -d`。打开 http://localhost:8787,使用启动日志中打印的一次性设置令牌完成 /setup。",
-        "pros": "发现结果可携带捕获的 HTTP 请求/响应证据;自主操作会经过范围规则、人工审批关卡、token/轮次预算以及目标噪声调控器;工具输出被加框以抵御提示注入。该平台自托管且与模型无关(支持 Anthropic、OpenAI 兼容端点或本地 Ollama),并打包为内嵌 Next.js UI 的单个 Go 二进制文件。",
-        "cons": "由于 artex-worker 和 artex-egress-proxy 是按任务实例化的仅构建服务,文档中的安装流程需要额外的显式构建步骤(`docker compose --profile build-only build artex-worker artex-egress-proxy`);跳过此步骤会导致全新安装后的第一个任务因镜像缺失错误而失败(问题 #900)。",
-        "fit": "根据项目声明的允许使用条款推断,ARTEX 似乎面向那些在自己拥有或已获明确授权测试的系统(实验环境、内部资产、范围明确的漏洞赏金计划)上使用的操作者,因此可能更适合希望获得可审计、自托管的智能体渗透测试工作流的团队,而非用于未经授权的扫描场景。"
+        "goal": "ARTEX 是一个自托管、由 LLM 驱动的多智能体渗透测试平台。规划器(planner)将目标拆解为多个 intent,由工作节点(worker)使用真实工具执行,结果写入两个相互关联的图:资产图(asset graph)和按任务划分的探索图(exploration graph),从而使发现始终与支持它的证据相绑定。",
+        "usage": "快速开始:执行 `git clone https://github.com/BaaRai/ARTEX.git`,然后 `cd ARTEX`,配置 `.env`,再依次运行 `docker compose build artex artex-runner` 与 `docker compose up -d`。通过 `http://localhost:8787` 访问网页界面,首次访问需要输入启动时打印的一次性设置令牌。",
+        "pros": "借助录制型 MITM 代理和浏览器扩展,发现可以与捕获的请求/响应证据绑定。自主执行伴随多项控制机制:人工审批关卡、作用域/拒绝规则、令牌与轮次预算,以及用于控制对目标请求速率的噪声调节器。",
+        "cons": "`artex-worker` 和 `artex-egress-proxy` 镜像为仅构建(build-only)镜像,需要单独的明确构建命令;若只执行 `docker compose up -d --build`,这些镜像不会被构建,导致全新安装后的首个任务可能因镜像缺失而失败,该问题已记录为 #900。",
+        "fit": "ARTEX 采用 AGPL-3.0 许可,文档中明确将使用范围限定于自有或已获授权的目标,因此它看起来更适合在自托管实验室或组织环境中开展经授权渗透测试的安全团队或研究人员。"
       },
       "es": {
-        "goal": "ARTEX es una plataforma de pruebas de penetración autónoma autoalojada e impulsada por LLM. Un planificador descompone un objetivo en intenciones y los workers las ejecutan con herramientas reales, escribiendo los resultados en dos grafos enlazados (un grafo de activos y un grafo de exploración) para que cada hallazgo permanezca vinculado a los activos y el tráfico que lo respaldan.",
-        "usage": "Inicio rápido: ejecute `git clone https://github.com/BaaRai/ARTEX.git`, copie `.env.example` a `.env` (configurando POSTGRES_PASSWORD y ARTEX_RUNNER_TOKEN), construya las imágenes y luego ejecute `docker compose up -d`. Abra http://localhost:8787 y complete /setup con el token de configuración único impreso en los registros de inicio.",
-        "pros": "Los hallazgos pueden llevar evidencia de solicitud/respuesta HTTP capturada; las acciones autónomas pasan por reglas de alcance, puertas de aprobación humana, presupuestos de tokens/turnos y un gobernador de ruido hacia el objetivo; la salida de las herramientas se enmarca contra inyección de prompts. Es autoalojada y agnóstica de modelo (Anthropic, endpoints compatibles con OpenAI u Ollama local), empaquetada en un único binario Go con la interfaz Next.js integrada.",
-        "cons": "La configuración documentada requiere un paso de construcción explícito adicional (`docker compose --profile build-only build artex-worker artex-egress-proxy`) porque artex-worker y artex-egress-proxy son servicios solo de construcción que se instancian por tarea; omitir este paso provoca que la primera tarea de una instalación nueva falle por una imagen faltante (incidencia #900).",
-        "fit": "A partir de los términos de uso permitido declarados por el proyecto, ARTEX parece dirigido a operadores que evalúan sistemas propios o para los que cuentan con autorización explícita (laboratorios, activos internos, programas de bug bounty con alcance definido), lo que sugiere que se adapta a equipos que buscan un flujo de pruebas de penetración agentivo, auditable y autoalojado, más que a usos de escaneo no autorizado."
+        "goal": "ARTEX es una plataforma de pruebas de penetración autónoma, multiagente y autoalojada, impulsada por LLM. Un planificador descompone un objetivo en intents que los workers ejecutan con herramientas reales, y los resultados se escriben en dos grafos vinculados: un grafo de activos y un grafo de exploración por tarea, de modo que los hallazgos permanecen ligados a la evidencia que los respalda.",
+        "usage": "Inicio rápido: ejecute `git clone https://github.com/BaaRai/ARTEX.git`, luego `cd ARTEX`, configure `.env` y ejecute `docker compose build artex artex-runner` seguido de `docker compose up -d`. La interfaz web se accede en `http://localhost:8787`, donde la primera visita requiere un token de configuración de un solo uso impreso al iniciar.",
+        "pros": "Los hallazgos pueden vincularse a evidencia de solicitud/respuesta capturada mediante un proxy MITM grabador y una extensión de navegador. La autonomía viene acompañada de controles: puertas de aprobación con humano en el bucle, reglas de alcance/denegación, presupuestos de tokens y turnos, y un regulador de ruido que ajusta el ritmo de las solicitudes enviadas a los objetivos.",
+        "cons": "Las imágenes `artex-worker` y `artex-egress-proxy` son solo de construcción y requieren un comando de compilación explícito independiente; un simple `docker compose up -d --build` las omite, por lo que la primera tarea tras una instalación nueva puede fallar con un error de imagen faltante, documentado como el issue #900.",
+        "fit": "Bajo licencia AGPL-3.0, ARTEX parece adecuado para equipos de seguridad o investigadores que realizan pruebas de penetración autorizadas en entornos de laboratorio autoalojados u organizacionales, ya que la documentación restringe explícitamente su uso a objetivos propios o autorizados."
       },
       "ja": {
-        "goal": "ARTEXはセルフホスト型のLLM駆動自律侵入テストプラットフォームです。プランナーが目標を複数のインテントに分解し、ワーカーが実際のツールでそれらを実行して、結果を二つの連結されたグラフ(アセットグラフと探索グラフ)に書き込むことで、各発見事項がそれを裏付ける資産やトラフィックと結び付いた状態を保ちます。",
-        "usage": "クイックスタート:`git clone https://github.com/BaaRai/ARTEX.git` を実行し、`.env.example` を `.env` にコピーして POSTGRES_PASSWORD と ARTEX_RUNNER_TOKEN を設定します。イメージをビルドした後 `docker compose up -d` を実行します。http://localhost:8787 を開き、起動ログに表示される一回限りのセットアップトークンを使って /setup を完了します。",
-        "pros": "発見事項にはキャプチャされたHTTPリクエスト/レスポンスの証拠を添付でき、自律的なアクションはスコープルール、ヒューマンインザループ承認ゲート、トークン/ターン予算、ターゲットノイズガバナーを経由します。ツール出力はプロンプトインジェクション対策として枠付けされます。Anthropic、OpenAI互換エンドポイント、またはローカルOllamaに対応するモデル非依存のセルフホスト構成で、Next.js UIを組み込んだ単一のGoバイナリとして提供されます。",
-        "cons": "artex-workerとartex-egress-proxyはタスクごとにインスタンス化されるビルド専用サービスであるため、文書化されたセットアップには明示的な追加ビルド手順(`docker compose --profile build-only build artex-worker artex-egress-proxy`)が必要です。この手順を省略すると、新規インストール後の最初のタスクがイメージ不足エラーで失敗します(issue #900)。",
-        "fit": "プロジェクトが明示する許可された利用条件から判断すると、ARTEXは自身が所有するシステムや明示的にテストを許可されたシステム(ラボ環境、社内資産、範囲が定められたバグバウンティプログラム)を評価する運用者を対象としているとみられ、無許可のスキャン用途ではなく、監査可能でセルフホスト型のエージェント型侵入テストワークフローを求めるチームに適していると推測されます。"
+        "goal": "ARTEXは、LLMによって駆動されるセルフホスト型のマルチエージェント侵入テストプラットフォームです。プランナーが目標を複数のintentに分解し、ワーカーが実際のツールを使ってそれらを実行します。結果は資産グラフとタスクごとの探索グラフという2つの連結したグラフに書き込まれ、発見事項が裏付けとなる証拠と常に結び付けられます。",
+        "usage": "クイックスタート: `git clone https://github.com/BaaRai/ARTEX.git` を実行し、`cd ARTEX` した後に `.env` を設定し、`docker compose build artex artex-runner` に続けて `docker compose up -d` を実行します。Web UIは `http://localhost:8787` でアクセスでき、初回アクセス時には起動時に表示される一度限りのセットアップトークンが必要です。",
+        "pros": "記録型MITMプロキシとブラウザ拡張機能により、発見事項を実際のリクエスト/レスポンス証拠に紐付けることができます。自律動作には制御機構が伴い、ヒューマンインザループの承認ゲート、スコープ/拒否ルール、トークンおよびターンの予算、ターゲットへのリクエスト速度を調整するノイズガバナーが含まれます。",
+        "cons": "`artex-worker` と `artex-egress-proxy` のイメージはビルド専用であり、別途明示的なビルドコマンドが必要です。単に `docker compose up -d --build` を実行しただけではこれらはビルドされず、新規インストール後の最初のタスクがイメージ不足エラーで失敗する可能性があり、これはissue #900として文書化されています。",
+        "fit": "AGPL-3.0ライセンスのもとで提供されるARTEXは、ドキュメントが所有または許可を得たターゲットのみへの使用を明示的に制限しているため、セルフホスト型のラボや組織環境で許可された侵入テストを行うセキュリティチームや研究者に適していると考えられます。"
       }
     },
     "evidence": {
       "goal": [
         {
           "start_line": 7,
-          "end_line": 11,
+          "end_line": 12,
           "section_heading": "ARTEX"
         },
         {
@@ -5224,6 +5240,11 @@
           "start_line": 34,
           "end_line": 43,
           "section_heading": "ARTEX"
+        },
+        {
+          "start_line": 236,
+          "end_line": 244,
+          "section_heading": "Evidence, not chat logs"
         }
       ],
       "cons": [
@@ -5231,12 +5252,22 @@
           "start_line": 61,
           "end_line": 64,
           "section_heading": "Quick start"
+        },
+        {
+          "start_line": 425,
+          "end_line": 427,
+          "section_heading": "Option 2: Docker (Compose checkout build or prebuilt GHCR image)"
         }
       ],
       "fit": [
         {
-          "start_line": 1312,
-          "end_line": 1322,
+          "start_line": 1314,
+          "end_line": 1317,
+          "section_heading": "Open source license"
+        },
+        {
+          "start_line": 1303,
+          "end_line": 1309,
           "section_heading": "Open source license"
         }
       ]
@@ -5251,15 +5282,16 @@
       },
       {
         "kind": "command",
-        "value": "docker compose up -d",
+        "value": "docker compose build artex artex-runner",
         "fields": [
           "usage"
         ]
       },
       {
         "kind": "command",
-        "value": "docker compose --profile build-only build artex-worker artex-egress-proxy",
+        "value": "docker compose up -d",
         "fields": [
+          "usage",
           "cons"
         ]
       },
@@ -5290,7 +5322,7 @@
       },
       {
         "kind": "number",
-        "value": "#900",
+        "value": "900",
         "fields": [
           "cons"
         ]
@@ -5303,8 +5335,8 @@
       "kind": "readme",
       "slug": "baarai/artex",
       "path": "README.md",
-      "blob_sha": "9aa0e4f4fca0b930ae465e3d22f329a03fbcb12b",
-      "content_sha256": "d62dd32924aa84e0be52ffc867de72918af33249a1a9fc72b1da56a7764d7eb4",
+      "blob_sha": "854fbca1927fb1cf53f01ecc949a56b73e580145",
+      "content_sha256": "af204e1a045752091902ec244b4f4aec09f9558b1d6942cec9c3c0842fc119a5",
       "provider": "claude-cli-oauth",
       "interface": "claude-p",
       "cli_version": "2.1.354",
@@ -5318,47 +5350,47 @@
   },
   "jesdga95/basalt": {
     "content": {
-      "goal": "Basalt is a local inference engine for large language models (e.g. Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, among others). It runs on NVIDIA Blackwell GPUs (sm_120, Linux/Windows x64) and on the integrated Blackwell of DGX Spark/RTX Spark (Arm64, sm_121), offloading mixture-of-experts weights that do not fit in VRAM to system RAM, optionally across multiple GPUs. The server exposes OpenAI- and Anthropic-compatible APIs.",
-      "usage": "Unpack a prebuilt release archive (v0.8.0 or newer) and run `uv sync` to set up the Python environment, or build from source with `cmake --workflow --preset release`. After downloading a model pack, start the server with `bin/basalt serve --config basalt_config.json`; `bin/basalt doctor` checks for missing driver, GPU, cuBLAS, or Python dependencies. The server then accepts OpenAI-compatible chat completion requests, e.g. via curl.",
-      "pros": "Supports a wide range of modern LLMs, reads documents and, for some models, video or images, and offers STQ-Trellis mixed-bitrate quantization packs to reduce VRAM/RAM footprint.",
-      "cons": "Requires a specific NVIDIA Blackwell GPU (compute capability 12.0/12.1) plus the CUDA 13 toolkit/cuBLAS DLLs; prebuilt Linux archives need glibc 2.38, so they do not run on Ubuntu 22.04 (glibc 2.35), which may require building from source or using a container image instead.",
-      "fit": "Appears best suited to users with compatible Blackwell-class NVIDIA hardware on Linux/Windows who want to self-host multiple large language models locally with OpenAI/Anthropic API compatibility, and likely less suitable for those on older GPUs or older Linux distributions."
+      "goal": "Basalt is a local inference engine for large language models such as Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, Hy4.1-flash, Gemma 4, GLM-5.3-Flash and others. It runs on an NVIDIA Blackwell GPU (sm_120) on Linux and Windows x64, or on the integrated Blackwell of DGX Spark/RTX Spark (Arm64, sm_121), offloading mixture-of-experts weights that exceed VRAM to system RAM, and optionally across multiple GPUs. The server exposes OpenAI- and Anthropic-compatible APIs.",
+      "usage": "To start, unpack a prebuilt release (v0.8.0+) and run `uv sync` in the folder with pyproject.toml, or build from source with `cmake --workflow --preset release`. After downloading a model pack and writing a basalt_config.json, run `bin/basalt serve --config basalt_config.json`, then send requests to the OpenAI-compatible endpoint at http://127.0.0.1:8080/v1/chat/completions.",
+      "pros": "Basalt supports many models with context windows up to 1M tokens, document and image reading, and video input for several models. STQ-Trellis quantized packs (1.50-4.00 bpw) reduce VRAM/RAM footprint for models like DeepSeek-V4.1-Flash and Qwen4-35B-A3B. The server provides OpenAI/Anthropic-compatible APIs plus a Swagger UI (/docs) and ReDoc (/redoc) reference.",
+      "cons": "Basalt requires a specific NVIDIA Blackwell GPU (compute capability 12.0 or 12.1); prebuilt Linux archives need glibc 2.38, so they reportedly do not run on Ubuntu 22.04 (glibc 2.35) without building from source. Windows users must manually install matching Visual C++ Redistributables and, in some cases, download CUDA 13 cuBLAS DLLs separately.",
+      "fit": "This suggests Basalt fits users who already own Blackwell-class NVIDIA GPUs (including DGX Spark/RTX Spark) and want to self-host large language models with an OpenAI/Anthropic-compatible local API, rather than users with older GPU architectures."
     },
     "summaries": {
       "en": {
-        "goal": "Basalt is a local inference engine for large language models (e.g. Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, among others). It runs on NVIDIA Blackwell GPUs (sm_120, Linux/Windows x64) and on the integrated Blackwell of DGX Spark/RTX Spark (Arm64, sm_121), offloading mixture-of-experts weights that do not fit in VRAM to system RAM, optionally across multiple GPUs. The server exposes OpenAI- and Anthropic-compatible APIs.",
-        "usage": "Unpack a prebuilt release archive (v0.8.0 or newer) and run `uv sync` to set up the Python environment, or build from source with `cmake --workflow --preset release`. After downloading a model pack, start the server with `bin/basalt serve --config basalt_config.json`; `bin/basalt doctor` checks for missing driver, GPU, cuBLAS, or Python dependencies. The server then accepts OpenAI-compatible chat completion requests, e.g. via curl.",
-        "pros": "Supports a wide range of modern LLMs, reads documents and, for some models, video or images, and offers STQ-Trellis mixed-bitrate quantization packs to reduce VRAM/RAM footprint.",
-        "cons": "Requires a specific NVIDIA Blackwell GPU (compute capability 12.0/12.1) plus the CUDA 13 toolkit/cuBLAS DLLs; prebuilt Linux archives need glibc 2.38, so they do not run on Ubuntu 22.04 (glibc 2.35), which may require building from source or using a container image instead.",
-        "fit": "Appears best suited to users with compatible Blackwell-class NVIDIA hardware on Linux/Windows who want to self-host multiple large language models locally with OpenAI/Anthropic API compatibility, and likely less suitable for those on older GPUs or older Linux distributions."
+        "goal": "Basalt is a local inference engine for large language models such as Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, Hy4.1-flash, Gemma 4, GLM-5.3-Flash and others. It runs on an NVIDIA Blackwell GPU (sm_120) on Linux and Windows x64, or on the integrated Blackwell of DGX Spark/RTX Spark (Arm64, sm_121), offloading mixture-of-experts weights that exceed VRAM to system RAM, and optionally across multiple GPUs. The server exposes OpenAI- and Anthropic-compatible APIs.",
+        "usage": "To start, unpack a prebuilt release (v0.8.0+) and run `uv sync` in the folder with pyproject.toml, or build from source with `cmake --workflow --preset release`. After downloading a model pack and writing a basalt_config.json, run `bin/basalt serve --config basalt_config.json`, then send requests to the OpenAI-compatible endpoint at http://127.0.0.1:8080/v1/chat/completions.",
+        "pros": "Basalt supports many models with context windows up to 1M tokens, document and image reading, and video input for several models. STQ-Trellis quantized packs (1.50-4.00 bpw) reduce VRAM/RAM footprint for models like DeepSeek-V4.1-Flash and Qwen4-35B-A3B. The server provides OpenAI/Anthropic-compatible APIs plus a Swagger UI (/docs) and ReDoc (/redoc) reference.",
+        "cons": "Basalt requires a specific NVIDIA Blackwell GPU (compute capability 12.0 or 12.1); prebuilt Linux archives need glibc 2.38, so they reportedly do not run on Ubuntu 22.04 (glibc 2.35) without building from source. Windows users must manually install matching Visual C++ Redistributables and, in some cases, download CUDA 13 cuBLAS DLLs separately.",
+        "fit": "This suggests Basalt fits users who already own Blackwell-class NVIDIA GPUs (including DGX Spark/RTX Spark) and want to self-host large language models with an OpenAI/Anthropic-compatible local API, rather than users with older GPU architectures."
       },
       "ko": {
-        "goal": "Basalt는 Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B 등 다양한 대형 언어 모델을 위한 로컬 추론 엔진으로, NVIDIA Blackwell GPU(sm_120, Linux/Windows x64) 및 DGX Spark/RTX Spark의 통합 Blackwell(Arm64, sm_121)에서 동작하며, VRAM에 들어가지 않는 MoE 전문가(expert) 가중치는 시스템 RAM으로 오프로드하고 선택적으로 여러 GPU를 사용할 수 있습니다. OpenAI 및 Anthropic 호환 API를 제공합니다.",
-        "usage": "사전 빌드된 릴리스(v0.8.0 이상) 압축을 풀고 `uv sync`로 Python 환경을 구성하거나, `cmake --workflow --preset release`로 소스에서 빌드할 수 있습니다. 모델 팩을 받은 후 `bin/basalt serve --config basalt_config.json` 명령으로 서버를 시작하며, `bin/basalt doctor`로 드라이버/GPU/cuBLAS/Python 의존성을 점검할 수 있습니다. 이후 curl 등으로 OpenAI 호환 chat completions 요청을 보낼 수 있습니다.",
-        "pros": "다양한 최신 LLM을 지원하고, 문서 및 일부 모델에서는 비디오·이미지를 읽을 수 있으며, STQ-Trellis 혼합 비트레이트 양자화 팩을 통해 VRAM/RAM 사용량을 줄일 수 있습니다.",
-        "cons": "특정 NVIDIA Blackwell GPU(compute capability 12.0/12.1)와 CUDA 13 툴킷/cuBLAS DLL이 필요하며, 사전 빌드된 Linux 아카이브는 glibc 2.38이 필요해 Ubuntu 22.04(glibc 2.35)에서는 실행되지 않아 소스 빌드나 컨테이너 이미지가 필요할 수 있습니다.",
-        "fit": "호환되는 Blackwell 계열 NVIDIA 하드웨어를 갖춘 Linux/Windows 사용자가 여러 대형 언어 모델을 로컬에서 OpenAI/Anthropic 호환 API로 운용하려는 경우에 적합할 수 있으며, 구형 GPU나 구형 Linux 배포판 사용자에게는 적합하지 않을 것으로 보입니다."
+        "goal": "Basalt는 Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, Hy4.1-flash, Gemma 4, GLM-5.3-Flash 등 다양한 대규모 언어 모델을 위한 로컬 추론 엔진입니다. Linux 및 Windows x64에서는 NVIDIA Blackwell GPU(sm_120)에서, DGX Spark/RTX Spark의 통합 Blackwell GPU(Arm64, sm_121)에서는 별도로 실행되며, VRAM에 들어가지 않는 mixture-of-experts 가중치는 시스템 RAM으로, 필요하면 여러 GPU로 분산 처리합니다. 서버는 OpenAI 및 Anthropic 호환 API를 제공합니다.",
+        "usage": "처음 사용할 때는 사전 빌드된 릴리스(v0.8.0 이상)를 압축 해제한 뒤 pyproject.toml이 있는 폴더에서 `uv sync`를 실행하거나, 소스에서 `cmake --workflow --preset release`로 빌드합니다. 모델 팩을 내려받고 basalt_config.json을 작성한 뒤 `bin/basalt serve --config basalt_config.json`을 실행하면, http://127.0.0.1:8080/v1/chat/completions 엔드포인트로 OpenAI 호환 요청을 보낼 수 있습니다.",
+        "pros": "Basalt는 최대 1M 토큰 컨텍스트, 문서 및 이미지 읽기, 일부 모델의 비디오 입력을 지원합니다. STQ-Trellis 양자화 팩(1.50~4.00 bpw)은 DeepSeek-V4.1-Flash, Qwen4-35B-A3B 같은 모델의 VRAM/RAM 사용량을 줄여줍니다. 서버는 OpenAI/Anthropic 호환 API와 함께 Swagger UI(/docs), ReDoc(/redoc) 참조 문서도 제공합니다.",
+        "cons": "Basalt는 특정 NVIDIA Blackwell GPU(컴퓨트 능력 12.0 또는 12.1)를 필요로 하며, 사전 빌드된 Linux 아카이브는 glibc 2.38이 필요해 Ubuntu 22.04(glibc 2.35)에서는 소스 빌드 없이는 실행되지 않는다고 문서에 설명되어 있습니다. Windows 사용자는 아키텍처에 맞는 Visual C++ 재배포 패키지를 직접 설치해야 하고, 경우에 따라 CUDA 13 cuBLAS DLL을 별도로 내려받아야 합니다.",
+        "fit": "이는 Basalt가 이미 Blackwell 계열 NVIDIA GPU(DGX Spark/RTX Spark 포함)를 보유하고 OpenAI/Anthropic 호환 로컬 API로 대규모 언어 모델을 직접 호스팅하려는 사용자에게 적합할 수 있음을 시사하며, 구형 GPU 아키텍처 사용자에게는 적합하지 않을 것으로 보입니다."
       },
       "zh-CN": {
-        "goal": "Basalt 是一个面向大型语言模型(如 Qwen3.8-Flash-Next、DeepSeek-V4.1-Flash、Qwen4-35B-A3B 等)的本地推理引擎,运行在 NVIDIA Blackwell GPU(sm_120,Linux/Windows x64)以及 DGX Spark/RTX Spark 的集成 Blackwell(Arm64,sm_121)上,会将无法放入显存的 MoE 专家权重卸载到系统内存,并可选择使用多块 GPU。服务器提供与 OpenAI 和 Anthropic 兼容的 API。",
-        "usage": "可以解压预编译发行版(v0.8.0 及以上)并运行 `uv sync` 配置 Python 环境,或使用 `cmake --workflow --preset release` 从源码构建。下载模型包后,通过 `bin/basalt serve --config basalt_config.json` 启动服务器,`bin/basalt doctor` 用于检查驱动、GPU、cuBLAS 和 Python 依赖是否缺失。随后可用 curl 发送与 OpenAI 兼容的 chat completions 请求。",
-        "pros": "支持多种现代大语言模型,可读取文档,部分模型支持视频/图像输入,并提供 STQ-Trellis 混合比特率量化包以降低显存/内存占用。",
-        "cons": "需要特定的 NVIDIA Blackwell GPU(计算能力 12.0/12.1)及 CUDA 13 工具包/cuBLAS DLL,预编译的 Linux 压缩包需要 glibc 2.38,因此无法在 Ubuntu 22.04(glibc 2.35)上运行,可能需要从源码构建或使用容器镜像。",
-        "fit": "对于拥有兼容 Blackwell 系列 NVIDIA 硬件、希望在 Linux/Windows 上本地托管多种大语言模型并使用 OpenAI/Anthropic 兼容 API 的用户可能较为合适,而对使用较旧 GPU 或较旧 Linux 发行版的用户可能不太适用。"
+        "goal": "Basalt 是一个面向大语言模型的本地推理引擎,支持 Qwen3.8-Flash-Next、DeepSeek-V4.1-Flash、Qwen4-35B-A3B、Hy4.1-flash、Gemma 4、GLM-5.3-Flash 等多种模型。它可在 Linux 和 Windows x64 上使用 NVIDIA Blackwell GPU(sm_120)运行,也可在 DGX Spark/RTX Spark 的集成 Blackwell GPU(Arm64, sm_121)上运行,将超出显存的混合专家(MoE)权重卸载到系统内存,并可选择跨多块 GPU 运行。服务器提供与 OpenAI 和 Anthropic 兼容的 API。",
+        "usage": "首次使用时,可解压预构建发行版(v0.8.0 及以上),在包含 pyproject.toml 的文件夹中运行 `uv sync`;也可以从源码构建,使用 `cmake --workflow --preset release`。下载模型包并编写 basalt_config.json 后,运行 `bin/basalt serve --config basalt_config.json`,即可向 http://127.0.0.1:8080/v1/chat/completions 端点发送兼容 OpenAI 的请求。",
+        "pros": "Basalt 支持最长 1M 的上下文窗口、文档与图像读取,以及部分模型的视频输入。STQ-Trellis 量化包(1.50-4.00 bpw)可降低 DeepSeek-V4.1-Flash、Qwen4-35B-A3B 等模型的显存/内存占用。服务器除提供 OpenAI/Anthropic 兼容 API 外,还附带 Swagger UI(/docs)和 ReDoc(/redoc)参考文档。",
+        "cons": "据文档说明,Basalt 需要特定的 NVIDIA Blackwell GPU(计算能力 12.0 或 12.1);预构建的 Linux 发行包需要 glibc 2.38,因此在 Ubuntu 22.04(glibc 2.35)上若不从源码构建则可能无法运行。Windows 用户需手动安装与架构匹配的 Visual C++ 可再发行组件,某些情况下还需单独下载 CUDA 13 的 cuBLAS DLL。",
+        "fit": "这似乎表明 Basalt 更适合已拥有 Blackwell 系列 NVIDIA GPU(包括 DGX Spark/RTX Spark)、希望以兼容 OpenAI/Anthropic 的本地 API 自行托管大语言模型的用户,而不太适合使用较旧 GPU 架构的用户。"
       },
       "es": {
-        "goal": "Basalt es un motor de inferencia local para grandes modelos de lenguaje (como Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, entre otros), que se ejecuta en GPU NVIDIA Blackwell (sm_120, Linux/Windows x64) y en la Blackwell integrada de DGX Spark/RTX Spark (Arm64, sm_121), descargando a la RAM del sistema los pesos de expertos de mezcla de expertos que no caben en la VRAM, y opcionalmente usando varias GPU. El servidor ofrece APIs compatibles con OpenAI y Anthropic.",
-        "usage": "Se puede descomprimir un archivo de lanzamiento precompilado (v0.8.0 o posterior) y ejecutar `uv sync` para preparar el entorno Python, o compilar desde el código fuente con `cmake --workflow --preset release`. Tras descargar un paquete de modelo, el servidor se inicia con `bin/basalt serve --config basalt_config.json`, y `bin/basalt doctor` comprueba si faltan el controlador, la GPU, cuBLAS o paquetes de Python. Después se pueden enviar solicitudes de chat completions compatibles con OpenAI, por ejemplo mediante curl.",
-        "pros": "Admite una amplia variedad de LLM modernos, puede leer documentos y, en algunos modelos, video o imágenes, y ofrece paquetes de cuantización STQ-Trellis de tasa de bits mixta para reducir el uso de VRAM/RAM.",
-        "cons": "Requiere una GPU NVIDIA Blackwell específica (capacidad de cómputo 12.0/12.1) además del kit CUDA 13/DLL de cuBLAS; los archivos precompilados de Linux necesitan glibc 2.38, por lo que no funcionan en Ubuntu 22.04 (glibc 2.35), lo que puede requerir compilar desde el código fuente o usar una imagen de contenedor.",
-        "fit": "Puede resultar adecuado para usuarios con hardware NVIDIA Blackwell compatible en Linux/Windows que deseen alojar localmente varios modelos de lenguaje grandes con APIs compatibles con OpenAI/Anthropic, y probablemente menos adecuado para quienes usan GPU más antiguas o distribuciones de Linux más antiguas."
+        "goal": "Basalt es un motor de inferencia local para modelos de lenguaje grandes como Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash, Qwen4-35B-A3B, Hy4.1-flash, Gemma 4 y GLM-5.3-Flash, entre otros. Se ejecuta en una GPU NVIDIA Blackwell (sm_120) en Linux y Windows x64, o en la Blackwell integrada de DGX Spark/RTX Spark (Arm64, sm_121), descargando a la RAM del sistema los pesos de mixture-of-experts que no caben en la VRAM, y opcionalmente en varias GPU. El servidor expone APIs compatibles con OpenAI y Anthropic.",
+        "usage": "Para empezar, descomprima una versión prediseñada (v0.8.0 o posterior) y ejecute `uv sync` en la carpeta con pyproject.toml, o compile desde el código fuente con `cmake --workflow --preset release`. Tras descargar un paquete de modelo y escribir basalt_config.json, ejecute `bin/basalt serve --config basalt_config.json` y envíe solicitudes al endpoint compatible con OpenAI en http://127.0.0.1:8080/v1/chat/completions.",
+        "pros": "Basalt admite ventanas de contexto de hasta 1M de tokens, lectura de documentos e imágenes, y entrada de vídeo en varios modelos. Los paquetes cuantizados STQ-Trellis (1.50-4.00 bpw) reducen el uso de VRAM/RAM en modelos como DeepSeek-V4.1-Flash y Qwen4-35B-A3B. El servidor ofrece, además de las APIs compatibles con OpenAI/Anthropic, una interfaz Swagger (/docs) y ReDoc (/redoc).",
+        "cons": "Según la documentación, Basalt requiere una GPU NVIDIA Blackwell específica (capacidad de cómputo 12.0 o 12.1); los archivos precompilados de Linux necesitan glibc 2.38, por lo que no se ejecutarían en Ubuntu 22.04 (glibc 2.35) sin compilar desde el código fuente. En Windows es necesario instalar manualmente el Redistribuible de Visual C++ correspondiente y, en algunos casos, descargar aparte las DLL de cuBLAS de CUDA 13.",
+        "fit": "Esto sugiere que Basalt resulta adecuado para quienes ya cuentan con GPU NVIDIA de la familia Blackwell (incluyendo DGX Spark/RTX Spark) y desean alojar localmente modelos de lenguaje con una API compatible con OpenAI/Anthropic, pero probablemente no para quienes usan arquitecturas de GPU más antiguas."
       },
       "ja": {
-        "goal": "Basalt は、Qwen3.8-Flash-Next、DeepSeek-V4.1-Flash、Qwen4-35B-A3B などの大規模言語モデル向けのローカル推論エンジンであり、NVIDIA Blackwell GPU(sm_120、Linux/Windows x64)および DGX Spark/RTX Spark の統合 Blackwell(Arm64、sm_121)上で動作し、VRAM に収まらない MoE のエキスパート重みをシステム RAM にオフロードし、必要に応じて複数の GPU を使用できます。サーバーは OpenAI および Anthropic 互換の API を提供します。",
-        "usage": "ビルド済みリリース(v0.8.0 以降)を展開して `uv sync` を実行し Python 環境を構築するか、`cmake --workflow --preset release` によりソースからビルドできます。モデルパックのダウンロード後、`bin/basalt serve --config basalt_config.json` でサーバーを起動し、`bin/basalt doctor` でドライバー、GPU、cuBLAS、Python 依存関係の不足を確認できます。その後 curl などで OpenAI 互換の chat completions リクエストを送信できます。",
-        "pros": "多様な最新 LLM をサポートし、文書を読み取れるほか、一部モデルでは動画・画像にも対応し、VRAM/RAM 使用量を削減する STQ-Trellis 混合ビットレート量子化パックが提供されています。",
-        "cons": "特定の NVIDIA Blackwell GPU(計算能力 12.0/12.1)と CUDA 13 ツールキット/cuBLAS DLL が必要であり、ビルド済み Linux アーカイブは glibc 2.38 を必要とするため Ubuntu 22.04(glibc 2.35)では動作せず、ソースからのビルドやコンテナイメージの利用が必要になる場合があります。",
-        "fit": "互換性のある Blackwell 系 NVIDIA ハードウェアを持つ Linux/Windows ユーザーが、複数の大規模言語モデルを OpenAI/Anthropic 互換 API でローカルにホストしたい場合に適している可能性がありますが、旧世代の GPU や古い Linux ディストリビューションのユーザーには適さないと考えられます。"
+        "goal": "Basalt は、Qwen3.8-Flash-Next、DeepSeek-V4.1-Flash、Qwen4-35B-A3B、Hy4.1-flash、Gemma 4、GLM-5.3-Flash など複数の大規模言語モデルに対応したローカル推論エンジンです。Linux および Windows x64 では NVIDIA Blackwell GPU(sm_120)上で、DGX Spark/RTX Spark の統合 Blackwell GPU(Arm64, sm_121)上でも動作し、VRAM に収まらない mixture-of-experts の重みはシステム RAM に、必要に応じて複数 GPU にも分散します。サーバーは OpenAI および Anthropic 互換 API を提供します。",
+        "usage": "初回利用時は、事前ビルド済みリリース(v0.8.0 以降)を展開し、pyproject.toml のあるフォルダで `uv sync` を実行するか、ソースから `cmake --workflow --preset release` でビルドします。モデルパックをダウンロードして basalt_config.json を用意した後、`bin/basalt serve --config basalt_config.json` を実行すると、http://127.0.0.1:8080/v1/chat/completions の OpenAI 互換エンドポイントにリクエストを送れます。",
+        "pros": "Basalt は最大 1M トークンのコンテキスト、文書・画像の読み取り、一部モデルでの動画入力に対応しています。STQ-Trellis 量子化パック(1.50〜4.00 bpw)は DeepSeek-V4.1-Flash や Qwen4-35B-A3B などの VRAM/RAM 使用量を削減します。サーバーは OpenAI/Anthropic 互換 API に加えて、Swagger UI(/docs)と ReDoc(/redoc)のリファレンスも備えています。",
+        "cons": "文書によれば、Basalt は特定の NVIDIA Blackwell GPU(計算能力 12.0 または 12.1)を必要とし、事前ビルド済みの Linux アーカイブは glibc 2.38 を要するため、Ubuntu 22.04(glibc 2.35)ではソースからビルドしない限り動作しないとされています。Windows では、アーキテクチャに対応した Visual C++ 再頒布可能パッケージを手動でインストールする必要があり、場合によっては CUDA 13 の cuBLAS DLL を別途ダウンロードする必要があります。",
+        "fit": "このことから、Basalt はすでに Blackwell 系の NVIDIA GPU(DGX Spark/RTX Spark を含む)を所有し、OpenAI/Anthropic 互換のローカル API で大規模言語モデルを自前でホストしたいユーザーに適しており、旧世代の GPU アーキテクチャを使うユーザーにはあまり適さないと考えられます。"
       }
     },
     "evidence": {
@@ -5371,26 +5403,36 @@
       ],
       "usage": [
         {
-          "start_line": 49,
-          "end_line": 52,
+          "start_line": 42,
+          "end_line": 51,
           "section_heading": "Quick start"
         },
         {
-          "start_line": 59,
-          "end_line": 60,
+          "start_line": 56,
+          "end_line": 59,
           "section_heading": "Quick start"
         },
         {
           "start_line": 105,
-          "end_line": 107,
+          "end_line": 116,
           "section_heading": "Quick start"
         }
       ],
       "pros": [
         {
-          "start_line": 146,
+          "start_line": 132,
+          "end_line": 144,
+          "section_heading": "Models"
+        },
+        {
+          "start_line": 148,
           "end_line": 148,
           "section_heading": "Models"
+        },
+        {
+          "start_line": 126,
+          "end_line": 126,
+          "section_heading": "Quick start"
         }
       ],
       "cons": [
@@ -5402,6 +5444,11 @@
         {
           "start_line": 30,
           "end_line": 30,
+          "section_heading": "Requirements"
+        },
+        {
+          "start_line": 31,
+          "end_line": 34,
           "section_heading": "Requirements"
         }
       ],
@@ -5419,14 +5466,6 @@
       ]
     },
     "invariants": [
-      {
-        "kind": "product",
-        "value": "Basalt",
-        "fields": [
-          "goal",
-          "usage"
-        ]
-      },
       {
         "kind": "command",
         "value": "uv sync",
@@ -5449,8 +5488,8 @@
         ]
       },
       {
-        "kind": "command",
-        "value": "bin/basalt doctor",
+        "kind": "url",
+        "value": "http://127.0.0.1:8080/v1/chat/completions",
         "fields": [
           "usage"
         ]
@@ -5463,10 +5502,51 @@
         ]
       },
       {
-        "kind": "number",
-        "value": "12.0",
+        "kind": "version",
+        "value": "sm_120",
         "fields": [
-          "cons"
+          "goal"
+        ]
+      },
+      {
+        "kind": "version",
+        "value": "sm_121",
+        "fields": [
+          "goal"
+        ]
+      },
+      {
+        "kind": "number",
+        "value": "1M",
+        "fields": [
+          "pros"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Basalt",
+        "fields": [
+          "goal",
+          "usage",
+          "pros",
+          "cons",
+          "fit"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "DeepSeek-V4.1-Flash",
+        "fields": [
+          "goal",
+          "pros"
+        ]
+      },
+      {
+        "kind": "product",
+        "value": "Qwen4-35B-A3B",
+        "fields": [
+          "goal",
+          "pros"
         ]
       }
     ],
@@ -5477,8 +5557,8 @@
       "kind": "readme",
       "slug": "jesdga95/basalt",
       "path": "README.md",
-      "blob_sha": "deb6c028ddf485633d623bb32f55aa94091b6f6b",
-      "content_sha256": "7c8b68d8e2c7fc98922dd97aeb76d63ff8ef769240eea30eb01863e95cdfedb5",
+      "blob_sha": "ab5e77f08537fbfb9ef83d7c3e087e172268d0bb",
+      "content_sha256": "ec9b7b8af0e86006a5826efe23c3ce22a7c83bc6e5d684a94e3a3ef6994bfeab",
       "provider": "claude-cli-oauth",
       "interface": "claude-p",
       "cli_version": "2.1.354",
