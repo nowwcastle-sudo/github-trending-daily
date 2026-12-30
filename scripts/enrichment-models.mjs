@@ -13,6 +13,8 @@ export function isEnrichmentModel(value) {
     || isCodexCliEnrichmentModel(value);
 }
 
+export const CLAUDE_SUMMARY_AUTH_METHODS = Object.freeze(["oauth_token", "claude.ai"]);
+
 export const CLAUDE_SUMMARY_PRODUCER_PROFILE = Object.freeze({
   provider: "claude-cli-oauth",
   interface: "claude-p",
@@ -20,6 +22,13 @@ export const CLAUDE_SUMMARY_PRODUCER_PROFILE = Object.freeze({
   api_provider: "firstParty",
   model: DEFAULT_ENRICHMENT_MODEL,
 });
+
+export const CLAUDE_SUMMARY_PRODUCER_PROFILES = Object.freeze(
+  CLAUDE_SUMMARY_AUTH_METHODS.map(auth_method => Object.freeze({
+    ...CLAUDE_SUMMARY_PRODUCER_PROFILE,
+    auth_method,
+  })),
+);
 
 export const CODEX_SUMMARY_PRODUCER_PROFILE = Object.freeze({
   provider: "codex-cli",
@@ -37,6 +46,6 @@ export function isSupportedSummaryProducer(value) {
   if (!value || Array.isArray(value) || typeof value !== "object"
       || Object.keys(value).sort().join("\0") !== [...SUMMARY_PRODUCER_KEYS].sort().join("\0")
       || !/^\d+\.\d+\.\d+$/.test(value.cli_version)) return false;
-  return [CLAUDE_SUMMARY_PRODUCER_PROFILE, CODEX_SUMMARY_PRODUCER_PROFILE]
+  return [...CLAUDE_SUMMARY_PRODUCER_PROFILES, CODEX_SUMMARY_PRODUCER_PROFILE]
     .some(profile => Object.entries(profile).every(([key, expected]) => value[key] === expected));
 }

@@ -33,7 +33,7 @@ function validV3Source(value, repository) {
     && value.provider === "claude-cli-oauth"
     && value.interface === "claude-p"
     && /^\d+\.\d+\.\d+$/.test(value.cli_version)
-    && value.auth_method === "oauth_token"
+    && (value.auth_method === "oauth_token" || value.auth_method === "claude.ai")
     && value.api_provider === "firstParty"
     && value.model === "claude-sonnet-5"
     && value.schema_version === 3

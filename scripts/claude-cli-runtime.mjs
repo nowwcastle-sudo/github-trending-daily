@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { parseJsonStrict } from "./build-pages-artifact.mjs";
 
 export const MAX_CLAUDE_STDIN_BYTES = 8 * 1024 * 1024;
+export const CLAUDE_OAUTH_AUTH_METHODS = Object.freeze(["oauth_token", "claude.ai"]);
 export const CLAUDE_REQUEST_FAILURE_CODES = Object.freeze([
   "CLAUDE_AUTH_FAILED",
   "CLAUDE_OUTPUT_LIMIT",
@@ -224,7 +225,7 @@ export async function runClaudeOAuthPreflight({
     throw new Error("Claude CLI OAuth preflight failed");
   }
   const auth = parseJsonStrict(Buffer.from(authResult.stdout, "utf8"), "Claude CLI auth status", MAX_AUTH_OUTPUT_BYTES);
-  if (auth?.loggedIn !== true || auth.authMethod !== "oauth_token" || auth.apiProvider !== "firstParty") {
+  if (auth?.loggedIn !== true || !CLAUDE_OAUTH_AUTH_METHODS.includes(auth.authMethod) || auth.apiProvider !== "firstParty") {
     throw new Error("Claude CLI must use a first-party OAuth subscription session");
   }
   return { version: version.text, authMethod: auth.authMethod, apiProvider: auth.apiProvider };
