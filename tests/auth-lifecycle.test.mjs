@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-
-await import("../auth-lifecycle.js");
-
-const AuthLifecycle = globalThis.AuthLifecycle;
+import { AuthLifecycle, create } from "../src/auth-lifecycle.js";
 
 function eventTarget() {
   const listeners = new Map();
@@ -49,7 +46,7 @@ test("BFCache hide preserves resources and restore runs once", () => {
 test("real discard runs once and stop removes both listeners idempotently", () => {
   const target = eventTarget();
   const calls = [];
-  const lifecycle = AuthLifecycle.create({
+  const lifecycle = create({
     target,
     onDiscard: () => calls.push("discard"),
     onRestore: () => calls.push("restore"),
@@ -70,7 +67,7 @@ test("real discard runs once and stop removes both listeners idempotently", () =
 test("only exact false pagehide discards resources", () => {
   const target = eventTarget();
   const calls = [];
-  const lifecycle = AuthLifecycle.create({
+  const lifecycle = create({
     target,
     onDiscard: () => calls.push("discard"),
     onRestore: () => calls.push("restore"),

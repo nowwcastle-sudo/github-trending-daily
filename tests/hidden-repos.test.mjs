@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { HiddenRepos, filterRepos as filterFavoriteRepos } from "../src/favorites.js";
+import { createController } from "../src/favorite-sync.js";
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -10,22 +12,14 @@ function memoryStorage(initial = {}) {
   };
 }
 
-async function loadHiddenRepos() {
-  await import("../favorites.js");
-  await import("../hidden-repos.js");
-  return globalThis.HiddenRepos;
-}
-
-test("hiding a repository persists across a browser reload", async () => {
-  const HiddenRepos = await loadHiddenRepos();
+test("hiding a repository persists across a browser reload", () => {
   const storage = memoryStorage();
 
   assert.deepEqual(HiddenRepos.hide(storage, "owner/project"), ["owner/project"]);
   assert.deepEqual(HiddenRepos.read(storage), ["owner/project"]);
 });
 
-test("a hidden repository can be restored without changing other hidden entries", async () => {
-  const HiddenRepos = await loadHiddenRepos();
+test("a hidden repository can be restored without changing other hidden entries", () => {
   const storage = memoryStorage();
   HiddenRepos.hide(storage, "owner/one");
   HiddenRepos.hide(storage, "owner/two");
@@ -34,16 +28,14 @@ test("a hidden repository can be restored without changing other hidden entries"
   assert.deepEqual(HiddenRepos.read(storage), ["owner/two"]);
 });
 
-test("all hidden repositories can be restored in one action", async () => {
-  const HiddenRepos = await loadHiddenRepos();
+test("all hidden repositories can be restored in one action", () => {
   const storage = memoryStorage({ "gh-hidden-repos-v1": '["owner/one","owner/two"]' });
 
   assert.deepEqual(HiddenRepos.restoreAll(storage), []);
   assert.deepEqual(HiddenRepos.read(storage), []);
 });
 
-test("hiding a 501st repository fails without replacing an existing entry", async () => {
-  const HiddenRepos = await loadHiddenRepos();
+test("hiding a 501st repository fails without replacing an existing entry", () => {
   const full = Array.from({ length: 500 }, (_, index) => `owner/repo-${index}`);
   const storage = memoryStorage({ "gh-hidden-repos-v1": JSON.stringify(full) });
 
@@ -51,17 +43,15 @@ test("hiding a 501st repository fails without replacing an existing entry", asyn
   assert.deepEqual(HiddenRepos.read(storage), full);
 });
 
-test("hidden membership wins over favorites without deleting favorite state", async () => {
-  const HiddenRepos = await loadHiddenRepos();
+test("hidden membership wins over favorites without deleting favorite state", () => {
   const repos = [{ slug: "owner/one" }, { slug: "owner/two" }];
-  const favorites = globalThis.Favorites.filterRepos(repos, new Set(["owner/one", "owner/two"]), true);
+  const favorites = filterFavoriteRepos(repos, new Set(["owner/one", "owner/two"]), true);
 
   assert.deepEqual(HiddenRepos.filterRepos(favorites, new Set(["owner/one"])), [{ slug: "owner/two" }]);
   assert.deepEqual(favorites, repos);
 });
 
-test("invalid, duplicate, corrupt, and denied storage values fail closed", async () => {
-  const HiddenRepos = await loadHiddenRepos();
+test("invalid, duplicate, corrupt, and denied storage values fail closed", () => {
   const storage = memoryStorage({ "gh-hidden-repos-v1": '["owner/one","bad","owner/one"]' });
 
   assert.deepEqual(HiddenRepos.read(storage), ["owner/one"]);
@@ -71,8 +61,7 @@ test("invalid, duplicate, corrupt, and denied storage values fail closed", async
   assert.deepEqual(HiddenRepos.read({ getItem() { throw new Error("denied"); } }), []);
 });
 
-test("a denied write never reports an unpersisted hidden state", async () => {
-  const HiddenRepos = await loadHiddenRepos();
+test("a denied write never reports an unpersisted hidden state", () => {
   const storage = {
     getItem() { return "[]"; },
     setItem() { throw new Error("quota exceeded"); },
@@ -83,8 +72,6 @@ test("a denied write never reports an unpersisted hidden state", async () => {
 });
 
 test("favorite account switches leave browser-local hidden repositories untouched", async () => {
-  const HiddenRepos = await loadHiddenRepos();
-  const { createController } = await import("../favorite-sync.js").then(() => globalThis.FavoriteSync);
   const storage = memoryStorage();
   HiddenRepos.hide(storage, "owner/private-choice");
   const cloud = {

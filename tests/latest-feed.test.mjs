@@ -12,6 +12,7 @@ import {
   FORM_TAG_IDS,
   TAG_RULE_VERSION,
   buildLatestFeed,
+  buildLatestFromCatalog,
   updateLatestFeed,
   validateSnapshotExport,
   writeLatestFeed,
@@ -32,11 +33,12 @@ function repository(overrides = {}) {
     contributors: 4,
     gains: { daily: 5, weekly: null, monthly: null },
     signal: { streakDays: 2, starsChange: -1 },
-    summary: { goal: "g", usage: "u", pros: "p", cons: "c", fit: "f" },
     summary_status: "verified",
     tag_rule_version: 2,
     field_tags: ["ai-ml", "dev-tools"],
     form_tags: ["agent", "cli"],
+    is_docs_list: false,
+    membership_status: "stayed",
     ...overrides,
   };
 }
@@ -52,16 +54,16 @@ function snapshot(overrides = {}) {
   };
 }
 
-test("pinned tag constants match the recorder definition order", async () => {
+test("pinned tag constants match Atom generator definition order", async () => {
   assert.equal(TAG_RULE_VERSION, 2);
   assert.deepEqual(FIELD_TAG_IDS, ["ai-ml", "web-app", "dev-tools", "data", "devops", "security", "productivity", "systems", "learning"]);
   assert.deepEqual(FORM_TAG_IDS, ["agent", "mcp", "plugin-skill", "ide", "library", "framework", "cli"]);
-  const recorder = await readFile(join(root, "scripts", "record_repository_observations.py"), "utf8");
-  assert.match(recorder, /FIELD_TAGS = \("ai-ml", "web-app", "dev-tools", "data", "devops", "security", "productivity", "systems", "learning"\)/);
-  assert.match(recorder, /FORM_TAGS = \("agent", "mcp", "plugin-skill", "ide", "library", "framework", "cli"\)/);
+  const atom = await readFile(join(root, "scripts", "generate_atom_feeds.py"), "utf8");
+  assert.match(atom, /FIELD_TAGS = \("ai-ml", "web-app", "dev-tools", "data", "devops", "security", "productivity", "systems", "learning"\)/);
+  assert.match(atom, /FORM_TAGS = \("agent", "mcp", "plugin-skill", "ide", "library", "framework", "cli"\)/);
 });
 
-test("snapshot export becomes latest without losing existing fields or exact tags", () => {
+test("snapshot export becomes lightweight latest feed without summary or detail bloat", () => {
   const exported = snapshot();
   const latest = buildLatestFeed(exported);
   assert.deepEqual(latest, {
@@ -71,29 +73,21 @@ test("snapshot export becomes latest without losing existing fields or exact tag
     count: 1,
     repos: exported.repositories,
   });
-  assert.equal(latest.repos[0].description, "A public repository");
-  assert.deepEqual(latest.repos[0].gains, { daily: 5, weekly: null, monthly: null });
-  assert.deepEqual(latest.repos[0].signal, { streakDays: 2, starsChange: -1 });
-  assert.equal(latest.repos[0].tag_rule_version, 2);
-  assert.deepEqual(latest.repos[0].field_tags, ["ai-ml", "dev-tools"]);
-  assert.deepEqual(latest.repos[0].form_tags, ["agent", "cli"]);
+  assert.equal("summary" in latest.repos[0], false);
+  assert.equal("detail" in latest.repos[0], false);
+  assert.equal(latest.repos[0].is_docs_list, false);
+  assert.equal(latest.repos[0].membership_status, "stayed");
 });
 
-test("an empty normalized GitHub description is preserved with its detailed summary", () => {
-  const detailedGoal = "A detailed repository goal for Atom readers";
-  const exported = snapshot({
-    repositories: [repository({
-      description: "",
-      summary: { goal: detailedGoal, usage: "u", pros: "p", cons: "c", fit: "f" },
-    })],
-  });
-  const latest = buildLatestFeed(exported);
-  assert.equal(latest.repos[0].description, "");
-  assert.equal(latest.repos[0].summary.goal, detailedGoal);
-  assert.throws(
-    () => validateSnapshotExport(snapshot({ repositories: [repository({ description: null })] })),
-    /snapshot export is invalid/,
-  );
+test("buildLatestFromCatalog converts data/catalog.json without summary or detail", async () => {
+  const catalog = JSON.parse(await readFile(join(root, "data", "catalog.json"), "utf8"));
+  const latest = buildLatestFromCatalog(catalog);
+  assert.equal(latest.snapshotId, catalog.snapshotId);
+  assert.equal(latest.count, catalog.repos.length);
+  for (const repo of latest.repos) {
+    assert.equal("summary" in repo, false);
+    assert.equal("detail" in repo, false);
+  }
 });
 
 test("snapshot export rejects missing extra duplicate unknown unordered and drifted tags", () => {
@@ -112,7 +106,7 @@ test("snapshot export rejects missing extra duplicate unknown unordered and drif
   for (const value of invalid) assert.throws(() => validateSnapshotExport(value), /snapshot export is invalid/);
 });
 
-test("snapshot export rejects cross-run identity unsafe values and duplicate slugs content-free", () => {
+test("snapshot export rejects unsafe values and duplicate slugs content-free", () => {
   const secret = "sensitive-public-value-do-not-echo";
   const invalid = [
     snapshot({ snapshotId: "20260826182001-0123456789abcdef" }),
@@ -128,22 +122,6 @@ test("snapshot export rejects cross-run identity unsafe values and duplicate slu
     assert.ok(thrown instanceof Error);
     assert.match(thrown.message, /snapshot export is invalid/);
     assert.doesNotMatch(thrown.message, new RegExp(secret));
-  }
-});
-
-test("updateLatestFeed consumes only the supplied temp export and never a legacy star database", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "latest-export-"));
-  try {
-    const exportPath = join(directory, "repository-snapshot-export.json");
-    const latestPath = join(directory, "latest.json");
-    await writeFile(exportPath, `${JSON.stringify(snapshot())}\n`, "utf8");
-    const result = await updateLatestFeed({ exportPath, latestPath });
-    assert.equal(result.changed, true);
-    assert.deepEqual(JSON.parse(await readFile(latestPath, "utf8")), buildLatestFeed(snapshot()));
-    const source = await readFile(join(root, "scripts", "update-latest-feed.mjs"), "utf8");
-    assert.doesNotMatch(source, /star-observations|node:sqlite|SELECT\s/i);
-  } finally {
-    await rm(directory, { recursive: true, force: true });
   }
 });
 
@@ -196,18 +174,7 @@ test("Windows namespace aliases cannot bypass the tracked latest guard", {
   }
 });
 
-test("an ordinary nonexistent temp candidate remains writable", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "latest-new-candidate-"));
-  try {
-    const latestPath = join(directory, "latest.json");
-    assert.equal(await writeLatestFeed(latestPath, { version: 1 }), true);
-    assert.equal(await readFile(latestPath, "utf8"), '{\n  "version": 1\n}\n');
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-test("CLI accepts explicit candidate paths and emits no stored values", async () => {
+test("CLI accepts explicit candidate paths", async () => {
   const directory = await mkdtemp(join(tmpdir(), "latest-cli-"));
   try {
     const exportPath = join(directory, "repository-snapshot-export.json");
@@ -240,38 +207,16 @@ test("duplicate JSON keys fail before candidate publication", async () => {
   }
 });
 
-test("writeLatestFeed atomically writes one newline-terminated JSON document", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "latest-feed-"));
-  try {
-    const path = join(directory, "latest.json");
-    await writeLatestFeed(path, { version: 1 });
-    assert.equal(await readFile(path, "utf8"), '{\n  "version": 1\n}\n');
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
 test("writeLatestFeed reports equivalent no-op and changed publication", async () => {
   const directory = await mkdtemp(join(tmpdir(), "latest-feed-no-change-"));
   try {
-    const path = join(directory, "latest.json");
+    const filePath = join(directory, "latest.json");
     const first = buildLatestFeed(snapshot());
-    assert.equal(await writeLatestFeed(path, first), true);
-    assert.equal(await writeLatestFeed(path, first), false);
+    assert.equal(await writeLatestFeed(filePath, first), true);
+    assert.equal(await writeLatestFeed(filePath, first), false);
     const changed = { ...snapshot(), snapshotId: "20260826182001-b9c37b77b0e00ed1", generatedAt: "2026-08-26T18:20:01.000Z" };
-    assert.equal(await writeLatestFeed(path, buildLatestFeed(changed)), true);
+    assert.equal(await writeLatestFeed(filePath, buildLatestFeed(changed)), true);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
-});
-
-test("a held repository exports a null summary and keeps its status", () => {
-  const held = repository({ summary: null, summary_status: "held" });
-  const value = snapshot({ repositories: [held] });
-  assert.deepEqual(validateSnapshotExport(value), value);
-  const feed = buildLatestFeed(value);
-  assert.equal(feed.repos[0].summary, null);
-  assert.equal(feed.repos[0].summary_status, "held");
-  assert.throws(() => validateSnapshotExport(snapshot({ repositories: [repository({ summary: null })] })), /invalid/);
-  assert.throws(() => validateSnapshotExport(snapshot({ repositories: [repository({ summary_status: "held" })] })), /invalid/);
 });

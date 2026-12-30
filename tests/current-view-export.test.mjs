@@ -1,28 +1,18 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
-import vm from "node:vm";
-
-
-async function loadCurrentViewExport() {
-  const source = await readFile(new URL("../current-view-export.js", import.meta.url), "utf8");
-  const context = { globalThis: null, Map, URL };
-  context.globalThis = context;
-  vm.runInNewContext(source, context);
-  return context.CurrentViewExport;
-}
-
-async function loadUiMotion() {
-  const source = await readFile(new URL("../ui-motion.js", import.meta.url), "utf8");
-  const context = { globalThis: null };
-  context.globalThis = context;
-  vm.runInNewContext(source, context);
-  return context.UiMotion;
-}
-
-const CurrentViewExport = await loadCurrentViewExport();
-const UiMotion = await loadUiMotion();
-
+import {
+  buildModel,
+  buildShareUrl,
+  buildSourceUrl,
+  copyText,
+  csvCell,
+  downloadText,
+  fileName,
+  formulaRisk,
+  toCsv,
+  toJson,
+} from "../src/export.js";
+import { periodGain } from "../src/ui-motion.js";
 
 function repository(slug, overrides = {}) {
   return {
@@ -53,6 +43,7 @@ function modelOptions(repositories) {
       fields: ["dev-tools"],
       forms: ["cli"],
       excludeAi: true,
+      excludeDocs: false,
       newOnly: false,
       q: "export",
       sort: "stars",
@@ -60,7 +51,7 @@ function modelOptions(repositories) {
     sourceUrl: "https://example.test/trending/?period=weekly&sort=stars&view=favorites&lang=JavaScript&field=dev-tools&tag=cli&exclude=ai&q=export",
     exportedAt: "2026-08-26T12:34:56.789Z",
     membershipStatus,
-    gainOf: repo => repo.slug === "owner/second" ? 22 : 11,
+    gainOf: repo => (repo.slug === "owner/second" ? 22 : 11),
   };
 }
 
@@ -81,13 +72,13 @@ test("membership output uses only the canonical public statuses", () => {
     ["owner/stayed", "stayed"],
   ]);
 
-  const model = CurrentViewExport.buildModel(options);
+  const model = buildModel(options);
   assert.deepEqual(
     model.repositories.map(repo => repo.membershipStatus),
     ["baseline_present", "baseline_present", "new", "reentered", "stayed"],
   );
-  const json = CurrentViewExport.toJson(model);
-  const csv = CurrentViewExport.toCsv(model);
+  const json = toJson(model);
+  const csv = toCsv(model);
   assert.equal((json.match(/"membershipStatus": "baseline_present"/g) ?? []).length, 2);
   assert.doesNotMatch(json, /"membershipStatus": "baseline"/);
   assert.equal((csv.match(/,baseline_present\r\n/g) ?? []).length, 2);
@@ -102,30 +93,42 @@ test("membership export fails closed for missing or unknown status", () => {
       ? new Map()
       : new Map([["owner/repo", status]]);
     assert.throws(
-      () => CurrentViewExport.buildModel(options),
+      () => buildModel(options),
       /membership status is invalid/,
     );
   }
 });
 
-test("new-only export state allows only the exact membership=new URL value", () => {
+test("new-only and excludeDocs export states allow only whitelisted URL values", () => {
   const repositories = [repository("owner/repo")];
   const options = modelOptions(repositories);
-  options.state = { ...options.state, newOnly: true };
-  options.sourceUrl = "https://example.test/trending/?membership=new";
+  options.state = { ...options.state, newOnly: true, excludeDocs: true };
+  options.sourceUrl = "https://example.test/trending/?membership=new&exclude=ai,docs";
 
-  const model = CurrentViewExport.buildModel(options);
+  const model = buildModel(options);
   assert.equal(model.filters.newOnly, true);
-  assert.equal(model.sourceUrl, "https://example.test/trending/?membership=new");
+  assert.equal(model.filters.excludeDocs, true);
+  assert.equal(model.sourceUrl, "https://example.test/trending/?membership=new&exclude=ai,docs");
 
   const location = { origin: "https://example.test", pathname: "/trending/" };
   assert.equal(
-    CurrentViewExport.buildSourceUrl(location, options.state, () => "?membership=new"),
-    "https://example.test/trending/?membership=new",
+    buildSourceUrl(location, options.state, () => "?membership=new&exclude=docs"),
+    "https://example.test/trending/?membership=new&exclude=docs",
   );
-  for (const query of ["?membership=stayed", "?membership=", "?membership=NEW", "?membership=new&membership=new"]) {
+  assert.equal(
+    buildShareUrl(location, options.state, () => "?exclude=ai,docs"),
+    "https://example.test/trending/?exclude=ai,docs",
+  );
+  for (const query of [
+    "?membership=stayed",
+    "?membership=",
+    "?membership=NEW",
+    "?membership=new&membership=new",
+    "?exclude=other",
+    "?exclude=ai&exclude=docs",
+  ]) {
     assert.throws(
-      () => CurrentViewExport.buildSourceUrl(location, options.state, () => query),
+      () => buildSourceUrl(location, options.state, () => query),
       /whitelisted/,
     );
   }
@@ -133,8 +136,8 @@ test("new-only export state allows only the exact membership=new URL value", () 
 
 test("model preserves the exact visible order and exposes only the public contract", () => {
   const visible = [repository("owner/second"), repository("owner/first")];
-  const model = CurrentViewExport.buildModel(modelOptions(visible));
-  const serialized = CurrentViewExport.toJson(model);
+  const model = buildModel(modelOptions(visible));
+  const serialized = toJson(model);
   const plainModel = JSON.parse(serialized);
 
   assert.equal(plainModel.schemaVersion, 1);
@@ -147,6 +150,7 @@ test("model preserves the exact visible order and exposes only the public contra
     field: ["dev-tools"],
     tag: ["cli"],
     excludeAi: true,
+    excludeDocs: false,
     newOnly: false,
     q: "export",
     sort: "stars",
@@ -158,10 +162,9 @@ test("model preserves the exact visible order and exposes only the public contra
     "slug", "name", "description", "language", "topics", "stars", "forks", "issues",
     "contributors", "periodGain", "pushedAt", "latestRelease", "membershipStatus",
   ]);
-  const parsed = plainModel;
   for (const privateName of ["uid", "favorites", "hidden", "localStorage"]) {
-    assert.equal(Object.hasOwn(parsed, privateName), false);
-    assert.equal(Object.hasOwn(parsed.filters, privateName), false);
+    assert.equal(Object.hasOwn(plainModel, privateName), false);
+    assert.equal(Object.hasOwn(plainModel.filters, privateName), false);
   }
   for (const privateValue of ["owner/private", "gh-favs", "gh-hidden"]) {
     assert.doesNotMatch(serialized, new RegExp(privateValue, "i"));
@@ -176,15 +179,15 @@ test("All export preserves the rendered order without period gain", () => {
   const options = modelOptions(visible);
   options.state = { ...options.state, period: "all", sort: "trending" };
   options.sourceUrl = "https://example.test/trending/";
-  options.gainOf = repository => UiMotion.periodGain(repository, options.state.period);
+  options.gainOf = repo => periodGain(repo, options.state.period);
 
-  const model = CurrentViewExport.buildModel(options);
-  assert.deepEqual(model.repositories.map(repository => repository.slug), ["owner/second", "owner/first"]);
-  assert.deepEqual(model.repositories.map(repository => repository.periodGain), [null, null]);
+  const model = buildModel(options);
+  assert.deepEqual(model.repositories.map(repo => repo.slug), ["owner/second", "owner/first"]);
+  assert.deepEqual(model.repositories.map(repo => repo.periodGain), [null, null]);
 });
 
 test("empty and 75-item exports keep count and order without coercing public values", () => {
-  const empty = CurrentViewExport.buildModel(modelOptions([]));
+  const empty = buildModel(modelOptions([]));
   assert.equal(empty.resultCount, 0);
   assert.deepEqual(empty.repositories, []);
 
@@ -192,17 +195,17 @@ test("empty and 75-item exports keep count and order without coercing public val
     desc: `${"긴 한글 필드 ".repeat(40)}${index}`,
     stars: index === 0 ? "100" : index,
   }));
-  const large = CurrentViewExport.buildModel(modelOptions(repositories));
+  const large = buildModel(modelOptions(repositories));
   assert.equal(large.resultCount, 75);
   assert.equal(large.repositories[0].stars, null);
   assert.equal(large.repositories[74].slug, "owner/repo-74");
   assert.throws(
-    () => CurrentViewExport.buildModel(modelOptions([...repositories, repository("owner/repo-75")])) ,
+    () => buildModel(modelOptions([...repositories, repository("owner/repo-75")])),
     /0-75/,
   );
 });
 
-test("CSV uses documented columns, UTF-8 BOM, RFC-style quoting, and formula defense", () => {
+test("CSV uses documented columns, UTF-8 BOM, RFC-style quoting, and formula defense including | and ;", () => {
   const dangerous = repository("owner/danger", {
     name: "  +SUM(A1:A2)",
     desc: "=1+1, \"quoted\"\r\n다음 줄",
@@ -210,8 +213,8 @@ test("CSV uses documented columns, UTF-8 BOM, RFC-style quoting, and formula def
     topics: ["comma,value", "quote\"value", "줄\n바꿈"],
     stars: 123,
   });
-  const model = CurrentViewExport.buildModel(modelOptions([dangerous]));
-  const csv = CurrentViewExport.toCsv(model);
+  const model = buildModel(modelOptions([dangerous]));
+  const csv = toCsv(model);
 
   assert.ok(csv.startsWith("\uFEFFslug,name,description,language,topics,stars,forks,issues,contributors,period_gain,pushed_at,latest_release,membership_status\r\n"));
   assert.match(csv, /"'  \+SUM\(A1:A2\)"/);
@@ -221,16 +224,18 @@ test("CSV uses documented columns, UTF-8 BOM, RFC-style quoting, and formula def
   assert.match(csv, /,123,10,2,3,11,/);
   assert.ok(csv.endsWith("\r\n"));
 
-  for (const value of ["-2+3", " @SUM(A1)", "\rcommand", "\ncommand", "+1", "@cmd"]) {
-    assert.ok(CurrentViewExport.csvCell(value).startsWith("'" ) || CurrentViewExport.csvCell(value).startsWith("\"'"));
+  for (const value of ["-2+3", " @SUM(A1)", "\rcommand", "\ncommand", "+1", "@cmd", "|calc", " ;cmd", ";=1+1"]) {
+    assert.equal(formulaRisk(value), true);
+    assert.ok(csvCell(value).startsWith("'") || csvCell(value).startsWith("\"'"));
   }
-  assert.equal(CurrentViewExport.csvCell(42), "42");
+  assert.equal(formulaRisk("safe | middle ; ok"), false);
+  assert.equal(csvCell(42), "42");
 });
 
 test("JSON serialization reports a bounded failure and never leaks the raw exception", () => {
   const cyclic = {};
   cyclic.self = cyclic;
-  assert.throws(() => CurrentViewExport.toJson(cyclic), error => {
+  assert.throws(() => toJson(cyclic), error => {
     assert.equal(error.message, "JSON export serialization failed");
     assert.doesNotMatch(error.message, /circular|cyclic/i);
     return true;
@@ -245,7 +250,7 @@ test("source URL is rebuilt only from the whitelisted state", () => {
     hash: "#favorites=secret",
   };
   const state = modelOptions([]).state;
-  const url = CurrentViewExport.buildSourceUrl(location, state, value => {
+  const url = buildSourceUrl(location, state, value => {
     assert.equal(value, state);
     return "?period=weekly&sort=stars&view=favorites&field=dev-tools&tag=cli&exclude=ai&q=export";
   });
@@ -253,7 +258,7 @@ test("source URL is rebuilt only from the whitelisted state", () => {
   assert.equal(url, "https://example.test/trending/?period=weekly&sort=stars&view=favorites&field=dev-tools&tag=cli&exclude=ai&q=export");
   assert.doesNotMatch(url, /uid|hidden|localStorage|#|owner%2Fprivate/i);
   assert.throws(
-    () => CurrentViewExport.buildSourceUrl(location, state, () => "?uid=secret"),
+    () => buildSourceUrl(location, state, () => "?uid=secret"),
     /whitelisted/,
   );
 });
@@ -275,7 +280,11 @@ test("download helper removes anchors immediately and revokes Blob URLs after th
     }),
   };
   class BlobCtor {
-    constructor(parts, options) { this.parts = parts; this.options = options; blobs.push(this); }
+    constructor(parts, options) {
+      this.parts = parts;
+      this.options = options;
+      blobs.push(this);
+    }
   }
   const urlApi = {
     createObjectURL: () => `blob:test-${++sequence}`,
@@ -283,7 +292,7 @@ test("download helper removes anchors immediately and revokes Blob URLs after th
   };
 
   for (const filename of ["one.csv", "two.json"]) {
-    CurrentViewExport.downloadText({
+    downloadText({
       text: "payload",
       filename,
       mimeType: "text/plain",
@@ -306,7 +315,7 @@ test("download helper removes anchors immediately and revokes Blob URLs after th
     click() { throw new Error("injected click denial"); },
     remove() { removed.push("failed"); },
   });
-  assert.throws(() => CurrentViewExport.downloadText({
+  assert.throws(() => downloadText({
     text: "payload",
     filename: "failed.csv",
     mimeType: "text/plain",
@@ -321,17 +330,23 @@ test("download helper removes anchors immediately and revokes Blob URLs after th
   assert.equal(revoked.at(-1), "blob:test-3");
 });
 
+test("fileName formats daily csv and json filenames", () => {
+  assert.equal(fileName("csv", "2026-08-26T12:34:56.789Z"), "github-trending-current-2026-08-26.csv");
+  assert.equal(fileName("json", "2026-08-26T12:34:56.789Z"), "github-trending-current-2026-08-26.json");
+  assert.throws(() => fileName("txt", "2026-08-26T12:34:56.789Z"), /invalid export file type/);
+});
+
 test("clipboard success and denial use an explicit bounded contract", async () => {
   const writes = [];
-  await CurrentViewExport.copyText("https://example.test/view", { writeText: async value => writes.push(value) });
+  await copyText("https://example.test/view", { writeText: async value => writes.push(value) });
   assert.deepEqual(writes, ["https://example.test/view"]);
   await assert.rejects(
-    CurrentViewExport.copyText("https://example.test/view", { writeText: async () => { throw new Error("raw permission detail"); } }),
+    copyText("https://example.test/view", { writeText: async () => { throw new Error("raw permission detail"); } }),
     error => {
       assert.equal(error.message, "Clipboard copy failed");
       assert.doesNotMatch(error.message, /raw permission detail/);
       return true;
     },
   );
-  await assert.rejects(CurrentViewExport.copyText("x", null), /Clipboard copy failed/);
+  await assert.rejects(copyText("x", null), /Clipboard copy failed/);
 });

@@ -1,0 +1,1 @@
+try{const s=localStorage.getItem("gh-theme"),t=s==="dark"||s==="light"?s:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light",d=document;d.documentElement.dataset.theme=t;const m=d.getElementById("themeColorMeta");if(m)m.content=t==="dark"?"#282828":"#f5f5f7"}catch{}
