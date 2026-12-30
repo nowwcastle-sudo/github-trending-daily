@@ -35,6 +35,8 @@
 
 2026-10-25 문서 검토: 독립 리뷰 B는 no findings, A는 관측 두 점의 36시간 간격 조건 누락을 LOW로 보고했다. 실제 그래프의 단절 조건이므로 채택해 3개 README에 반영했다. 나머지 문서 사실과 테스트 변경은 양쪽 모두 승인했다. e3278a7의 Ubuntu CI는 Node 853 pass/14 skip/0 fail, Python 175 pass, CodeQL 신규 경보 없음이다. 5개 UI 언어 전환·36행 JSON 내보내기·요약 표시를 확인했다. README 뷰어 대기 검사는 존재하지 않는 aria-busy 속성을 기다려 시간 초과했으므로 제품 결함으로 판정하지 않고 페이지를 reload한 뒤 실제 DOM 조건으로 다시 확인한다.
 
+2026-12-30: `Trending refresh (every 6 hours)` 10연속 실패(2026-12-26 09:46Z~2026-12-29 21:47Z) 로그 확인. 모든 실패가 Windows 자체 호스팅 러너의 `Generate source-bound summaries` 잡에서 `Claude OAuth token is unavailable for the runner user`로 종료 코드 1 실패. 러너 사용자(`nasca`) 환경에 `CLAUDE_CODE_OAUTH_TOKEN`이 없으나 Claude CLI(2.1.358)는 first-party 저장 `claude.ai` OAuth 구독 세션(`loggedIn: true`, `authMethod: "claude.ai"`, `apiProvider: "firstParty"`, `max_20x`)으로 로그인되어 있음. 워크플로(`daily-refresh.yml`)·런타임(`claude-cli-runtime.mjs`)·프로듀서 검증(`enrichment-models.mjs`, `generate-summary-bundles.mjs`, `record_repository_observations.py`)이 `CLAUDE_CODE_OAUTH_TOKEN` 없을 때 저장된 `claude.ai` first-party OAuth 세션으로 폴백하고 `auth_method`로 `oauth_token`·`claude.ai` 둘 다 허용하도록 일반화(단 `api_key`·비로그인·비 first-party는 기존대로 거부). 별도 관측: 2026-12-30 09:28 KST 기준 Claude 주간 한도 소진(`429 usage_limit_reached`, 20:00 KST 리셋) 상태이며, 수동 `workflow_dispatch`는 공개 GitHub Pages 사이트를 갱신하는 대외 배포이므로 대표 승인 및 20:00 KST 리셋 이후 실행 필요.
+
 2026-12-24: PR #117(pi 제외, 병합됨) 후속. 저장소 단위 이상은 격리하고 8,000 commit 이상 증가는 재기준선(`history_rewritten`, commit 이벤트 생략)으로 처리한다. 전체 실패는 인증·rate limit·예산·무결성·secret·격리 25% 초과·후보 10개 미만만이다. 하드코딩 제외 목록은 삭제했다. 새 ledger 전이 값은 불변 DB 마이그레이션이 필요해 기각했다. 병합은 대표 판단 대기. 남은 것: release 증분 수집(magpie·ever-gauzy·renodx 복귀), 실제 전체 refresh 확인.
 
 ## 이전 작업 기록 보존

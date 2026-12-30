@@ -80,6 +80,7 @@ LEGACY_OVERLAY_ARTIFACT_PATHS = ("star-history.json",)
 _SUMMARY_PRODUCER_FIELDS = ("provider", "interface", "auth_method", "api_provider", "model")
 _SUMMARY_PRODUCER_PROFILES = (
     ("claude-cli-oauth", "claude-p", "oauth_token", "firstParty", "claude-sonnet-5"),
+    ("claude-cli-oauth", "claude-p", "claude.ai", "firstParty", "claude-sonnet-5"),
     ("codex-cli", "codex-exec", "chatgpt_session", "openai_first_party", "codex-cli/gpt-5.6-sol"),
 )
 

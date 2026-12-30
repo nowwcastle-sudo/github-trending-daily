@@ -81,6 +81,31 @@ test("Claude CLI preflight rejects API-key or third-party authentication before 
   assert.equal(calls, 2);
 });
 
+test("Claude CLI preflight accepts stored first-party claude.ai OAuth session without CLAUDE_CODE_OAUTH_TOKEN", async () => {
+  const calls = [];
+  const runProcess = async input => {
+    calls.push(input);
+    if (input.args[0] === "--version") return { exitCode: 0, stdout: "2.1.358 (Claude Code)\n", stderr: "", timedOut: false };
+    return {
+      exitCode: 0,
+      stdout: JSON.stringify({ loggedIn: true, authMethod: "claude.ai", apiProvider: "firstParty", subscriptionType: "max" }),
+      stderr: "",
+      timedOut: false,
+    };
+  };
+
+  assert.deepEqual(await runClaudeOAuthPreflight({ runProcess, environment: { PATH: "test-path", ANTHROPIC_API_KEY: "must-strip" } }), {
+    version: "2.1.358",
+    authMethod: "claude.ai",
+    apiProvider: "firstParty",
+  });
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.equal(Object.hasOwn(call.environment, "CLAUDE_CODE_OAUTH_TOKEN"), false);
+    assert.equal(Object.hasOwn(call.environment, "ANTHROPIC_API_KEY"), false);
+  }
+});
+
 test("Claude CLI structured requests pipe untrusted input with no tools and return only validated structured output usage", async () => {
   const schema = {
     type: "object",

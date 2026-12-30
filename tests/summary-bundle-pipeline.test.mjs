@@ -89,12 +89,15 @@ async function resolveVerifiedPythonExecutable({ environment = process.env } = {
 
 test("summary producer admission accepts exact Claude and Codex profiles only", () => {
   const claude = { ...CLAUDE_SUMMARY_PRODUCER_PROFILE, cli_version: "2.1.241" };
+  const claudeAi = { ...CLAUDE_SUMMARY_PRODUCER_PROFILE, auth_method: "claude.ai", cli_version: "2.1.358" };
   const codex = { ...CODEX_SUMMARY_PRODUCER_PROFILE, cli_version: "0.151.0" };
   assert.equal(isSupportedSummaryProducer(claude), true);
+  assert.equal(isSupportedSummaryProducer(claudeAi), true);
   assert.equal(isSupportedSummaryProducer(codex), true);
   for (const key of ["provider", "interface", "auth_method", "api_provider", "model"]) {
     assert.equal(isSupportedSummaryProducer({ ...codex, [key]: `${codex[key]}-wrong` }), false, key);
   }
+  assert.equal(isSupportedSummaryProducer({ ...claude, auth_method: "api_key" }), false);
   assert.equal(isSupportedSummaryProducer({ ...codex, cli_version: "0.151" }), false);
   assert.equal(isSupportedSummaryProducer({ ...codex, extra: true }), false);
 });

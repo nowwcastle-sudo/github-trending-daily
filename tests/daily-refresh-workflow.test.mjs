@@ -282,12 +282,13 @@ test("Claude enrichment is tool-free on the dedicated Windows runner and cannot 
   assert.match(enrich, /runs-on: \[self-hosted, Windows, X64, gh-trending-claude\]/);
   assert.match(enrich, /Generate bound enrichment/);
   assert.match(enrich, /GetEnvironmentVariable\("CLAUDE_CODE_OAUTH_TOKEN", "User"\)/);
+  assert.doesNotMatch(enrich, /Claude OAuth token is unavailable for the runner user/);
   assert.match(enrich, /Write-Host "::add-mask::\$oauthToken"/);
   assert.match(enrich, /\$env:CLAUDE_CODE_OAUTH_TOKEN = \$null/);
   assert.match(enrich, /\}\s*finally\s*\{\s*\n\s*\$env:CLAUDE_CODE_OAUTH_TOKEN = \$null/);
   assert.doesNotMatch(enrich, /Write-(?:Output|Host)[^\n]*CLAUDE_CODE_OAUTH_TOKEN|echo[^\n]*CLAUDE_CODE_OAUTH_TOKEN/i);
   assert.match(enrich, /generate-summary-bundles\.mjs/);
-  assert.match(enrich, /claude-cli-oauth[\s\S]*claude-p[\s\S]*oauth_token[\s\S]*firstParty[\s\S]*claude-sonnet-5/);
+  assert.match(enrich, /claude-cli-oauth[\s\S]*claude-p[\s\S]*oauth_token[\s\S]*claude\.ai[\s\S]*firstParty[\s\S]*claude-sonnet-5/);
   assert.match(enrich, /cli_version/);
   assert.match(enrich, /git status --porcelain/);
   assert.doesNotMatch(enrich, /contents: write|git push|git commit|deploy-pages|upload-pages-artifact|ANTHROPIC_API_KEY/);

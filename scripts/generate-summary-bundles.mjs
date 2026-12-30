@@ -12,6 +12,7 @@ import {
   verifyFrozenParentInputs,
 } from "./collect-repository-events.mjs";
 import {
+  CLAUDE_SUMMARY_AUTH_METHODS,
   DEFAULT_ENRICHMENT_MODEL,
   isSupportedSummaryProducer,
 } from "./enrichment-models.mjs";
@@ -480,7 +481,7 @@ export function resolveClaudeCliSummaryRetryCap(policy, pendingRepositories) {
 
 function producerProvenance(value) {
   if (!value || Object.keys(value).sort().join("\0") !== ["apiProvider", "authMethod", "version"].sort().join("\0")
-      || !/^\d+\.\d+\.\d+$/.test(value.version) || value.authMethod !== "oauth_token" || value.apiProvider !== "firstParty") {
+      || !/^\d+\.\d+\.\d+$/.test(value.version) || !CLAUDE_SUMMARY_AUTH_METHODS.includes(value.authMethod) || value.apiProvider !== "firstParty") {
     throw new Error("Claude CLI runtime provenance is invalid");
   }
   return {

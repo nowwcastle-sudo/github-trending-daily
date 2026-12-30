@@ -1680,6 +1680,24 @@ class RepositoryObservationTests(unittest.TestCase):
                         hybrid["enrichmentIndex"],
                     )
 
+    def test_summary_producer_accepts_claude_ai_first_party_oauth_session(self):
+        self.assertTrue(ledger._supported_summary_producer({
+            "provider": "claude-cli-oauth",
+            "interface": "claude-p",
+            "cli_version": "2.1.358",
+            "auth_method": "claude.ai",
+            "api_provider": "firstParty",
+            "model": "claude-sonnet-5",
+        }))
+        self.assertFalse(ledger._supported_summary_producer({
+            "provider": "claude-cli-oauth",
+            "interface": "claude-p",
+            "cli_version": "2.1.358",
+            "auth_method": "api_key",
+            "api_provider": "firstParty",
+            "model": "claude-sonnet-5",
+        }))
+
     def test_summary_producer_rejects_non_ascii_and_non_string_semver(self):
         producer = {
             "provider": "codex-cli",
