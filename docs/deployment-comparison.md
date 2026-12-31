@@ -103,9 +103,11 @@
 
 1. **스테이징 빌드 및 로컬 검증 (결제·계정 불필요):**
    ```bash
-   node scripts/build-pages-artifact.mjs --source . --out ./dist-pages --source-sha "$(git rev-parse HEAD)"
+   SOURCE_SHA="$(git rev-parse HEAD)"
+   SNAPSHOT_ID="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; process.stdout.write(JSON.parse(readFileSync("data/catalog.json", "utf8")).snapshotId);')"
+   node scripts/build-pages-artifact.mjs --source . --out ./dist-pages --source-sha "$SOURCE_SHA" --snapshot-id "$SNAPSHOT_ID"
+   node scripts/probe-production.mjs --artifact-dir ./dist-pages --source-sha "$SOURCE_SHA" --snapshot-id "$SNAPSHOT_ID"
    cp _headers ./dist-pages/_headers
-   node scripts/probe-production.mjs --artifact-dir ./dist-pages --source-sha "$(git rev-parse HEAD)"
    ```
 2. **Cloudflare 계정 연동 (무료 플랜, 카드 미등록 가능):**
    - Cloudflare 대시보드에서 최소 권한 API Token(`Workers Scripts: Edit`, `Account Settings: Read`) 발급

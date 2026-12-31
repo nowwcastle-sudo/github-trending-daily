@@ -311,7 +311,7 @@ function syncUrl(mode="push"){
 }
 function toggleFilter(key,id){
   const sel=new Set(filterState[key]);if(sel.has(id))sel.delete(id);else sel.add(id);
-  filterState={...filterState,[key]:[...sel]};updateFilterUi();syncUrl();render({animate:true});
+  filterState={...filterState,[key]:[...sel]};updateFilterUi();syncUrl();render({animate:true,resetScroll:true});
 }
 function renderFilterGroup(container,defs,key){
   container.innerHTML=defs.map(({id})=>`<button class="filter-chip" type="button" data-filter-id="${esc(id)}" aria-pressed="false"></button>`).join("");
@@ -344,7 +344,7 @@ function removeActiveFilter(kind,id){
   else if(kind==="excludeDocs")filterState={...filterState,excludeDocs:false};
   else if(kind==="newOnly")filterState={...filterState,newOnly:false};
   else return;
-  updateFilterUi();syncUrl();render({animate:true});
+  updateFilterUi();syncUrl();render({animate:true,resetScroll:true});
 }
 
 function updateFacetCountsUi(){
@@ -390,12 +390,12 @@ function updateFilterUi(){
   if(searchClearBtn)searchClearBtn.hidden=!filterState.q;
   renderActiveFilterPills();updateFacetCountsUi();clearFilterBarStatus();syncHeaderHeight();
 }
-function applyFilterState(next){filterState=next;period=next.period;favOnly=next.favOnly;updateFilterUi();render({animate:true})}
+function applyFilterState(next){filterState=next;period=next.period;favOnly=next.favOnly;updateFilterUi();render({animate:true,resetScroll:true})}
 
 function setPeriod(p){
   const nextSort=p==="all"&&filterState.sort==="gain"?"trending":filterState.sort;
   period=p;filterState={...filterState,period:p,sort:nextSort};
-  updateFilterUi();syncUrl();render({animate:true});
+  updateFilterUi();syncUrl();render({animate:true,resetScroll:true});
 }
 on(seg,"click",e=>{const next=periodFromButton(e.target.closest("button"));if(next)setPeriod(next)});
 on(lensSeg,"click",e=>{
@@ -637,7 +637,7 @@ function renderHist(){
   renderInspector();
 }
 
-function render({animate=false}={}){
+function render({animate=false,resetScroll=false}={}){
   list.classList.add("rendered");
   const sumMap=summariesByLocale.get(siteI18n.locale)||null;
   let items=REPOS.filter(r=>matchesRepo(r,filterState,sumMap?.[r.slug]||null));
@@ -665,7 +665,7 @@ function render({animate=false}={}){
   const unit=tr(gainPeriod==="daily"?"period.today":gainPeriod==="weekly"?"period.thisWeek":"period.thisMonth");
   const nodes=items.map((r,i)=>getOrUpdateRowNode(r,i+1,gainPeriod,unit));
 
-  runViewUpdate(()=>{list.replaceChildren(...nodes);if(animate){const pl=list.closest(".pane-list");if(pl)pl.scrollTop=0;if(typeof window.scrollTo==="function"&&window.scrollY>0)window.scrollTo(0,0)}},animate);
+  runViewUpdate(()=>{list.replaceChildren(...nodes);if(resetScroll){const pl=list.closest(".pane-list");if(pl)pl.scrollTop=0;if(typeof window.scrollTo==="function"&&window.scrollY>0)window.scrollTo(0,0)}},animate);
   renderInspector();
 }
 
@@ -1016,14 +1016,14 @@ on(document,"keydown",e=>{
   if(k==="c"&&selectedSlug){e.preventDefault();void copyRepoSlug(selectedSlug);return}
 });
 
-const setFavoriteView=en=>{favOnly=en;filterState={...filterState,favOnly:en};updateFilterUi();syncUrl();render({animate:true})};
+const setFavoriteView=en=>{favOnly=en;filterState={...filterState,favOnly:en};updateFilterUi();syncUrl();render({animate:true,resetScroll:true})};
 on($("favOnlyBtn"),"click",()=>setFavoriteView(!favOnly));
 
 let qDebounceTimer=null;const qInput=$("q");
 function flushSearchInput(){
   if(qDebounceTimer!==null){clearTimeout(qDebounceTimer);qDebounceTimer=null}
   if(filterState.q!==qInput.value){filterState={...filterState,q:qInput.value};syncUrl("replace")}
-  updateFilterUi();render({animate:true});
+  updateFilterUi();render({animate:true,resetScroll:true});
 }
 on(qInput,"input",()=>{
   if(searchClearBtn)searchClearBtn.hidden=!qInput.value;
@@ -1036,24 +1036,24 @@ if(searchClearBtn){
     if(qDebounceTimer!==null){clearTimeout(qDebounceTimer);qDebounceTimer=null}
     qInput.value="";
     filterState={...filterState,q:""};
-    updateFilterUi();syncUrl();render({animate:true});
+    updateFilterUi();syncUrl();render({animate:true,resetScroll:true});
     qInput.focus();
   });
 }
 on(qInput,"keydown",e=>{if(e.key==="Enter")flushSearchInput()});
-on(langSel,"change",()=>{filterState={...filterState,lang:langSel.value};updateFilterUi();syncUrl();render({animate:true})});
-on(sortSel,"change",()=>{const sort=period==="all"&&sortSel.value==="gain"?"trending":sortSel.value;filterState={...filterState,sort};updateFilterUi();syncUrl();render({animate:true})});
-on($("excludeAi"),"click",()=>{filterState={...filterState,excludeAi:!filterState.excludeAi};updateFilterUi();syncUrl();render({animate:true})});
-on($("excludeDocs"),"click",()=>{filterState={...filterState,excludeDocs:!filterState.excludeDocs};updateFilterUi();syncUrl();render({animate:true})});
-on($("newOnly"),"click",()=>{filterState={...filterState,newOnly:!filterState.newOnly};updateFilterUi();syncUrl();render({animate:true})});
-on($("formClearBtn"),"click",()=>{filterState={...filterState,forms:[]};updateFilterUi();syncUrl();render({animate:true})});
-on($("fieldClearBtn"),"click",()=>{filterState={...filterState,fields:[]};updateFilterUi();syncUrl();render({animate:true})});
+on(langSel,"change",()=>{filterState={...filterState,lang:langSel.value};updateFilterUi();syncUrl();render({animate:true,resetScroll:true})});
+on(sortSel,"change",()=>{const sort=period==="all"&&sortSel.value==="gain"?"trending":sortSel.value;filterState={...filterState,sort};updateFilterUi();syncUrl();render({animate:true,resetScroll:true})});
+on($("excludeAi"),"click",()=>{filterState={...filterState,excludeAi:!filterState.excludeAi};updateFilterUi();syncUrl();render({animate:true,resetScroll:true})});
+on($("excludeDocs"),"click",()=>{filterState={...filterState,excludeDocs:!filterState.excludeDocs};updateFilterUi();syncUrl();render({animate:true,resetScroll:true})});
+on($("newOnly"),"click",()=>{filterState={...filterState,newOnly:!filterState.newOnly};updateFilterUi();syncUrl();render({animate:true,resetScroll:true})});
+on($("formClearBtn"),"click",()=>{filterState={...filterState,forms:[]};updateFilterUi();syncUrl();render({animate:true,resetScroll:true})});
+on($("fieldClearBtn"),"click",()=>{filterState={...filterState,fields:[]};updateFilterUi();syncUrl();render({animate:true,resetScroll:true})});
 
 function clearAllFilters(){
   if(qDebounceTimer!==null){clearTimeout(qDebounceTimer);qDebounceTimer=null}
   filterState={...filterState,q:"",lang:"",fields:[],forms:[],excludeAi:false,excludeDocs:false,newOnly:false,favOnly:false};
   favOnly=false;
-  updateFilterUi();syncUrl();render({animate:true});
+  updateFilterUi();syncUrl();render({animate:true,resetScroll:true});
 }
 on($("clearFiltersBtn"),"click",clearAllFilters);
 
