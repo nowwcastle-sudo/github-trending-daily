@@ -37,7 +37,6 @@ async function fetchBytes(url, { expectedStatus = 200, deadline = Date.now() + 1
       const response = await fetch(url, {
         redirect: "error",
         cache: "no-store",
-        headers: { connection: "close" },
         signal: AbortSignal.timeout(Math.min(15_000, remaining)),
       });
       const declared = Number(response.headers.get("content-length"));
@@ -349,6 +348,7 @@ export async function probeArtifactDirectory({ artifactDir, sourceSha = null, sn
       snapshotId,
     });
   } finally {
+    server.closeAllConnections?.();
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 }
