@@ -49,13 +49,27 @@ jobs:
             node scripts/star-ticks.mjs record --published data/catalog.json --rolling data/star-ticks-rolling.json --run-id "${{ github.run_id }}"
             node scripts/star-ticks.mjs derive
             node scripts/generate-atom-feeds.mjs
-            git add -- index.html feed.xml changes.xml star-history.json data/catalog.json data/latest.json data/enrichment-cache.json data/membership-history.json data/star-anchors.json data/star-ticks-rolling.json data/summaries data/readmes
+            local -a refresh_paths=(
+              index.html
+              feed.xml
+              changes.xml
+              star-history.json
+              data/catalog.json
+              data/latest.json
+              data/enrichment-cache.json
+              data/membership-history.json
+              data/star-anchors.json
+              data/star-ticks-rolling.json
+              data/summaries
+              data/readmes
+            )
+            git add -- "${refresh_paths[@]}"
             if git diff --cached --quiet; then
               return 1
             fi
             git diff --cached --check
             set +e
-            git grep --cached -qE '(sk-ant-[[:alnum:]_-]{20,}|gh[pousr]_[[:alnum:]_]{20,}|github_pat_[[:alnum:]_]{20,}|AIza[[:alnum:]_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
+            git grep --cached -qE '(sk-ant-[[:alnum:]_-]{20,}|gh[pousr]_[[:alnum:]_]{20,}|github_pat_[[:alnum:]_]{20,}|AIza[[:alnum:]_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' -- "${refresh_paths[@]}"
             SCAN_STATUS=$?
             set -e
             case "$SCAN_STATUS" in
