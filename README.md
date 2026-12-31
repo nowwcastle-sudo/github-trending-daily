@@ -62,38 +62,41 @@ GH Archive / OSS Insight event-derived historical estimates were discontinued on
 
 Membership history distinguishes baseline presence, first appearance after baseline, and re-entry after absence. The “new since your last visit” signal compares with this browser's previous visit and is separate from shared membership history.
 
-## Navigation, favorites, and export
+## Navigation, workbench controls, favorites, and export
 
-| Rail group | Controls |
+| Control / Group | Capabilities |
 | --- | --- |
-| Login | Google sign-in and favorites synchronization |
-| Explore | Filters, sorting, saved presets |
-| History | Hidden-repository recovery and membership changes |
-| Export | Current-view CSV/JSON and shareable discovery URL |
+| Resizable split-pane | Drag the vertical divider (or use `ArrowLeft`/`ArrowRight`) between list and inspector (`30%–68%`, double-click to reset) |
+| Sync (`Login` / `a`) | Google sign-in and favorites synchronization |
+| Filters & Presets (`Explore` / `e`) | Search clear button, saved filter presets, field/form facets, compact list mode toggle |
+| Hidden & Exits (`History` / `h`) | Hidden-repository recovery and recent exits ledger |
+| Export (`Export` / `x`) | Current-view CSV/JSON and shareable discovery URL |
 
-Desktop hover opens a passive sidebar; clicking or keyboard activation opens a focus-trapped panel. Mobile supports edge swipes. Light/dark themes, compact list mode, reduced motion, and reduced transparency are supported.
+Desktop renders the Blueprint Workbench split-pane with `Goal`, `Fit`, `Cons & Risks`, and `Install CLI` lenses plus side-by-side comparison of up to 3 pinned repositories. Mobile presents a single-column list with a slide-up inspector sheet. Light/dark themes, compact list mode, reduced motion, and reduced transparency are supported.
 
-Favorites work locally when signed out. **Not interested** hides a repository in this browser, supports undo/recovery, and does not remove its favorite. Up to 20 named, saved filter presets are stored locally.
+Favorites work locally when signed out. **Hide** (**Not interested**) hides a repository in this browser, supports undo/recovery, and does not remove its favorite. Up to 20 named, saved filter presets are stored locally.
 
 | Shortcut | Action |
 | --- | --- |
 | `/`, `?`, `Escape` | Search, shortcut help, close |
-| `a`, `e`, `h`, `x` | Login, Explore, History, Export |
+| `j` / `↓`, `k` / `↑` | Next / previous repository |
+| `p`, `f`, `r`, `c` | Pin for compare, favorite, README tab, copy repository slug |
+| `a`, `e`, `h`, `x` | Legacy panel aliases (Login, Explore, History, Export) |
 | `Delete` | Hide the currently selected repository |
 
 `?` opens a keyboard-shortcut dialog that can disable single-letter shortcuts. Public discovery URLs omit private favorites and hidden lists. CSV/JSON exports contain the current view's public fields. CSV includes a UTF-8 BOM, quotes special characters, and prefixes formula-like values with an apostrophe.
 
-Atom feeds cover [current repositories](https://nowwcastle-sudo.github.io/github-trending-daily/feed.xml) and [new/re-entered repositories](https://nowwcastle-sudo.github.io/github-trending-daily/changes.xml).
+Atom feeds cover [current repositories](https://nowwcastle-sudo.github.io/github-trending-daily/feed.xml) and [new/re-entered repositories](https://nowwcastle-sudo.github.io/github-trending-daily/changes.xml). For search engines and AI answer engines, the build also publishes [robots.txt](robots.txt), [sitemap.xml](sitemap.xml), [llms.txt](llms.txt), [llms-full.txt](llms-full.txt), [og-image.png](og-image.png), and `WebSite` + `Dataset` + `SoftwareSourceCode` JSON-LD.
 
-## Full refresh and publication
+## Full refresh, OpenAI enrichment, and deployment
 
-Full refresh slots are **00:07, 06:07, 12:07, 18:07 Asia/Seoul**, corresponding respectively to **15:07, 21:07, 03:07, 09:07 UTC**. GitHub Actions scheduling is best effort. Summary generation requires the dedicated Windows runner to be online.
+Full refresh slots are **00:07, 06:07, 12:07, 18:07 Asia/Seoul**, corresponding respectively to **15:07, 21:07, 03:07, 09:07 UTC**. GitHub Actions scheduling is best effort and runs fully unattended on `ubuntu-latest`.
 
-The pipeline freezes repository/README facts, collects events, generates or reuses summaries, records a snapshot, derives feeds/history, validates the candidate, and builds a bound Pages artifact. It then commits, deploys, and probes production. A failed deployed-candidate probe triggers an attempt to recover the verified prior artifact. Recovery success does not turn the failed refresh into a success.
+The pipeline freezes repository/README facts, classifies field/form tags via TypeSafe Jev with deterministic AI-signal boundaries, generates or reuses five-locale summaries via the **OpenAI API** (`OPENAI_API_KEY`, default `gpt-4.1-mini`, with systemic billing/auth circuit breaking), records rolling star observations, prunes orphan READMEs and stale cache entries, generates Atom feeds and SEO/GEO assets (`scripts/generate-seo-assets.mjs`), builds a bound artifact (`scripts/build-pages-artifact.mjs`), probes it (`scripts/probe-production.mjs`), commits, and deploys. On failure, the workflow opens or updates a single deduplicated `[Ops] Daily refresh failed` issue and closes it automatically on the next successful run.
 
-A rejected pre-publication candidate does not replace the live page. Rolling star observations are recorded and derived atomically inside each 6-hour refresh run before Pages deployment.
+**Hosting architecture ($0 free tier):** Primary production remains **GitHub Actions + GitHub Pages** (`https://nowwcastle-sudo.github.io/github-trending-daily/`), preserving Firebase Auth domain authorization, search equity, and Atom subscribers at zero cost. A portable **$0 Cloudflare Workers Static Assets** target (`wrangler.jsonc` serving `./dist-pages` with `_headers` cache/security rules and optional gated `deploy-cloudflare` workflow job) is included alongside the [GitHub Pages vs Cloudflare comparison](docs/deployment-comparison.md).
 
-The runner wrapper must call the official `run.cmd` so automatic updates can restart it. See [runner recovery](docs/enrichment-runner.md). Queue deadlines, a qualifying infrastructure retry, and an offline-runner issue provide diagnostics.
+A rejected pre-publication candidate does not replace the live page. Rolling star observations are recorded and derived atomically inside each 6-hour refresh run before deployment.
 
 ## Local development and verification
 
@@ -121,11 +124,13 @@ Build-time credentials stay in GitHub Actions and the runner user's existing sto
 
 | Path | Responsibility |
 | --- | --- |
-| `index.html`, root JavaScript modules | UI, filters, summaries, README viewer, favorites, history, export |
-| `scripts/` | Collection, enrichment, recording, derivation, validation, production probes |
-| `data/latest.json` | Current snapshot identity, timestamp, repository data |
-| `data/` | Summary cache, provenance, membership, observation ledgers, database pointer |
-| `.github/workflows/` | Tests, CodeQL, refresh, recovery, runner alerts |
+| `index.html`, `styles.css`, `src/` | Blueprint Workbench UI, resizable split-pane, filters, summaries, README viewer, favorites, history, export |
+| `scripts/` | Collection, OpenAI enrichment, recording, derivation, SEO/GEO generation, validation, production probes |
+| `robots.txt`, `sitemap.xml`, `llms*.txt`, `og-image.png` | Search crawler & AI answer engine (GEO) discovery artifacts and Open Graph preview card |
+| `wrangler.jsonc`, `_headers`, `docs/deployment-comparison.md` | $0 Cloudflare Workers Static Assets portable configuration, cache/security headers, and R5 comparison |
+| `data/latest.json`, `data/catalog.json` | Current snapshot identity, timestamp, and public repository catalog |
+| `data/` | Bounded summary cache, provenance, membership ledger, observation ledgers, pruned README caches |
+| `.github/workflows/` | Tests, CodeQL, 6-hour unattended refresh, optional Cloudflare deploy, ops issue self-healing |
 
 These screenshots illustrate the UI; they do not prove the current production snapshot.
 

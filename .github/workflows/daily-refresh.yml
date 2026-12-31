@@ -20,6 +20,7 @@ jobs:
       contents: write
       pages: write
       id-token: write
+      issues: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -35,8 +36,8 @@ jobs:
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ENRICHMENT_MODEL: ${{ vars.ENRICHMENT_MODEL || 'claude-haiku-4-5' }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ENRICHMENT_MODEL: ${{ vars.ENRICHMENT_MODEL || 'gpt-4.1-mini' }}
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
         run: |
           set -euo pipefail
@@ -45,6 +46,7 @@ jobs:
 
           run_pipeline_and_commit() {
             node scripts/update-trending.mjs
+            node scripts/generate-seo-assets.mjs
             node scripts/derive-star-anchors.mjs
             node scripts/star-ticks.mjs record --published data/catalog.json --rolling data/star-ticks-rolling.json --run-id "${{ github.run_id }}"
             node scripts/star-ticks.mjs derive
@@ -53,6 +55,10 @@ jobs:
               index.html
               feed.xml
               changes.xml
+              robots.txt
+              sitemap.xml
+              llms.txt
+              llms-full.txt
               star-history.json
               data/catalog.json
               data/latest.json
@@ -69,7 +75,7 @@ jobs:
             fi
             git diff --cached --check
             set +e
-            git grep --cached -qE '(sk-ant-[[:alnum:]_-]{20,}|gh[pousr]_[[:alnum:]_]{20,}|github_pat_[[:alnum:]_]{20,}|AIza[[:alnum:]_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' -- "${refresh_paths[@]}"
+            git grep --cached -qE '(sk-[[:alnum:]_-]{20,}|gh[pousr]_[[:alnum:]_]{20,}|github_pat_[[:alnum:]_]{20,}|AIza[[:alnum:]_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' -- "${refresh_paths[@]}"
             SCAN_STATUS=$?
             set -e
             case "$SCAN_STATUS" in
@@ -118,3 +124,60 @@ jobs:
       - name: Deploy Pages artifact
         id: deployment
         uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+      - name: Alert or update ops issue on failure
+        if: ${{ failure() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          TITLE="[Ops] Daily refresh failed"
+          ISSUE_NUM="$(gh issue list --state open --limit 50 --search 'in:title "[Ops] Daily refresh failed"' --json number,title --jq '.[] | select(.title == "[Ops] Daily refresh failed") | .number' | head -n 1)"
+          BODY="$(printf 'Automated trending refresh failed (trigger: [%s]).\nRun: %s\n' "$EVENT_NAME" "$RUN_URL")"
+          if [ -n "$ISSUE_NUM" ]; then
+            gh issue comment "$ISSUE_NUM" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi
+      - name: Close resolved ops issue on success
+        if: ${{ success() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          ISSUE_NUMS="$(gh issue list --state open --limit 50 --search 'in:title "[Ops] Daily refresh failed"' --json number,title --jq '.[] | select(.title == "[Ops] Daily refresh failed") | .number')"
+          for num in $ISSUE_NUMS; do
+            gh issue close "$num" --comment "Resolved automatically by successful refresh run: $RUN_URL"
+          done
+
+  deploy-cloudflare:
+    needs: refresh
+    if: ${{ success() && vars.CLOUDFLARE_DEPLOY_ENABLED == 'enabled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - name: Stage and deploy Cloudflare Workers Static Assets
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="$(git rev-parse HEAD)"
+          SNAPSHOT_ID="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; process.stdout.write(JSON.parse(readFileSync("data/catalog.json", "utf8")).snapshotId);')"
+          node scripts/build-pages-artifact.mjs --source . --out ./dist-pages --source-sha "$SOURCE_SHA" --snapshot-id "$SNAPSHOT_ID"
+          node scripts/probe-production.mjs --artifact-dir ./dist-pages --source-sha "$SOURCE_SHA" --snapshot-id "$SNAPSHOT_ID"
+          cp _headers ./dist-pages/_headers
+          npx --yes wrangler@4 deploy

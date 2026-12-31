@@ -3,10 +3,11 @@ import { judgeSummaryQuality, summaryQualityConfigured, summaryQualityFindings }
 
 export const SUMMARY_LOCALES = Object.freeze(["en", "ko", "zh-CN", "es", "ja"]);
 export const SUMMARY_FIELDS = Object.freeze(["goal", "usage", "pros", "cons", "fit"]);
-const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
-const ANTHROPIC_VERSION = "2023-06-01";
-const ANTHROPIC_MAX_TOKENS = 8192;
-const ANTHROPIC_TIMEOUT_MS = 90_000;
+const OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
+const OPENAI_MAX_COMPLETION_TOKENS = 8192;
+const OPENAI_TIMEOUT_MS = 90_000;
+const REASONING_MODEL_RE = /^(?:o[1-9]|gpt-5)/;
+const SYSTEMIC_QUOTA_RE = /(?:insufficient_quota|billing_hard_limit_reached)/i;
 const RETRY_DELAYS_MS = Object.freeze([1500, 5000]);
 const MAX_RETRY_AFTER_MS = 30_000;
 const README_PROMPT_CHAR_LIMIT = 14_000;
@@ -221,7 +222,7 @@ export function buildDeterministicReadmeFallback(fact, readmeMarkdown = "") {
   };
 }
 
-export function buildAnthropicPrompt(fact, readmeMarkdown = "", { correctionFeedback = [] } = {}) {
+export function buildOpenAiPrompt(fact, readmeMarkdown = "", { correctionFeedback = [] } = {}) {
   const excerpt = typeof readmeMarkdown === "string" && readmeMarkdown
     ? readmeMarkdown.slice(0, README_PROMPT_CHAR_LIMIT)
     : "(README unavailable)";
@@ -254,18 +255,18 @@ export function buildAnthropicPrompt(fact, readmeMarkdown = "", { correctionFeed
   return lines.join("\n");
 }
 
-function extractJsonPayload(text, stopReason = null) {
+function extractJsonPayload(text, finishReason = null) {
+  if (finishReason === "length") {
+    const truncatedError = new Error("LLM JSON output truncated at max_completion_tokens");
+    truncatedError.retryableFormatError = true;
+    throw truncatedError;
+  }
   const trimmed = String(text ?? "").trim();
   const fenced = /^```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```$/i.exec(trimmed);
   const raw = fenced ? fenced[1].trim() : trimmed;
   const start = raw.indexOf("{");
   if (start < 0) {
     throw new Error("LLM response did not contain JSON object");
-  }
-  if (stopReason === "max_tokens") {
-    const truncatedError = new Error("LLM JSON output truncated at max_tokens");
-    truncatedError.retryableFormatError = true;
-    throw truncatedError;
   }
   const end = raw.lastIndexOf("}");
   if (end <= start) {
@@ -289,7 +290,13 @@ function boundedRetryDelay(response, attempt) {
   return Math.min(MAX_RETRY_AFTER_MS, Math.max(base, headerMs));
 }
 
-export async function requestAnthropicSummaries({
+function isSystemicOpenAiError(status, bodyText = "") {
+  if (status === 401 || status === 402 || status === 403) return true;
+  if (status === 429 && SYSTEMIC_QUOTA_RE.test(bodyText)) return true;
+  return false;
+}
+
+export async function requestOpenAiSummaries({
   fact,
   readmeMarkdown = "",
   apiKey,
@@ -300,26 +307,35 @@ export async function requestAnthropicSummaries({
   correctionFeedback = [],
   validateBundle = true,
 } = {}) {
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is missing");
-  const prompt = buildAnthropicPrompt(fact, readmeMarkdown, { correctionFeedback });
+  if (!apiKey) throw new Error("OPENAI_API_KEY is missing");
+  const prompt = buildOpenAiPrompt(fact, readmeMarkdown, { correctionFeedback });
+  const requestBody = {
+    model,
+    max_completion_tokens: OPENAI_MAX_COMPLETION_TOKENS,
+    response_format: { type: "json_object" },
+    messages: [
+      {
+        role: "system",
+        content: "You are a technical software documentation summarizer. Respond ONLY with a valid JSON object matching the requested schema.",
+      },
+      { role: "user", content: prompt },
+    ],
+  };
+  if (!REASONING_MODEL_RE.test(String(model ?? ""))) {
+    requestBody.temperature = 0.2;
+  }
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     let response;
     try {
-      response = await fetchImpl(ANTHROPIC_MESSAGES_URL, {
+      response = await fetchImpl(OPENAI_CHAT_COMPLETIONS_URL, {
         method: "POST",
         headers: {
-          "x-api-key": apiKey,
-          "anthropic-version": ANTHROPIC_VERSION,
-          "content-type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          model,
-          max_tokens: ANTHROPIC_MAX_TOKENS,
-          temperature: 0.2,
-          messages: [{ role: "user", content: prompt }],
-        }),
-        signal: AbortSignal.timeout(ANTHROPIC_TIMEOUT_MS),
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
       });
     } catch (error) {
       if (attempt + 1 >= maxAttempts) throw error;
@@ -327,28 +343,41 @@ export async function requestAnthropicSummaries({
       continue;
     }
 
-    if (response.status === 429 || response.status >= 500) {
-      if (attempt + 1 >= maxAttempts) {
-        throw new Error(`Anthropic API failed with HTTP ${response.status}`);
-      }
-      await sleep(boundedRetryDelay(response, attempt));
-      continue;
-    }
-
     if (!response.ok) {
-      throw new Error(`Anthropic API rejected request with HTTP ${response.status}`);
+      const errorText = typeof response.text === "function"
+        ? await response.text().catch(() => "")
+        : "";
+      if (isSystemicOpenAiError(response.status, errorText)) {
+        const quotaMatch = SYSTEMIC_QUOTA_RE.exec(errorText);
+        const detail = quotaMatch ? ` (${quotaMatch[0]})` : "";
+        const systemicError = new Error(`OpenAI API systemic error: HTTP ${response.status}${detail}`);
+        systemicError.systemic = true;
+        throw systemicError;
+      }
+      if (response.status === 429 || response.status >= 500) {
+        if (attempt + 1 >= maxAttempts) {
+          throw new Error(`OpenAI API failed with HTTP ${response.status}`);
+        }
+        await sleep(boundedRetryDelay(response, attempt));
+        continue;
+      }
+      throw new Error(`OpenAI API rejected request with HTTP ${response.status}`);
     }
 
     const payload = await response.json();
-    const text = Array.isArray(payload?.content)
-      ? payload.content.filter(block => block?.type === "text").map(block => block.text).join("\n")
-      : "";
-    const parsed = extractJsonPayload(text, payload?.stop_reason ?? null);
+    const choice = Array.isArray(payload?.choices) ? payload.choices[0] : null;
+    const rawContent = choice?.message?.content;
+    const text = typeof rawContent === "string"
+      ? rawContent
+      : (Array.isArray(rawContent)
+        ? rawContent.filter(part => part?.type === "text" || typeof part?.text === "string").map(part => part.text).join("\n")
+        : "");
+    const parsed = extractJsonPayload(text, choice?.finish_reason ?? null);
     const normalized = {};
     for (const locale of SUMMARY_LOCALES) {
       const entry = parsed?.[locale];
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-        if (validateBundle) throw new Error(`Anthropic response missing locale ${locale}`);
+        if (validateBundle) throw new Error(`OpenAI response missing locale ${locale}`);
         normalized[locale] = Object.fromEntries(SUMMARY_FIELDS.map(field => [field, ""]));
         continue;
       }
@@ -358,11 +387,11 @@ export async function requestAnthropicSummaries({
       }
     }
     if (validateBundle && !validLocaleSummaries(normalized)) {
-      throw new Error("Anthropic response failed summary quality validation");
+      throw new Error("OpenAI response failed summary quality validation");
     }
     return normalized;
   }
-  throw new Error("Anthropic enrichment exhausted retries");
+  throw new Error("OpenAI enrichment exhausted retries");
 }
 
 function formatCorrectionFeedback(defects) {
@@ -384,6 +413,7 @@ export async function enrichRepositorySummary({
   now = () => new Date().toISOString(),
   qualityCheck = summaryQualityConfigured(env),
   maxCorrectionRetries = 3,
+  circuitBreaker = null,
 } = {}) {
   const key = String(fact?.slug ?? "").toLowerCase();
   const prior = cache?.[key] ?? null;
@@ -399,8 +429,29 @@ export async function enrichRepositorySummary({
     };
   }
 
-  const apiKey = env?.ANTHROPIC_API_KEY?.trim();
+  const apiKey = env?.OPENAI_API_KEY?.trim();
   const model = resolveEnrichmentModel(env);
+  if (apiKey && circuitBreaker?.tripped) {
+    const reason = circuitBreaker.reason || "OpenAI circuit breaker tripped";
+    if (hasValidPrior) {
+      return {
+        status: "retained",
+        summaries: prior.summaries,
+        cacheEntry: prior,
+        fromCache: true,
+        fallbackReason: reason,
+        systemicError: true,
+      };
+    }
+    return {
+      status: "degraded",
+      summaries: buildDeterministicReadmeFallback(fact, readmeMarkdown),
+      cacheEntry: null,
+      fromCache: false,
+      fallbackReason: reason,
+      systemicError: true,
+    };
+  }
   if (apiKey) {
     const totalAttempts = 1 + Math.max(0, maxCorrectionRetries);
     let correctionFeedback = [];
@@ -409,7 +460,7 @@ export async function enrichRepositorySummary({
       for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
         let summaries;
         try {
-          summaries = await requestAnthropicSummaries({
+          summaries = await requestOpenAiSummaries({
             fact,
             readmeMarkdown,
             apiKey,
@@ -484,6 +535,11 @@ export async function enrichRepositorySummary({
         fallbackReason,
       };
     } catch (error) {
+      const systemic = error?.systemic === true;
+      if (systemic && circuitBreaker && typeof circuitBreaker === "object") {
+        circuitBreaker.tripped = true;
+        circuitBreaker.reason = error?.message ?? String(error);
+      }
       if (hasValidPrior) {
         return {
           status: "retained",
@@ -491,6 +547,7 @@ export async function enrichRepositorySummary({
           cacheEntry: prior,
           fromCache: true,
           fallbackReason: error?.message ?? String(error),
+          ...(systemic ? { systemicError: true } : {}),
         };
       }
       return {
@@ -499,6 +556,7 @@ export async function enrichRepositorySummary({
         cacheEntry: null,
         fromCache: false,
         fallbackReason: error?.message ?? String(error),
+        ...(systemic ? { systemicError: true } : {}),
       };
     }
   }
@@ -509,7 +567,7 @@ export async function enrichRepositorySummary({
       summaries: prior.summaries,
       cacheEntry: prior,
       fromCache: true,
-      fallbackReason: "ANTHROPIC_API_KEY is not set",
+      fallbackReason: "OPENAI_API_KEY is not set",
     };
   }
 
@@ -518,6 +576,6 @@ export async function enrichRepositorySummary({
     summaries: buildDeterministicReadmeFallback(fact, readmeMarkdown),
     cacheEntry: null,
     fromCache: false,
-    fallbackReason: "ANTHROPIC_API_KEY is not set",
+    fallbackReason: "OPENAI_API_KEY is not set",
   };
 }

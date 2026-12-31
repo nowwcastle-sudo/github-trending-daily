@@ -83,7 +83,9 @@ function assertMime(relative, contentType, bytes) {
       : relative.endsWith(".js") ? "application/javascript"
         : relative.endsWith(".json") ? "application/json"
           : relative.endsWith(".xml") ? "application/xml"
-            : "application/octet-stream";
+            : relative.endsWith(".txt") ? "text/plain"
+              : relative.endsWith(".png") ? "image/png"
+                : "application/octet-stream";
   if (mediaType !== expected) throw new Error(`wrong MIME-critical payload: ${relative}`);
   if (relative === "index.html" && !bytes.toString("utf8").includes("<")) throw new Error("wrong MIME-critical HTML payload");
 }
@@ -203,6 +205,11 @@ async function verifyPayload({ baseUrl, manifest, manifestBytes, deadline }) {
     "star-history.json",
     "feed.xml",
     "changes.xml",
+    "robots.txt",
+    "sitemap.xml",
+    "llms.txt",
+    "llms-full.txt",
+    "og-image.png",
     ...LOCALES.map(locale => `data/i18n/${locale}.json`),
     ...LOCALES.map(locale => `data/summaries/${locale}.json`),
   ];
@@ -303,6 +310,8 @@ function contentType(file) {
   if (file.endsWith(".js")) return "application/javascript; charset=utf-8";
   if (file.endsWith(".json")) return "application/json; charset=utf-8";
   if (file.endsWith(".xml")) return "application/xml; charset=utf-8";
+  if (file.endsWith(".txt")) return "text/plain; charset=utf-8";
+  if (file.endsWith(".png")) return "image/png";
   return "application/octet-stream";
 }
 

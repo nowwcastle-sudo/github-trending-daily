@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -17,6 +17,7 @@ import {
   enrichRepositorySummary,
   extractInstallCommand,
   extractInstallCommandFromUsage,
+  validLocaleSummaries,
 } from "./llm-enrichment.mjs";
 
 export { extractInstallCommand, extractInstallCommandFromUsage };
@@ -36,6 +37,10 @@ const MAX_CACHED_README_BYTES = 200 * 1024;
 const MAX_QUARANTINE_RATIO = 0.1;
 const MAX_MEMBERSHIP_SNAPSHOTS = 60;
 const MAX_MEMBERSHIP_EVENTS = 100;
+export const MAX_MEMBERSHIP_EXITED = 50;
+export const MAX_EVER_SEEN_SLUGS = 1000;
+export const MAX_ENRICHMENT_CACHE_ENTRIES = 250;
+export const ENRICHMENT_CACHE_TTL_DAYS = 30;
 const GITHUB_REQUESTS_PER_REPOSITORY = 11;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_MAX_REQUESTS = 75 * GITHUB_REQUESTS_PER_REPOSITORY * DEFAULT_MAX_ATTEMPTS;
@@ -820,15 +825,95 @@ export function updateMembershipHistory(existingHistory, facts, context) {
     ...newEvents,
   ].slice(-MAX_MEMBERSHIP_EVENTS);
 
+  const boundedExited = [...priorExitedBySlug.values()]
+    .sort((left, right) => {
+      const timeCmp = String(right?.exitedAt ?? "").localeCompare(String(left?.exitedAt ?? ""));
+      return timeCmp !== 0 ? timeCmp : String(left?.slug ?? "").localeCompare(String(right?.slug ?? ""));
+    })
+    .slice(0, MAX_MEMBERSHIP_EXITED);
+
+  const retainedEverSeen = new Set();
+  for (let index = nextSnapshots.length - 1; index >= 0; index -= 1) {
+    for (const slug of nextSnapshots[index]?.slugs ?? []) {
+      retainedEverSeen.add(String(slug).toLowerCase());
+    }
+  }
+  for (let index = nextEvents.length - 1; index >= 0; index -= 1) {
+    if (nextEvents[index]?.slug) {
+      retainedEverSeen.add(String(nextEvents[index].slug).toLowerCase());
+    }
+  }
+  for (const row of boundedExited) {
+    if (row?.slug) retainedEverSeen.add(String(row.slug).toLowerCase());
+  }
+  for (const slug of everSeenSlugs) {
+    if (retainedEverSeen.size >= MAX_EVER_SEEN_SLUGS) break;
+    retainedEverSeen.add(slug);
+  }
+
   const nextHistory = {
     version: 1,
     baselineAt: history.baselineAt || context.observedAtUtc,
     snapshots: nextSnapshots,
-    exited: [...priorExitedBySlug.values()],
+    exited: boundedExited,
     events: nextEvents,
-    everSeenSlugs: [...everSeenSlugs].sort(),
+    everSeenSlugs: [...retainedEverSeen].slice(0, MAX_EVER_SEEN_SLUGS).sort(),
   };
   return { history: nextHistory, statusBySlug };
+}
+
+export function pruneEnrichmentCache(cache, activeKeys, observedAtUtc) {
+  const activeSet = activeKeys instanceof Set
+    ? new Set([...activeKeys].map(key => String(key).toLowerCase()))
+    : new Set([...(activeKeys ?? [])].map(key => String(key).toLowerCase()));
+  const observedMs = Date.parse(String(observedAtUtc ?? ""));
+  const ttlMs = ENRICHMENT_CACHE_TTL_DAYS * 86_400_000;
+  const pruned = {};
+  const nonActive = [];
+
+  for (const [rawKey, entry] of Object.entries(cache ?? {})) {
+    const key = String(rawKey).toLowerCase();
+    if (activeSet.has(key)) {
+      pruned[key] = entry;
+      continue;
+    }
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    if (!validLocaleSummaries(entry.summaries)) continue;
+    const generatedMs = Date.parse(String(entry.generated_at ?? ""));
+    if (!Number.isFinite(generatedMs)) continue;
+    if (Number.isFinite(observedMs) && (observedMs - generatedMs) > ttlMs) continue;
+    nonActive.push({ key, entry, generatedMs });
+  }
+
+  const remainingCapacity = Math.max(0, MAX_ENRICHMENT_CACHE_ENTRIES - Object.keys(pruned).length);
+  nonActive.sort((left, right) => {
+    const timeCmp = right.generatedMs - left.generatedMs;
+    return timeCmp !== 0 ? timeCmp : left.key.localeCompare(right.key);
+  });
+  for (const item of nonActive.slice(0, remainingCapacity)) {
+    pruned[item.key] = item.entry;
+  }
+  return pruned;
+}
+
+async function pruneOrphanReadmes(rootDir, facts) {
+  const readmesDir = path.join(rootDir, "data", "readmes");
+  const activeFiles = new Set(facts.map(fact => slugToFile(fact.slug)));
+  let entries;
+  try {
+    entries = await readdir(readmesDir);
+  } catch (error) {
+    if (error?.code === "ENOENT") return 0;
+    throw error;
+  }
+  let removed = 0;
+  for (const name of entries) {
+    if (name.endsWith(".json") && !activeFiles.has(name)) {
+      await rm(path.join(readmesDir, name), { force: true });
+      removed += 1;
+    }
+  }
+  return removed;
 }
 
 export function buildReadmeCacheEntry(fact) {
@@ -1187,6 +1272,7 @@ export async function runTrendingUpdate({
     concurrency: FACT_CONCURRENCY,
   });
 
+  const circuitBreaker = { tripped: false, reason: null, warned: false };
   const enrichedPairs = await mapWithConcurrency(facts, ENRICHMENT_CONCURRENCY, async fact => {
     const key = fact.slug.toLowerCase();
     const enriched = await enrichRepositorySummary({
@@ -1197,25 +1283,33 @@ export async function runTrendingUpdate({
       fetchImpl,
       sleep,
       now: () => context.observedAtUtc,
+      circuitBreaker,
     });
     return { key, slug: fact.slug, enriched };
   });
 
-  const nextCache = { ...existingCache };
+  const nextCacheRaw = { ...existingCache };
+  const activeKeys = new Set();
   const summaryResults = new Map();
   const statusCounts = { verified: 0, retained: 0, degraded: 0 };
   for (const { key, slug, enriched } of enrichedPairs) {
+    activeKeys.add(key);
     summaryResults.set(key, enriched);
     statusCounts[enriched.status] = (statusCounts[enriched.status] ?? 0) + 1;
     if (enriched.cacheEntry) {
-      nextCache[key] = enriched.cacheEntry;
+      nextCacheRaw[key] = enriched.cacheEntry;
     } else {
-      delete nextCache[key];
+      delete nextCacheRaw[key];
     }
-    if (enriched.status === "degraded" && enriched.fallbackReason && env?.ANTHROPIC_API_KEY?.trim()) {
+    if (!enriched.systemicError && enriched.status === "degraded" && enriched.fallbackReason && env?.OPENAI_API_KEY?.trim()) {
       process.stderr.write(`::warning::Summary degraded for ${slug}: ${enriched.fallbackReason}\n`);
     }
   }
+  if (circuitBreaker.tripped && !circuitBreaker.warned) {
+    circuitBreaker.warned = true;
+    process.stderr.write(`::warning::OpenAI enrichment circuit breaker tripped: ${circuitBreaker.reason}\n`);
+  }
+  const nextCache = pruneEnrichmentCache(nextCacheRaw, activeKeys, context.observedAtUtc);
 
   const { history: nextMembership, statusBySlug } = updateMembershipHistory(existingMembership, facts, context);
   const catalog = buildCatalogDocument({
@@ -1249,8 +1343,10 @@ export async function runTrendingUpdate({
     })),
   ];
 
+  let prunedReadmes = 0;
   if (!check) {
     await atomicWriteFiles(writes);
+    prunedReadmes = await pruneOrphanReadmes(rootDir, facts);
   }
 
   return {
@@ -1260,6 +1356,7 @@ export async function runTrendingUpdate({
     statsDate: context.statsDateKst,
     snapshotId: context.snapshotId,
     summaryCounts: statusCounts,
+    prunedReadmes,
   };
 }
 

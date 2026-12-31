@@ -98,7 +98,7 @@ export function matchesRepo(r,val={},summary=null){
   const st={...defaultState(),...val},c=classifyRepo(r),per=PERIODS.has(st.period)?st.period:"all";
   const hasPer=k=>{const rk=num(r?.[`rank_${k}`]),g=num(r?.[`stars_${k}`]);return rk!==null&&rk>0&&g!==null&&g>=0};
   if(per==="all"? !["daily","weekly","monthly"].some(hasPer):!hasPer(per))return false;
-  if(st.excludeAi&&c.fields.includes("ai-ml"))return false;
+  if(st.excludeAi&&(c.fields.includes("ai-ml")||c.forms.includes("agent")||c.forms.includes("mcp")))return false;
   if(st.excludeDocs&&isDocsOrList(r))return false;
   if(st.fields?.length&&!st.fields.some(id=>c.fields.includes(id)))return false;
   if(st.forms?.length&&!st.forms.some(id=>c.forms.includes(id)))return false;

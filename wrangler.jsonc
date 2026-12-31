@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Zero-cost ($0) portable Cloudflare Workers Static Assets configuration.
+  // Primary production remains GitHub Pages; this config deploys staged artifacts
+  // from ./dist-pages (never ".") to *.workers.dev when explicitly enabled.
+  "name": "github-trending-daily",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist-pages",
+    "not_found_handling": "none",
+    "html_handling": "auto-trailing-slash"
+  }
+}

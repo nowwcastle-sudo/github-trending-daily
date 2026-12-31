@@ -9,6 +9,7 @@ import {
   EXCLUDED_INTERNAL_PATHS,
   MAX_DEPLOYMENT_FILES,
   REQUIRED_PUBLIC_SRC_MODULES,
+  STATIC_PUBLIC_PATHS,
   buildPagesArtifact,
   collectPublicArtifactPaths,
   inspectProductionState,
@@ -117,6 +118,11 @@ async function createSourceTree(root, repoCount = 2) {
   ].join("\n"));
   await writeFile(join(root, "styles.css"), "body{margin:0}\n");
   await writeFile(join(root, "firebase-config.json"), "{}\n");
+  await writeFile(join(root, "robots.txt"), "User-agent: *\nAllow: /\nSitemap: https://nowwcastle-sudo.github.io/github-trending-daily/sitemap.xml\n");
+  await writeFile(join(root, "sitemap.xml"), '<?xml version="1.0" encoding="utf-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>\n');
+  await writeFile(join(root, "llms.txt"), "# GITHUB INSIGHT\n\n> Summary\n");
+  await writeFile(join(root, "llms-full.txt"), "# GITHUB INSIGHT — Full Trending Catalog\n");
+  await writeFile(join(root, "og-image.png"), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]));
   for (const modPath of REQUIRED_PUBLIC_SRC_MODULES) {
     await writeFile(join(root, ...modPath.split("/")), "export {};\n");
   }
@@ -195,11 +201,14 @@ test("buildPagesArtifact uses public allowlist, excludes internal state, and pas
   for (const internal of EXCLUDED_INTERNAL_PATHS) {
     assert.equal(allowlist.includes(internal), false, `${internal} must not be in allowlist`);
   }
-  assert.ok(allowlist.includes("styles.css"));
+  for (const expectedPublic of ["styles.css", "robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt", "og-image.png", "data/catalog.json"]) {
+    assert.ok(allowlist.includes(expectedPublic), `${expectedPublic} must be in allowlist`);
+  }
+  assert.equal(STATIC_PUBLIC_PATHS.includes("_headers"), false, "_headers must NOT be in STATIC_PUBLIC_PATHS");
+  assert.equal(allowlist.includes("_headers"), false, "_headers must NOT be in public allowlist");
   for (const modPath of REQUIRED_PUBLIC_SRC_MODULES) {
     assert.ok(allowlist.includes(modPath), `${modPath} must be in public allowlist`);
   }
-  assert.ok(allowlist.includes("data/catalog.json"));
 
   const manifest = await buildPagesArtifact({ sourceRoot, outDir, sourceSha, snapshotId });
   assert.equal(manifest.version, 1);

@@ -1,7 +1,8 @@
 import "./typesafe-stub.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -10,6 +11,10 @@ import { validateCatalogDocument } from "../scripts/build-pages-artifact.mjs";
 import { createRunContext } from "../scripts/run-context.mjs";
 import { buildLatestFromCatalog } from "../scripts/update-latest-feed.mjs";
 import {
+  ENRICHMENT_CACHE_TTL_DAYS,
+  MAX_ENRICHMENT_CACHE_ENTRIES,
+  MAX_EVER_SEEN_SLUGS,
+  MAX_MEMBERSHIP_EXITED,
   buildCatalogDocument,
   buildReadmeCacheEntry,
   buildSummaryFiles,
@@ -22,6 +27,7 @@ import {
   fetchRepositoryFacts,
   mergeTrendingPeriods,
   parseTrendingHtml,
+  pruneEnrichmentCache,
   renderItemListJsonLd,
   renderNoscriptList,
   runTrendingUpdate,
@@ -45,7 +51,12 @@ function buildTrendingHtml(periodLabel, slugs) {
   `).join("\n");
 }
 
-function makeMockFetch({ slugs, readmeMarkdown = "# Project\n\n```bash\nnpm install acme\n```", anthropicCalls = [] } = {}) {
+function makeMockFetch({
+  slugs,
+  readmeMarkdown = "# Project\n\n```bash\nnpm install acme\n```",
+  openAiCalls = [],
+  onOpenAi = null,
+} = {}) {
   const readmeB64 = Buffer.from(readmeMarkdown, "utf8").toString("base64");
   const blobSha = "a".repeat(40);
   const headSha = "b".repeat(40);
@@ -60,8 +71,9 @@ function makeMockFetch({ slugs, readmeMarkdown = "# Project\n\n```bash\nnpm inst
     if (u === "https://github.com/trending?since=monthly") {
       return new Response(buildTrendingHtml("this month", slugs), { status: 200 });
     }
-    if (u === "https://api.anthropic.com/v1/messages") {
-      anthropicCalls.push({ url: u, init });
+    if (u === "https://api.openai.com/v1/chat/completions") {
+      openAiCalls.push({ url: u, init });
+      if (typeof onOpenAi === "function") return onOpenAi(u, init);
       return new Response("unexpected live call", { status: 500 });
     }
     const parsed = new URL(u);
@@ -240,18 +252,18 @@ test("runTrendingUpdate generates catalog, 5-locale summaries, readmes, and upda
   ].join("\n"));
 
   const slugs = Array.from({ length: 10 }, (_, i) => `org/repo-${i}`);
-  const anthropicCalls = [];
+  const openAiCalls = [];
   const context = createRunContext(new Date("2026-12-26T01:00:00.000Z"));
   const result = await runTrendingUpdate({
     rootDir: tmp,
-    fetchImpl: makeMockFetch({ slugs, anthropicCalls }),
+    fetchImpl: makeMockFetch({ slugs, openAiCalls }),
     sleep: async () => {},
     token: "gh-test-token",
     env: {},
     context,
   });
 
-  assert.equal(anthropicCalls.length, 0);
+  assert.equal(openAiCalls.length, 0);
   assert.equal(result.repos.length, 10);
 
   const catalog = JSON.parse(await readFile(join(tmp, "data", "catalog.json"), "utf8"));
@@ -460,13 +472,13 @@ test("runTrendingUpdate evicts polluted enrichment-cache entries on degraded fal
   await writeFile(join(tmp, "data", "enrichment-cache.json"), JSON.stringify({
     "org/repo-0": {
       readme_content_sha256: readmeSha,
-      model: "claude-haiku-4-5",
+      model: "gpt-4.1-mini",
       generated_at: "2026-12-25T00:00:00.000Z",
       summaries: makeLocaleBundle("Check out the README for more info."),
     },
     "org/repo-1": {
       readme_content_sha256: readmeSha,
-      model: "claude-haiku-4-5",
+      model: "gpt-4.1-mini",
       generated_at: "2026-12-25T00:00:00.000Z",
       summaries: makeLocaleBundle("May require Node 22+."),
     },
@@ -510,4 +522,255 @@ test("updateIndexHtmlMarkers preserves Blueprint Workbench DOM, CSP, assets, and
   assert.ok(injected.includes(realCatalog.repos[0].slug));
   const stripped = injected.replace(/<!-- GENERATED:TRENDING-(?:NOSCRIPT|JSONLD|DATE):(?:START|END) -->/g, "");
   assert.doesNotMatch(stripped, /<!--|-->/);
+});
+
+test("runTrendingUpdate prunes orphan data/readmes/*.json only when !check and ignores ENOENT", async t => {
+  const tmp = await mkdtemp(join(tmpdir(), "update-trending-readmes-"));
+  t.after(() => rm(tmp, { recursive: true, force: true }));
+  await mkdir(join(tmp, "data"), { recursive: true });
+  await writeFile(join(tmp, "index.html"), [
+    "<!doctype html><html><body>",
+    "<!-- GENERATED:TRENDING-NOSCRIPT:START -->",
+    "<!-- GENERATED:TRENDING-NOSCRIPT:END -->",
+    "<!-- GENERATED:TRENDING-JSONLD:START -->",
+    "<!-- GENERATED:TRENDING-JSONLD:END -->",
+    "<!-- GENERATED:TRENDING-DATE:START -->",
+    "<!-- GENERATED:TRENDING-DATE:END -->",
+    "</body></html>",
+  ].join("\n"));
+
+  const slugs = Array.from({ length: 10 }, (_, i) => `org/repo-${i}`);
+  const context = createRunContext(new Date("2026-12-26T01:00:00.000Z"));
+
+  // ENOENT when data/readmes does not exist under check=true
+  const checkNoDir = await runTrendingUpdate({
+    check: true,
+    rootDir: tmp,
+    fetchImpl: makeMockFetch({ slugs }),
+    sleep: async () => {},
+    token: "gh-test-token",
+    env: {},
+    context,
+  });
+  assert.equal(checkNoDir.prunedReadmes, 0);
+
+  // Create orphan READMEs and verify check=true leaves disk untouched
+  const readmesDir = join(tmp, "data", "readmes");
+  await mkdir(readmesDir, { recursive: true });
+  await writeFile(join(readmesDir, "stale__orphan-one.json"), "{}");
+  await writeFile(join(readmesDir, "stale__orphan-two.json"), "{}");
+  await writeFile(join(readmesDir, "notes.txt"), "keep-non-json");
+
+  const checkWithOrphans = await runTrendingUpdate({
+    check: true,
+    rootDir: tmp,
+    fetchImpl: makeMockFetch({ slugs }),
+    sleep: async () => {},
+    token: "gh-test-token",
+    env: {},
+    context,
+  });
+  assert.equal(checkWithOrphans.prunedReadmes, 0);
+  const beforePruneFiles = await readdir(readmesDir);
+  assert.equal(beforePruneFiles.includes("stale__orphan-one.json"), true);
+  assert.equal(beforePruneFiles.includes("stale__orphan-two.json"), true);
+
+  // check=false deletes orphan .json files and keeps active repo files
+  const liveRun = await runTrendingUpdate({
+    check: false,
+    rootDir: tmp,
+    fetchImpl: makeMockFetch({ slugs }),
+    sleep: async () => {},
+    token: "gh-test-token",
+    env: {},
+    context,
+  });
+  assert.equal(liveRun.prunedReadmes, 2);
+  const afterPruneFiles = await readdir(readmesDir);
+  assert.equal(afterPruneFiles.includes("stale__orphan-one.json"), false);
+  assert.equal(afterPruneFiles.includes("stale__orphan-two.json"), false);
+  assert.equal(afterPruneFiles.includes("notes.txt"), true);
+  assert.equal(afterPruneFiles.filter(f => f.endsWith(".json")).length, 10);
+});
+
+test("pruneEnrichmentCache and updateMembershipHistory enforce TTL and size bounds", () => {
+  const observedAtUtc = "2026-12-31T00:00:00.000Z";
+  const validSummaries = Object.fromEntries(["en", "ko", "zh-CN", "es", "ja"].map(locale => [
+    locale,
+    {
+      goal: `Goal (${locale})`,
+      usage: `npm install demo (${locale})`,
+      pros: `Fast (${locale})`,
+      cons: `May need Node 22 (${locale})`,
+      fit: `May suit CLI users (${locale})`,
+    },
+  ]));
+
+  const cache = {
+    "active/old": {
+      readme_content_sha256: "a".repeat(64),
+      model: "gpt-4.1-mini",
+      generated_at: "2026-10-01T00:00:00.000Z",
+      summaries: validSummaries,
+    },
+    "inactive/expired": {
+      readme_content_sha256: "b".repeat(64),
+      model: "gpt-4.1-mini",
+      generated_at: new Date(Date.parse(observedAtUtc) - (ENRICHMENT_CACHE_TTL_DAYS + 1) * 86_400_000).toISOString(),
+      summaries: validSummaries,
+    },
+    "inactive/invalid-date": {
+      readme_content_sha256: "c".repeat(64),
+      model: "gpt-4.1-mini",
+      generated_at: "not-a-date",
+      summaries: validSummaries,
+    },
+    "inactive/invalid-summary": {
+      readme_content_sha256: "d".repeat(64),
+      model: "gpt-4.1-mini",
+      generated_at: "2026-12-30T00:00:00.000Z",
+      summaries: { en: { goal: "only en" } },
+    },
+  };
+  for (let i = 0; i < 270; i += 1) {
+    cache[`inactive/repo-${String(i).padStart(3, "0")}`] = {
+      readme_content_sha256: "e".repeat(64),
+      model: "gpt-4.1-mini",
+      generated_at: new Date(Date.parse("2026-12-10T00:00:00.000Z") + i * 60_000).toISOString(),
+      summaries: validSummaries,
+    };
+  }
+
+  const pruned = pruneEnrichmentCache(cache, new Set(["active/old"]), observedAtUtc);
+  assert.equal("active/old" in pruned, true);
+  assert.equal("inactive/expired" in pruned, false);
+  assert.equal("inactive/invalid-date" in pruned, false);
+  assert.equal("inactive/invalid-summary" in pruned, false);
+  assert.equal(Object.keys(pruned).length, MAX_ENRICHMENT_CACHE_ENTRIES);
+  assert.equal("inactive/repo-000" in pruned, false);
+  assert.equal("inactive/repo-269" in pruned, true);
+
+  const manyExited = Array.from({ length: 70 }, (_, i) => ({
+    slug: `old/exited-${String(i).padStart(2, "0")}`,
+    lastSeenAt: "2026-12-01T00:00:00.000Z",
+    exitedAt: new Date(Date.parse("2026-12-02T00:00:00.000Z") + i * 3600_000).toISOString(),
+  }));
+  const manyEverSeen = Array.from({ length: 1200 }, (_, i) => `hist/repo-${String(i).padStart(4, "0")}`);
+  const history = {
+    version: 1,
+    baselineAt: "2026-12-01T00:00:00.000Z",
+    snapshots: [{ snapshotId: "s1", generatedAt: "2026-12-30T00:00:00.000Z", statsDate: "2026-12-30", slugs: ["stay/one", "drop/two"] }],
+    exited: manyExited,
+    events: [{ snapshotId: "s1", generatedAt: "2026-12-30T00:00:00.000Z", statsDate: "2026-12-30", ordinal: 0, slug: "stay/one", displaySlug: "stay/one", status: "new" }],
+    everSeenSlugs: manyEverSeen,
+  };
+  const updated = updateMembershipHistory(history, [{ slug: "stay/one" }, { slug: "new/three" }], createRunContext(new Date(observedAtUtc)));
+  assert.equal(updated.history.exited.length, MAX_MEMBERSHIP_EXITED);
+  assert.equal(updated.history.exited[0].slug, "drop/two");
+  assert.equal(updated.history.exited.some(item => item.slug === "old/exited-00"), false);
+  assert.equal(updated.history.everSeenSlugs.length, MAX_EVER_SEEN_SLUGS);
+  assert.equal(updated.history.everSeenSlugs.includes("stay/one"), true);
+  assert.equal(updated.history.everSeenSlugs.includes("new/three"), true);
+  assert.equal(updated.history.everSeenSlugs.includes("drop/two"), true);
+});
+
+test("runTrendingUpdate shares circuitBreaker across concurrent workers and succeeds E2E against a local mock OpenAI HTTP server", async t => {
+  const tmp = await mkdtemp(join(tmpdir(), "update-trending-e2e-"));
+  t.after(() => rm(tmp, { recursive: true, force: true }));
+  await mkdir(join(tmp, "data"), { recursive: true });
+  await writeFile(join(tmp, "index.html"), [
+    "<!doctype html><html><body>",
+    "<!-- GENERATED:TRENDING-NOSCRIPT:START -->",
+    "<!-- GENERATED:TRENDING-NOSCRIPT:END -->",
+    "<!-- GENERATED:TRENDING-JSONLD:START -->",
+    "<!-- GENERATED:TRENDING-JSONLD:END -->",
+    "<!-- GENERATED:TRENDING-DATE:START -->",
+    "<!-- GENERATED:TRENDING-DATE:END -->",
+    "</body></html>",
+  ].join("\n"));
+
+  const slugs = Array.from({ length: 10 }, (_, i) => `org/repo-${i}`);
+  const context = createRunContext(new Date("2026-12-31T01:00:00.000Z"));
+
+  // 1) Shared circuit breaker on 429 insufficient_quota stops remaining workers without retry sleeps
+  const quotaCalls = [];
+  const sleeps = [];
+  const quotaResult = await runTrendingUpdate({
+    rootDir: tmp,
+    fetchImpl: makeMockFetch({
+      slugs,
+      openAiCalls: quotaCalls,
+      onOpenAi: async () => new Response(JSON.stringify({ error: { code: "insufficient_quota" } }), { status: 429 }),
+    }),
+    sleep: async ms => { sleeps.push(ms); },
+    token: "gh-test-token",
+    env: { OPENAI_API_KEY: "test-only-dummy-key-000" },
+    context,
+  });
+  assert.equal(sleeps.length, 0);
+  assert.ok(quotaCalls.length >= 1 && quotaCalls.length <= 4, `expected <= 4 in-flight OpenAI calls, got ${quotaCalls.length}`);
+  assert.equal(quotaResult.summaryCounts.degraded, 10);
+
+  // 2) E2E dry-run against real local http.createServer mock OpenAI endpoint
+  const serverRequests = [];
+  const server = createServer((req, res) => {
+    const chunks = [];
+    req.on("data", chunk => chunks.push(chunk));
+    req.on("end", () => {
+      const bodyText = Buffer.concat(chunks).toString("utf8");
+      const parsedBody = JSON.parse(bodyText);
+      serverRequests.push({
+        method: req.method,
+        url: req.url,
+        authorization: req.headers.authorization,
+        model: parsedBody.model,
+        responseFormat: parsedBody.response_format,
+      });
+      const bundle = Object.fromEntries(["en", "ko", "zh-CN", "es", "ja"].map(locale => [
+        locale,
+        {
+          goal: `CLI automation utility (${locale})`,
+          usage: `npm install acme (${locale})`,
+          pros: `Lightweight setup (${locale})`,
+          cons: `May require Node 22 (${locale})`,
+          fit: `May suit CLI developers (${locale})`,
+        },
+      ]));
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify(bundle) }, finish_reason: "stop" }],
+      }));
+    });
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const { port } = server.address();
+
+  const e2eResult = await runTrendingUpdate({
+    rootDir: tmp,
+    fetchImpl: makeMockFetch({
+      slugs,
+      onOpenAi: async (_url, init) => globalThis.fetch(`http://127.0.0.1:${port}/v1/chat/completions`, init),
+    }),
+    sleep: async () => {},
+    token: "gh-test-token",
+    env: { OPENAI_API_KEY: "test-only-dummy-key-000", ENRICHMENT_MODEL: "gpt-4.1-mini" },
+    context,
+  });
+
+  assert.equal(serverRequests.length, 10);
+  assert.equal(serverRequests[0].method, "POST");
+  assert.equal(serverRequests[0].url, "/v1/chat/completions");
+  assert.equal(serverRequests[0].authorization, "Bearer test-only-dummy-key-000");
+  assert.equal(serverRequests[0].model, "gpt-4.1-mini");
+  assert.deepEqual(serverRequests[0].responseFormat, { type: "json_object" });
+  assert.equal(e2eResult.summaryCounts.verified, 10);
+
+  const catalog = JSON.parse(await readFile(join(tmp, "data", "catalog.json"), "utf8"));
+  assert.equal(catalog.repos.every(repo => repo.summary_status === "verified"), true);
+  const cache = JSON.parse(await readFile(join(tmp, "data", "enrichment-cache.json"), "utf8"));
+  assert.equal(Object.keys(cache).length, 10);
+  assert.equal(cache["org/repo-0"].model, "gpt-4.1-mini");
+  const enSummaries = JSON.parse(await readFile(join(tmp, "data", "summaries", "en.json"), "utf8"));
+  assert.equal(enSummaries.summaries["org/repo-0"].goal, "CLI automation utility (en)");
 });

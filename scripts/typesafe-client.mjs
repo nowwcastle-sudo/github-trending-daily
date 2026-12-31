@@ -1,10 +1,12 @@
 import {
   DEFAULT_TAG_THRESHOLD,
   FIELD_JUDGMENTS,
+  FIELD_TAG_IDS,
   FORM_JUDGMENTS,
   TAG_RULE_VERSION,
   buildClassificationState,
   classifyDeterministically,
+  hasStrongAiSignal,
   resolveTags,
 } from "./classification-judgments.mjs";
 
@@ -82,8 +84,18 @@ export async function classifyRepository(repository, options = {}) {
     const client = await typeSafeClient(options);
     const { answers } = await client.systemOne({ state, questions: CLASSIFICATION_QUESTIONS });
     const probabilities = Object.fromEntries(Object.entries(answers).map(([id, answer]) => [id, answer.noul]));
-    const { field_tags, form_tags } = resolveTags(probabilities, { threshold });
-    return { status: "verified", tags: { tag_rule_version: TAG_RULE_VERSION, field_tags, form_tags } };
+    const resolved = resolveTags(probabilities, { threshold });
+    let field_tags = resolved.field_tags;
+    if (!field_tags.includes("ai-ml") && (
+      resolved.form_tags.includes("agent") ||
+      resolved.form_tags.includes("mcp") ||
+      hasStrongAiSignal(repository)
+    )) {
+      const merged = new Set(field_tags.filter(id => id !== "unclassified"));
+      merged.add("ai-ml");
+      field_tags = FIELD_TAG_IDS.filter(id => merged.has(id));
+    }
+    return { status: "verified", tags: { tag_rule_version: TAG_RULE_VERSION, field_tags, form_tags: resolved.form_tags } };
   } catch (error) {
     return {
       status: "verified",

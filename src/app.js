@@ -13,7 +13,7 @@ const HEX_COLOR_RE=/^#[0-9a-f]{6}$/i,README_SHA_RE=/^[a-f0-9]{40}$/i,README_HASH
 const README_VARIANT_LABELS=new Map([["en","English"],["ko","한국어"],["zh-CN","简体中文"],["es","Español"],["ja","日本語"]]);
 const FIELD_MESSAGE_KEYS=new Map([["ai-ml","field.aiMl"],["web-app","field.webApp"],["dev-tools","field.devTools"],["data","field.data"],["devops","field.devops"],["security","field.security"],["productivity","field.productivity"],["systems","field.systems"],["learning","field.learning"],["unclassified","field.unclassified"]]);
 const FORM_MESSAGE_KEYS=new Map([["agent","form.agent"],["mcp","form.mcp"],["plugin-skill","form.pluginSkill"],["ide","form.ide"],["library","form.library"],["framework","form.framework"],["cli","form.cli"]]);
-const SHORTCUTS_DISABLED_KEY="gi.shortcuts.disabled",ACCOUNT_MARKER_KEY="gi.account.known",LENS_KEY="gi.lens",PINNED_KEY="gi.pinned";
+const SHORTCUTS_DISABLED_KEY="gi.shortcuts.disabled",ACCOUNT_MARKER_KEY="gi.account.known",LENS_KEY="gi.lens",PINNED_KEY="gi.pinned",SPLIT_RATIO_KEY="gi.split.ratio",DENSITY_KEY="gi.density",SPLIT_DEFAULT=43,SPLIT_MIN=30,SPLIT_MAX=68;
 const VALID_LENSES=new Set(["goal","fit","cons","cli"]);
 
 const SVG_STAR_OUTLINE='<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2.5l1.7 3.5 3.8.5-2.7 2.7.6 3.8L8 11.2 4.6 13l.6-3.8L2.5 6.5l3.8-.5L8 2.5z" stroke-linejoin="round"/></svg>';
@@ -92,8 +92,94 @@ setTheme(initTheme==="dark"||initTheme==="light"?initTheme:(matchMedia("(prefers
 on(matchMedia("(prefers-color-scheme:dark)"),"change",e=>{try{if(!storage.getItem("gh-theme"))setTheme(e.matches?"dark":"light")}catch{}});
 
 const langSel=$("lang"),sortSel=$("sortSelect"),seg=$("periodSeg"),lensSeg=$("lensSeg"),localeGroup=$("localeGroup");
+const cmdHeader=$("cmdHeader"),workspace=$("workspace"),listPane=$("listPane"),paneResizer=$("paneResizer"),densityBtn=$("densityBtn"),searchClearBtn=$("searchClearBtn");
 const list=$("list"),empty=$("empty"),inspectorPane=$("inspectorPane"),inspectorContent=$("inspectorContent"),sheetScrim=$("sheetScrim");
 const popoverScrim=$("popoverScrim"),shortcutHelp=$("shortcutHelp"),shortcutHelpScrim=$("shortcutHelpScrim"),shortcutHelpClose=$("shortcutHelpClose"),navHelpToggle=$("navHelpToggle"),shortcutDisableToggle=$("shortcutDisableToggle");
+
+function syncHeaderHeight(){
+  if(!cmdHeader)return;
+  const h=Math.round(cmdHeader.offsetHeight||cmdHeader.getBoundingClientRect().height);
+  if(h>0)document.documentElement.style.setProperty("--header-height",`${h}px`);
+}
+if(typeof ResizeObserver==="function"&&cmdHeader){
+  new ResizeObserver(()=>syncHeaderHeight()).observe(cmdHeader);
+}
+syncHeaderHeight();
+
+function clampSplitRatio(v){
+  const n=Number(v);
+  if(!Number.isFinite(n))return SPLIT_DEFAULT;
+  return Math.round(Math.min(SPLIT_MAX,Math.max(SPLIT_MIN,n))*10)/10;
+}
+let splitRatio=SPLIT_DEFAULT;
+try{const savedRatio=storage.getItem(SPLIT_RATIO_KEY);if(savedRatio!==null&&savedRatio!=="")splitRatio=clampSplitRatio(savedRatio)}catch{}
+function applySplitRatio(pct,persist=false){
+  splitRatio=clampSplitRatio(pct);
+  if(workspace)workspace.style.setProperty("--split-left",`${splitRatio}%`);
+  if(paneResizer)attr(paneResizer,"aria-valuenow",splitRatio);
+  if(persist){try{storage.setItem(SPLIT_RATIO_KEY,String(splitRatio))}catch{}}
+}
+applySplitRatio(splitRatio,false);
+
+if(paneResizer&&workspace){
+  let dragActive=false,dragPointerId=null;
+  const stopDrag=(persist=true)=>{
+    if(!dragActive)return;
+    dragActive=false;
+    if(dragPointerId!==null){try{paneResizer.releasePointerCapture?.(dragPointerId)}catch{}}
+    dragPointerId=null;
+    paneResizer.classList.remove("is-dragging");
+    document.body.classList.remove("is-resizing");
+    if(persist)applySplitRatio(splitRatio,true);
+  };
+  on(paneResizer,"pointerdown",e=>{
+    if(e.pointerType==="mouse"&&e.button!==0)return;
+    e.preventDefault();
+    dragActive=true;dragPointerId=e.pointerId;
+    paneResizer.setPointerCapture?.(e.pointerId);
+    paneResizer.classList.add("is-dragging");
+    document.body.classList.add("is-resizing");
+  });
+  on(paneResizer,"pointermove",e=>{
+    if(!dragActive)return;
+    const rect=workspace.getBoundingClientRect();
+    if(!rect.width)return;
+    applySplitRatio(((e.clientX-rect.left)/rect.width)*100,false);
+  });
+  on(paneResizer,"pointerup",()=>stopDrag(true));
+  on(paneResizer,"pointercancel",()=>stopDrag(true));
+  on(paneResizer,"lostpointercapture",()=>stopDrag(true));
+  on(paneResizer,"dblclick",e=>{e.preventDefault();applySplitRatio(SPLIT_DEFAULT,true)});
+  on(paneResizer,"keydown",e=>{
+    const step=e.shiftKey?5:2;
+    let next=null;
+    if(e.key==="ArrowLeft")next=splitRatio-step;
+    else if(e.key==="ArrowRight")next=splitRatio+step;
+    else if(e.key==="Home")next=SPLIT_MIN;
+    else if(e.key==="End")next=SPLIT_MAX;
+    if(next===null)return;
+    e.preventDefault();
+    applySplitRatio(next,true);
+  });
+}
+
+let densityMode="comfortable";
+try{const d=storage.getItem(DENSITY_KEY);if(d==="compact"||d==="comfortable")densityMode=d}catch{}
+function updateDensityUi(){
+  if(listPane)listPane.dataset.density=densityMode;
+  if(densityBtn){
+    attr(densityBtn,"aria-pressed",densityMode==="compact");
+    densityBtn.textContent=tr(densityMode==="compact"?"filter.comfortable":"filter.compact");
+  }
+}
+updateDensityUi();
+if(densityBtn){
+  on(densityBtn,"click",()=>{
+    densityMode=densityMode==="compact"?"comfortable":"compact";
+    try{storage.setItem(DENSITY_KEY,densityMode)}catch{}
+    updateDensityUi();
+  });
+}
 
 function focusableIn(c){return [...c.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].filter(el=>!el.hidden&&!el.closest("[hidden]")&&!el.inert)}
 function trapFocus(c,e){
@@ -175,6 +261,7 @@ function closeMobileSheet(restoreFocus=true){
 on(sheetScrim,"click",()=>closeMobileSheet());
 on(inspectorPane,"keydown",e=>{if(inspectorPane.classList.contains("sheet-open"))trapFocus(inspectorPane,e)});
 on(window,"resize",()=>{
+  syncHeaderHeight();
   const nowMobile=isMobileViewport();
   if(!nowMobile&&inspectorPane.classList.contains("sheet-open"))closeMobileSheet(false);
   if(nowMobile!==wasMobileViewport){
@@ -300,7 +387,8 @@ function updateFilterUi(){
   attr($("formFacetBtn"),"aria-pressed",fCount>0);
   $("fieldFacetCount").hidden=!flCount;$("fieldFacetCount").textContent=flCount?String(flCount):"";
   attr($("fieldFacetBtn"),"aria-pressed",flCount>0);
-  renderActiveFilterPills();updateFacetCountsUi();clearFilterBarStatus();
+  if(searchClearBtn)searchClearBtn.hidden=!filterState.q;
+  renderActiveFilterPills();updateFacetCountsUi();clearFilterBarStatus();syncHeaderHeight();
 }
 function applyFilterState(next){filterState=next;period=next.period;favOnly=next.favOnly;updateFilterUi();render({animate:true})}
 
@@ -454,7 +542,7 @@ function applyStaticPlaceholders(){
 function updatePulseStrip(visibleItems){
   const total=REPOS.length,visible=visibleItems.length;
   const newCount=REPOS.filter(r=>r.membership_status==="new").length;
-  const nonAiCount=REPOS.filter(r=>!classifyRepo(r).fields.includes("ai-ml")).length;
+  const nonAiCount=REPOS.filter(r=>matchesRepo(r,{excludeAi:true})).length;
   const gainPeriod=period==="all"?"daily":period;
   const gains=REPOS.map(r=>periodGain(r,gainPeriod)).filter(v=>Number.isFinite(v));
   const maxGain=gains.length?Math.max(...gains):0;
@@ -495,12 +583,20 @@ function buildRowHtml(repo,rankNum,gainVal,unit,faved,pinIdx,entry){
   if(repo.lang)tags.push(`<span class="mono-tag"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="${esc(safeColor)}"/></svg><span class="mono-tag-text">${esc(repo.lang)}</span></span>`);
   for(const fId of cls.forms)tags.push(`<span class="mono-tag"><span class="mono-tag-text">${esc(filterLabel("forms",fId))}</span></span>`);
   for(const flId of cls.fields)if(flId!=="ai-ml")tags.push(`<span class="mono-tag"><span class="mono-tag-text">${esc(filterLabel("fields",flId))}</span></span>`);
-  const visibleTags=tags.slice(0,3),extraCount=tags.length-visibleTags.length;
-  const sparkW=isMobileViewport()?52:96,sparkH=isMobileViewport()?20:28;
+  const visibleTags=tags.slice(0,2),extraCount=tags.length-visibleTags.length;
+  const sparkW=isMobileViewport()?52:78,sparkH=isMobileViewport()?20:22;
   const deltaText=Number.isFinite(gainVal)?`+${fmtNum(gainVal)}`:"-";
   const pinLabel=pinIdx>=0?tr("inspector.unpin"):tr("inspector.pin");
   const favLabel=tr(faved?"repo.favoriteRemove":"repo.favoriteAdd",{name:repo.name});
-  return `<div class="row-main"><div class="row-top"><span class="row-rank">#${String(rankNum).padStart(2,"0")}</span>${pinIdx>=0?`<span class="badge-pill badge-pin">PIN ${pinIdx+1}</span>`:""}${mem==="new"?`<span class="badge-pill badge-new">${esc(tr("badges.newLabel"))}</span>`:mem==="reentered"?`<span class="badge-pill badge-reentered">${esc(tr("badges.reenteredLabel"))}</span>`:""}${newSinceLastVisit.has(repo.slug)?`<span class="badge-pill badge-visit">${esc(tr("visit.badge"))}</span>`:""}${badges.hot?`<span class="badge-pill badge-hot">HOT</span>`:""}${badges.streakDays?`<span class="badge-pill badge-streak">${SVG_STREAK}${badges.streakDays}</span>`:""}<span class="row-name" lang="en">${esc(repo.slug)}</span><span class="row-health" data-tier="${esc(h.tier)}">${esc(h.relText?`${h.relText} · ${h.statusBase}`:h.statusBase)}</span></div><p class="row-lens-line${proj.isCli?" is-cli":""}${proj.isMuted?" is-muted":""}">${esc(proj.text)}</p><div class="row-tags">${visibleTags.join("")}${extraCount>0?`<span class="mono-tag mono-tag-overflow">+${extraCount}</span>`:""}</div></div><div class="row-right"><div class="row-spark-slot" data-spark-slug="${esc(repo.slug)}">${compactSparklineHtml(entry,repo,sparkW,sparkH,tr)}</div><div class="row-stats"><div class="row-delta${Number.isFinite(gainVal)?"":" is-empty"}" title="${esc(unit)}">${esc(deltaText)}</div><div class="row-stars">${fmtNum(repo.stars)} ${SVG_STAR_MINI}</div></div><div class="row-actions"><button type="button" class="row-action-btn pin-btn" data-pin-slug="${esc(repo.slug)}" aria-label="${esc(pinLabel)} ${esc(repo.slug)}" aria-pressed="${pinIdx>=0}">${SVG_PIN}</button><button type="button" class="row-action-btn favbtn" data-slug="${esc(repo.slug)}" aria-label="${esc(favLabel)}" aria-pressed="${faved}"${favoriteBusy?" disabled":""}>${faved?SVG_STAR_FILLED:SVG_STAR_OUTLINE}</button></div></div>`;
+  const statusBadges=[];
+  if(pinIdx>=0)statusBadges.push(`<span class="badge-pill badge-pin">PIN ${pinIdx+1}</span>`);
+  if(mem==="new")statusBadges.push(`<span class="badge-pill badge-new">${esc(tr("badges.newLabel"))}</span>`);
+  else if(mem==="reentered")statusBadges.push(`<span class="badge-pill badge-reentered">${esc(tr("badges.reenteredLabel"))}</span>`);
+  if(badges.hot)statusBadges.push(`<span class="badge-pill badge-hot">HOT</span>`);
+  if(newSinceLastVisit.has(repo.slug))statusBadges.push(`<span class="badge-pill badge-visit">${esc(tr("visit.badge"))}</span>`);
+  if(badges.streakDays)statusBadges.push(`<span class="badge-pill badge-streak">${SVG_STREAK}${badges.streakDays}</span>`);
+  const visibleBadges=statusBadges.slice(0,2);
+  return `<div class="row-main"><div class="row-top"><span class="row-rank">#${String(rankNum).padStart(2,"0")}</span>${visibleBadges.join("")}<span class="row-name" lang="en">${esc(repo.slug)}</span><span class="row-health" data-tier="${esc(h.tier)}">${esc(h.relText?`${h.relText} · ${h.statusBase}`:h.statusBase)}</span></div><p class="row-lens-line${proj.isCli?" is-cli":""}${proj.isMuted?" is-muted":""}">${esc(proj.text)}</p><div class="row-tags">${visibleTags.join("")}${extraCount>0?`<span class="mono-tag mono-tag-overflow">+${extraCount}</span>`:""}</div></div><div class="row-right"><div class="row-spark-slot" data-spark-slug="${esc(repo.slug)}">${compactSparklineHtml(entry,repo,sparkW,sparkH,tr)}</div><div class="row-stats"><div class="row-delta${Number.isFinite(gainVal)?"":" is-empty"}" title="${esc(unit)}">${esc(deltaText)}</div><div class="row-stars">${fmtNum(repo.stars)} ${SVG_STAR_MINI}</div></div><div class="row-actions"><button type="button" class="row-action-btn pin-btn" data-pin-slug="${esc(repo.slug)}" aria-label="${esc(pinLabel)} ${esc(repo.slug)}" aria-pressed="${pinIdx>=0}">${SVG_PIN}</button><button type="button" class="row-action-btn favbtn" data-slug="${esc(repo.slug)}" aria-label="${esc(favLabel)}" aria-pressed="${faved}"${favoriteBusy?" disabled":""}>${faved?SVG_STAR_FILLED:SVG_STAR_OUTLINE}</button></div></div>`;
 }
 
 function getOrUpdateRowNode(repo,rankNum,gainPeriod,unit){
@@ -531,7 +627,7 @@ function getOrUpdateRowNode(repo,rankNum,gainPeriod,unit){
 }
 
 function renderHist(){
-  const sparkW=isMobileViewport()?52:96,sparkH=isMobileViewport()?20:28;
+  const sparkW=isMobileViewport()?52:78,sparkH=isMobileViewport()?20:22;
   for(const el of list.querySelectorAll(".row-spark-slot[data-spark-slug]")){
     const slug=el.dataset.sparkSlug,idx=repoIndexBySlug.get(slug),repo=idx!==undefined?REPOS[idx]:null;
     if(!repo)continue;
@@ -569,7 +665,7 @@ function render({animate=false}={}){
   const unit=tr(gainPeriod==="daily"?"period.today":gainPeriod==="weekly"?"period.thisWeek":"period.thisMonth");
   const nodes=items.map((r,i)=>getOrUpdateRowNode(r,i+1,gainPeriod,unit));
 
-  runViewUpdate(()=>{list.replaceChildren(...nodes)},animate);
+  runViewUpdate(()=>{list.replaceChildren(...nodes);if(animate){const pl=list.closest(".pane-list");if(pl)pl.scrollTop=0;if(typeof window.scrollTo==="function"&&window.scrollY>0)window.scrollTo(0,0)}},animate);
   renderInspector();
 }
 
@@ -579,17 +675,17 @@ function buildDossierHtml(repo){
   const cli=extractCliCommand(repo,held?null:s);
   const cliBar=cli
     ?`<div class="cli-bar"><code class="cli-code">${esc(cli)}</code><button type="button" class="cli-copy-btn" id="copyCliBtn" data-cli="${esc(cli)}">${SVG_COPY}<span>${esc(tr("inspector.copyCli"))}</span></button></div>`
-    :`<div class="cli-empty-note">${esc(tr("inspector.noCli"))}</div>`;
+    :"";
 
   let dossierCards="";
   if(held){
-    dossierCards=`<div class="dossier-grid"><div class="dossier-card dossier-card-held" role="status"><span class="dossier-label dossier-label-cons">${esc(tr("summary.heldShort"))}</span><p class="dossier-prose">${esc(tr("tooltip.held"))} ${esc(tr("tooltip.heldRetry"))}</p></div><div class="dossier-card dossier-card-full"><span class="dossier-label">${esc(tr("tooltip.goal"))}</span><p class="dossier-prose">${formatInlineCode(repo.desc||"",esc)}</p></div></div>`;
+    dossierCards=`<div class="dossier-grid"><div class="dossier-card dossier-card-held" role="status"><span class="dossier-label dossier-label-cons">${esc(tr("summary.heldShort"))}</span><p class="dossier-prose">${esc(tr("tooltip.held"))} ${esc(tr("tooltip.heldRetry"))}</p></div><div class="dossier-card dossier-card-full dossier-card-goal"><span class="dossier-label">${esc(tr("tooltip.goal"))}</span><p class="dossier-prose">${formatInlineCode(repo.desc||"",esc)}</p></div></div>`;
   }else if(!bundle&&summariesState.get(locale)==="loading"){
     dossierCards=`<div class="dossier-grid"><div class="dossier-card dossier-card-full"><p class="dossier-prose" role="status">${esc(tr("tooltip.loading"))}</p></div></div>`;
   }else if(!summaryAvailable(s)){
-    dossierCards=`<div class="dossier-grid"><div class="dossier-card dossier-card-full"><span class="dossier-label">${esc(tr("tooltip.goal"))}</span><p class="dossier-prose">${formatInlineCode(repo.desc||tr("tooltip.unavailable"),esc)}</p></div></div>`;
+    dossierCards=`<div class="dossier-grid"><div class="dossier-card dossier-card-full dossier-card-goal"><span class="dossier-label">${esc(tr("tooltip.goal"))}</span><p class="dossier-prose">${formatInlineCode(repo.desc||tr("tooltip.unavailable"),esc)}</p></div></div>`;
   }else{
-    dossierCards=`<div class="dossier-grid"><div class="dossier-card dossier-card-full"><span class="dossier-label">${esc(tr("tooltip.goal"))}</span><p class="dossier-prose">${formatInlineCode(s.goal,esc)}</p></div><div class="dossier-card"><span class="dossier-label">${esc(tr("tooltip.usage"))}</span><p class="dossier-prose">${formatInlineCode(s.usage,esc)}</p></div><div class="dossier-card"><span class="dossier-label dossier-label-pros">${esc(tr("tooltip.pros"))}</span><p class="dossier-prose">${formatInlineCode(s.pros,esc)}</p></div><div class="dossier-card"><span class="dossier-label dossier-label-cons">${esc(tr("tooltip.cons"))}</span><p class="dossier-prose">${formatInlineCode(s.cons,esc)}</p></div><div class="dossier-card"><span class="dossier-label">${esc(tr("tooltip.fit"))}</span><p class="dossier-prose">${formatInlineCode(s.fit,esc)}</p></div></div><p class="dossier-ai-note">${esc(tr("tooltip.aiNote"))}</p>`;
+    dossierCards=`<div class="dossier-grid"><div class="dossier-card dossier-card-full dossier-card-goal"><span class="dossier-label">${esc(tr("tooltip.goal"))}</span><p class="dossier-prose">${formatInlineCode(s.goal,esc)}</p></div><div class="dossier-card"><span class="dossier-label">${esc(tr("tooltip.usage"))}</span><p class="dossier-prose">${formatInlineCode(s.usage,esc)}</p></div><div class="dossier-card"><span class="dossier-label dossier-label-pros">${esc(tr("tooltip.pros"))}</span><p class="dossier-prose">${formatInlineCode(s.pros,esc)}</p></div><div class="dossier-card"><span class="dossier-label dossier-label-cons">${esc(tr("tooltip.cons"))}</span><p class="dossier-prose">${formatInlineCode(s.cons,esc)}</p></div><div class="dossier-card"><span class="dossier-label">${esc(tr("tooltip.fit"))}</span><p class="dossier-prose">${formatInlineCode(s.fit,esc)}</p></div></div><p class="dossier-ai-note">${esc(tr("tooltip.aiNote"))}</p>`;
   }
 
   const entry=historyBySlug?historyBySlug.get(repo.slug):null;
@@ -621,7 +717,7 @@ function buildSingleInspectorHtml(repo){
     ?buildDossierHtml(repo)
     :`<div class="readme-toolbar"><div class="readme-variant-tabs" id="readmeVariantTabs"></div><a class="ins-btn" id="readmeDirectLink" href="https://github.com/${esc(repo.slug)}" target="_blank" rel="noopener noreferrer">${esc(tr("readme.direct"))}</a></div><div class="readme-body" id="readmeBody" role="region" aria-live="polite">${esc(tr("readme.loading"))}</div>`;
 
-  return `<div class="inspector-head"><div class="inspector-title-row"><div class="inspector-title-wrap"><div class="inspector-heading-line">${rankStr?`<span class="inspector-rank">${esc(rankStr)}</span>`:""}<h2 class="inspector-title" lang="en">${esc(repo.slug)}</h2><span class="inspector-health-pill" data-tier="${esc(h.tier)}">${esc(h.statusText)}</span></div><div class="inspector-meta-line">${metaBits.map(b=>`<span>${esc(b)}</span>`).join('<span aria-hidden="true">·</span>')}</div></div><div class="inspector-actions"><button type="button" class="ins-btn" id="insPinBtn" data-pin-slug="${esc(repo.slug)}" aria-pressed="${isPinned}">${SVG_PIN}<span>${esc(isPinned?`${tr("inspector.unpin")} (${pinIdx+1}/3)`:`${tr("inspector.pin")} (${pinnedSlugs.length}/3)`)}</span></button><button type="button" class="ins-btn ins-fav-btn" id="insFavBtn" data-slug="${esc(repo.slug)}" aria-pressed="${faved}"${favoriteBusy?" disabled":""}>${faved?SVG_STAR_FILLED:SVG_STAR_OUTLINE}<span>${esc(tr("repo.favorite"))}</span></button><button type="button" class="ins-btn" id="insHideBtn" data-hide-slug="${esc(repo.slug)}">${esc(tr("inspector.hide"))}</button><a class="ins-btn ins-btn-primary" href="https://github.com/${esc(repo.slug)}" target="_blank" rel="noopener noreferrer">${esc(tr("readme.github"))}</a><button type="button" class="ins-btn ins-close-btn" id="inspectorCloseBtn" aria-label="${esc(tr("tooltip.close"))}">${SVG_CLOSE}</button></div></div><div class="inspector-tabs-row"><div class="inspector-tablist" role="tablist" aria-label="${esc(tr("tooltip.dialog"))}"><button type="button" class="inspector-tab" role="tab" data-inspector-tab="summary" aria-selected="${tabSumActive}">${esc(tr("inspector.tabSummary"))}</button><button type="button" class="inspector-tab" role="tab" data-inspector-tab="readme" aria-selected="${!tabSumActive}">${esc(tr("inspector.tabReadme"))}</button></div><span class="inspector-source-note">${esc(repo.pushed_at?`${tr("repo.commit")} ${repo.pushed_at}`:"")}</span></div></div><div class="inspector-body">${pinLimitNotice?`<div class="inspector-notice" role="status">${esc(tr("inspector.pinLimit"))}</div>`:""}${bodyHtml}</div>`;
+  return `<div class="inspector-head"><div class="inspector-title-row"><div class="inspector-title-wrap"><div class="inspector-heading-line">${rankStr?`<span class="inspector-rank">${esc(rankStr)}</span>`:""}<h2 class="inspector-title" lang="en">${esc(repo.slug)}</h2><button type="button" class="slug-copy-btn" id="copySlugBtn" data-copy-slug="${esc(repo.slug)}" aria-label="${esc(tr("inspector.copySlug"))}" title="${esc(tr("inspector.copySlug"))}">${SVG_COPY}<span class="slug-copy-label" hidden>${esc(tr("inspector.copiedSlug"))}</span></button><span class="inspector-health-pill" data-tier="${esc(h.tier)}">${esc(h.statusText)}</span></div><div class="inspector-meta-line">${metaBits.map(b=>`<span>${esc(b)}</span>`).join('<span aria-hidden="true">·</span>')}</div></div><div class="inspector-actions"><button type="button" class="ins-btn" id="insPinBtn" data-pin-slug="${esc(repo.slug)}" aria-pressed="${isPinned}">${SVG_PIN}<span>${esc(isPinned?`${tr("inspector.unpin")} (${pinIdx+1}/3)`:`${tr("inspector.pin")} (${pinnedSlugs.length}/3)`)}</span></button><button type="button" class="ins-btn ins-fav-btn" id="insFavBtn" data-slug="${esc(repo.slug)}" aria-pressed="${faved}"${favoriteBusy?" disabled":""}>${faved?SVG_STAR_FILLED:SVG_STAR_OUTLINE}<span>${esc(tr("repo.favorite"))}</span></button><button type="button" class="ins-btn" id="insHideBtn" data-hide-slug="${esc(repo.slug)}">${esc(tr("inspector.hide"))}</button><a class="ins-btn ins-btn-primary" href="https://github.com/${esc(repo.slug)}" target="_blank" rel="noopener noreferrer">${esc(tr("readme.github"))}</a><button type="button" class="ins-btn ins-close-btn" id="inspectorCloseBtn" aria-label="${esc(tr("tooltip.close"))}">${SVG_CLOSE}</button></div></div><div class="inspector-tabs-row"><div class="inspector-tablist" role="tablist" aria-label="${esc(tr("tooltip.dialog"))}"><button type="button" class="inspector-tab" role="tab" data-inspector-tab="summary" aria-selected="${tabSumActive}">${esc(tr("inspector.tabSummary"))}</button><button type="button" class="inspector-tab" role="tab" data-inspector-tab="readme" aria-selected="${!tabSumActive}">${esc(tr("inspector.tabReadme"))}</button></div><span class="inspector-source-note">${esc(repo.pushed_at?`${tr("repo.commit")} ${repo.pushed_at}`:"")}</span></div></div><div class="inspector-body">${pinLimitNotice?`<div class="inspector-notice" role="status">${esc(tr("inspector.pinLimit"))}</div>`:""}${bodyHtml}</div>`;
 }
 
 function buildMatrixHtml(pinnedRepos){
@@ -789,6 +885,28 @@ on(list,"keydown",e=>{
   }
 });
 
+async function copyRepoSlug(slug){
+  if(!slug)return;
+  try{
+    await navigator.clipboard.writeText(slug);
+    const btn=$("copySlugBtn");
+    if(btn&&btn.dataset.copySlug===slug){
+      btn.dataset.copied="true";
+      const lbl=btn.querySelector(".slug-copy-label");
+      if(lbl){lbl.textContent=tr("inspector.copiedSlug");lbl.hidden=false}
+      const prevTimer=Number(btn.dataset.timerId||0);
+      if(prevTimer)clearTimeout(prevTimer);
+      btn.dataset.timerId=String(setTimeout(()=>{
+        if(!btn.isConnected)return;
+        delete btn.dataset.copied;
+        delete btn.dataset.timerId;
+        const sp=btn.querySelector(".slug-copy-label");
+        if(sp)sp.hidden=true;
+      },1800));
+    }
+  }catch{}
+}
+
 on(inspectorContent,"click",async e=>{
   const extBtn=e.target.closest(".readme-ext-img");
   if(extBtn){
@@ -808,6 +926,8 @@ on(inspectorContent,"click",async e=>{
   }
   const varBtn=e.target.closest("[data-readme-variant]");
   if(varBtn){void showReadmeVariantInInspector(varBtn.dataset.readmeVariant);return}
+  const copySlugBtn=e.target.closest("#copySlugBtn");
+  if(copySlugBtn){void copyRepoSlug(copySlugBtn.dataset.copySlug||"");return}
   const copyBtn=e.target.closest(".cli-copy-btn[data-cli]");
   if(copyBtn){
     const cmd=copyBtn.dataset.cli||"";if(!cmd)return;
@@ -893,6 +1013,7 @@ on(document,"keydown",e=>{
   if(k==="p"&&selectedSlug){e.preventDefault();togglePin(selectedSlug);return}
   if(k==="f"&&selectedSlug){e.preventDefault();void globalThis.favoriteController.toggle(selectedSlug).catch(()=>{});return}
   if(k==="r"&&selectedSlug){e.preventDefault();activeInspectorTab=activeInspectorTab==="readme"?"summary":"readme";pinLimitNotice=false;matrixPeekSingle=pinnedSlugs.length>=2;renderInspector();return}
+  if(k==="c"&&selectedSlug){e.preventDefault();void copyRepoSlug(selectedSlug);return}
 });
 
 const setFavoriteView=en=>{favOnly=en;filterState={...filterState,favOnly:en};updateFilterUi();syncUrl();render({animate:true})};
@@ -905,10 +1026,20 @@ function flushSearchInput(){
   updateFilterUi();render({animate:true});
 }
 on(qInput,"input",()=>{
+  if(searchClearBtn)searchClearBtn.hidden=!qInput.value;
   ensureSummaries(siteI18n.locale);
   if(qDebounceTimer!==null)clearTimeout(qDebounceTimer);
   qDebounceTimer=setTimeout(()=>{qDebounceTimer=null;flushSearchInput()},150);
 });
+if(searchClearBtn){
+  on(searchClearBtn,"click",()=>{
+    if(qDebounceTimer!==null){clearTimeout(qDebounceTimer);qDebounceTimer=null}
+    qInput.value="";
+    filterState={...filterState,q:""};
+    updateFilterUi();syncUrl();render({animate:true});
+    qInput.focus();
+  });
+}
 on(qInput,"keydown",e=>{if(e.key==="Enter")flushSearchInput()});
 on(langSel,"change",()=>{filterState={...filterState,lang:langSel.value};updateFilterUi();syncUrl();render({animate:true})});
 on(sortSel,"change",()=>{const sort=period==="all"&&sortSel.value==="gain"?"trending":sortSel.value;filterState={...filterState,sort};updateFilterUi();syncUrl();render({animate:true})});
@@ -1076,6 +1207,7 @@ on($("siteLocale"),"change",e=>void siteI18n.setLocale(e.currentTarget.value));
 on(document,"site-locale-change",()=>{
   ensureSummaries(siteI18n.locale);
   applyStaticPlaceholders();
+  updateDensityUi();
   updateFilterUi();
   refreshSyncAriaOnLocaleChange();
   if(REPOS.length)render({animate:false});
@@ -1086,6 +1218,7 @@ const catalogPromise=fetch("data/catalog.json").then(r=>r.ok?r.json():Promise.re
 
 siteI18n.ready.then(()=>{
   applyStaticPlaceholders();
+  updateDensityUi();
   updateFilterUi();
   refreshSyncAriaOnLocaleChange();
 }).finally(()=>{

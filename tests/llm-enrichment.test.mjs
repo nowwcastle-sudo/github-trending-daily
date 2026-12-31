@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { DEFAULT_ENRICHMENT_MODEL, isEnrichmentModel, resolveEnrichmentModel } from "../scripts/enrichment-models.mjs";
+import { DEFAULT_ENRICHMENT_MODEL, OPENAI_MODEL_RE, isEnrichmentModel, resolveEnrichmentModel } from "../scripts/enrichment-models.mjs";
 import {
   SUMMARY_LOCALES,
-  buildAnthropicPrompt,
   buildDeterministicReadmeFallback,
+  buildOpenAiPrompt,
   detectSummaryDefects,
   enrichRepositorySummary,
   extractInstallCommand,
@@ -38,12 +38,18 @@ function makeSummaries(prefix = "Summary") {
   ]));
 }
 
-test("resolveEnrichmentModel defaults to claude-haiku-4-5 and validates overrides", () => {
-  assert.equal(DEFAULT_ENRICHMENT_MODEL, "claude-haiku-4-5");
-  assert.equal(resolveEnrichmentModel({}), "claude-haiku-4-5");
-  assert.equal(resolveEnrichmentModel({ ENRICHMENT_MODEL: "claude-sonnet-4-6" }), "claude-sonnet-4-6");
-  assert.equal(isEnrichmentModel("claude-haiku-4-5"), true);
-  assert.throws(() => resolveEnrichmentModel({ ENRICHMENT_MODEL: "gpt-invalid" }), /Unsupported ENRICHMENT_MODEL/);
+test("resolveEnrichmentModel defaults to gpt-4.1-mini and validates OpenAI model overrides", () => {
+  assert.equal(DEFAULT_ENRICHMENT_MODEL, "gpt-4.1-mini");
+  assert.equal(OPENAI_MODEL_RE instanceof RegExp, true);
+  assert.equal(resolveEnrichmentModel({}), "gpt-4.1-mini");
+  assert.equal(resolveEnrichmentModel({ ENRICHMENT_MODEL: "gpt-4.1" }), "gpt-4.1");
+  assert.equal(resolveEnrichmentModel({ ENRICHMENT_MODEL: "gpt-5-mini" }), "gpt-5-mini");
+  assert.equal(resolveEnrichmentModel({ ENRICHMENT_MODEL: "o3-mini" }), "o3-mini");
+  assert.equal(isEnrichmentModel("gpt-4.1-mini"), true);
+  assert.equal(isEnrichmentModel("o3-mini"), true);
+  assert.equal(isEnrichmentModel("claude-3-5-haiku"), false);
+  assert.throws(() => resolveEnrichmentModel({ ENRICHMENT_MODEL: "claude-3-5-haiku" }), /Unsupported ENRICHMENT_MODEL/);
+  assert.throws(() => resolveEnrichmentModel({ ENRICHMENT_MODEL: "invalid-model" }), /Unsupported ENRICHMENT_MODEL/);
 });
 
 test("incremental content-hash cache hit returns retained with 0 LLM calls", async () => {
@@ -55,12 +61,12 @@ test("incremental content-hash cache hit returns retained with 0 LLM calls", asy
     cache: {
       "acme/turbo-agent": {
         readme_content_sha256: sampleFact.readme_content_sha256,
-        model: "claude-haiku-4-5",
+        model: "gpt-4.1-mini",
         generated_at: "2026-12-26T00:00:00.000Z",
         summaries: cachedSummaries,
       },
     },
-    env: { ANTHROPIC_API_KEY: "test-key" },
+    env: { OPENAI_API_KEY: "test-key" },
     fetchImpl: async () => {
       fetchCalled = true;
       throw new Error("should not call fetch on cache hit");
@@ -72,7 +78,7 @@ test("incremental content-hash cache hit returns retained with 0 LLM calls", asy
   assert.deepEqual(result.summaries, cachedSummaries);
 });
 
-test("Anthropic Messages adapter sends expected headers, retries 429, and returns verified summaries", async () => {
+test("OpenAI Chat Completions adapter sends Bearer headers, retries 429, and omits temperature on reasoning models", async () => {
   const apiSummaries = makeSummaries("Live");
   const calls = [];
   const sleeps = [];
@@ -80,7 +86,7 @@ test("Anthropic Messages adapter sends expected headers, retries 429, and return
     fact: sampleFact,
     readmeMarkdown: "# Turbo Agent\n\n```bash\nnpm install -g turbo-agent\n```",
     cache: {},
-    env: { ANTHROPIC_API_KEY: "ant-test-key", ENRICHMENT_MODEL: "claude-haiku-4-5" },
+    env: { OPENAI_API_KEY: "openai-test-key", ENRICHMENT_MODEL: "gpt-4.1-mini" },
     sleep: async ms => { sleeps.push(ms); },
     fetchImpl: async (url, init) => {
       calls.push({ url, init });
@@ -88,26 +94,48 @@ test("Anthropic Messages adapter sends expected headers, retries 429, and return
         return new Response("rate limited", { status: 429, headers: { "retry-after": "1" } });
       }
       return new Response(JSON.stringify({
-        content: [{ type: "text", text: `\`\`\`json\n${JSON.stringify(apiSummaries)}\n\`\`\`` }],
+        choices: [{ message: { content: JSON.stringify(apiSummaries) }, finish_reason: "stop" }],
       }), { status: 200 });
     },
   });
 
   assert.equal(calls.length, 2);
-  assert.equal(calls[1].url, "https://api.anthropic.com/v1/messages");
-  assert.equal(calls[1].init.headers["x-api-key"], "ant-test-key");
-  assert.equal(calls[1].init.headers["anthropic-version"], "2023-06-01");
+  assert.equal(calls[1].url, "https://api.openai.com/v1/chat/completions");
+  assert.equal(calls[1].init.headers.Authorization, "Bearer openai-test-key");
+  assert.equal(calls[1].init.headers["Content-Type"], "application/json");
   const body = JSON.parse(calls[1].init.body);
-  assert.equal(body.model, "claude-haiku-4-5");
-  assert.equal(body.max_tokens, 8192);
+  assert.equal(body.model, "gpt-4.1-mini");
+  assert.equal(body.max_completion_tokens, 8192);
+  assert.deepEqual(body.response_format, { type: "json_object" });
+  assert.equal(body.temperature, 0.2);
+  assert.equal(body.messages[0].role, "system");
+  assert.equal(body.messages[1].role, "user");
   assert.equal(sleeps.length, 1);
   assert.equal(result.status, "verified");
   assert.equal(result.fromCache, false);
   assert.deepEqual(result.summaries, apiSummaries);
   assert.equal(result.cacheEntry.readme_content_sha256, sampleFact.readme_content_sha256);
+
+  for (const reasoningModel of ["o3-mini", "gpt-5-mini"]) {
+    const reasoningCalls = [];
+    const reasoningResult = await enrichRepositorySummary({
+      fact: sampleFact,
+      readmeMarkdown: "# Turbo Agent",
+      cache: {},
+      env: { OPENAI_API_KEY: "openai-test-key", ENRICHMENT_MODEL: reasoningModel },
+      fetchImpl: async (url, init) => {
+        reasoningCalls.push(JSON.parse(init.body));
+        return new Response(JSON.stringify({
+          choices: [{ message: { content: JSON.stringify(apiSummaries) }, finish_reason: "stop" }],
+        }), { status: 200 });
+      },
+    });
+    assert.equal(reasoningResult.status, "verified");
+    assert.equal("temperature" in reasoningCalls[0], false, `${reasoningModel} must omit temperature`);
+  }
 });
 
-test("missing ANTHROPIC_API_KEY preserves prior cache or degrades deterministically without throwing", async () => {
+test("missing OPENAI_API_KEY preserves prior cache or degrades deterministically without throwing", async () => {
   const prior = makeSummaries("Prior");
   const retained = await enrichRepositorySummary({
     fact: { ...sampleFact, readme_content_sha256: "b".repeat(64) },
@@ -115,7 +143,7 @@ test("missing ANTHROPIC_API_KEY preserves prior cache or degrades deterministica
     cache: {
       "acme/turbo-agent": {
         readme_content_sha256: "a".repeat(64),
-        model: "claude-haiku-4-5",
+        model: "gpt-4.1-mini",
         generated_at: "2026-12-25T00:00:00.000Z",
         summaries: prior,
       },
@@ -136,15 +164,15 @@ test("missing ANTHROPIC_API_KEY preserves prior cache or degrades deterministica
   assert.match(degraded.summaries.en.usage, /npx turbo-agent/);
 });
 
-test("quota exhaustion (429) or outage falls back to deterministic README extraction cleanly", async () => {
+test("transient 429 or outage retries and falls back to deterministic README extraction cleanly", async () => {
   const sleeps = [];
   const result = await enrichRepositorySummary({
     fact: sampleFact,
     readmeMarkdown: "# Turbo Agent\n\n```bash\nuv tool install turbo-agent\n```",
     cache: {},
-    env: { ANTHROPIC_API_KEY: "ant-test-key" },
+    env: { OPENAI_API_KEY: "openai-test-key" },
     sleep: async ms => { sleeps.push(ms); },
-    fetchImpl: async () => new Response("quota exceeded", { status: 429 }),
+    fetchImpl: async () => new Response("rate limit reached, retry soon", { status: 429 }),
   });
   assert.equal(result.status, "degraded");
   assert.equal(validLocaleSummaries(result.summaries), true);
@@ -155,6 +183,66 @@ test("quota exhaustion (429) or outage falls back to deterministic README extrac
   assert.equal(validLocaleSummaries(direct), true);
 });
 
+test("systemic OpenAI errors (401/402/403 and 429 insufficient_quota/billing_hard_limit_reached) fast-fail without sleeps and trip shared circuitBreaker", async () => {
+  const systemicCases = [
+    { status: 401, body: "invalid_api_key" },
+    { status: 402, body: "payment required" },
+    { status: 403, body: "forbidden" },
+    { status: 429, body: JSON.stringify({ error: { code: "insufficient_quota", message: "You exceeded your current quota" } }) },
+    { status: 429, body: JSON.stringify({ error: { code: "billing_hard_limit_reached" } }) },
+  ];
+
+  for (const testCase of systemicCases) {
+    const sleeps = [];
+    let apiCalls = 0;
+    const circuitBreaker = { tripped: false, reason: null };
+    const prior = makeSummaries("PriorValid");
+
+    const first = await enrichRepositorySummary({
+      fact: sampleFact,
+      readmeMarkdown: "# Turbo Agent",
+      cache: {},
+      env: { OPENAI_API_KEY: "openai-test-key" },
+      sleep: async ms => { sleeps.push(ms); },
+      circuitBreaker,
+      fetchImpl: async () => {
+        apiCalls += 1;
+        return new Response(testCase.body, { status: testCase.status });
+      },
+    });
+
+    assert.equal(apiCalls, 1, `HTTP ${testCase.status} should not retry`);
+    assert.equal(sleeps.length, 0, `HTTP ${testCase.status} should not sleep`);
+    assert.equal(first.status, "degraded");
+    assert.equal(first.systemicError, true);
+    assert.equal(circuitBreaker.tripped, true);
+
+    const second = await enrichRepositorySummary({
+      fact: { ...sampleFact, slug: "acme/second-repo", readme_content_sha256: "b".repeat(64) },
+      readmeMarkdown: "# Second",
+      cache: {
+        "acme/second-repo": {
+          readme_content_sha256: "a".repeat(64),
+          model: "gpt-4.1-mini",
+          generated_at: "2026-12-25T00:00:00.000Z",
+          summaries: prior,
+        },
+      },
+      env: { OPENAI_API_KEY: "openai-test-key" },
+      sleep: async ms => { sleeps.push(ms); },
+      circuitBreaker,
+      fetchImpl: async () => {
+        apiCalls += 1;
+        throw new Error("should not call fetch when circuitBreaker is tripped");
+      },
+    });
+    assert.equal(apiCalls, 1);
+    assert.equal(second.status, "retained");
+    assert.equal(second.systemicError, true);
+    assert.deepEqual(second.summaries, prior);
+  }
+});
+
 function typeSafeResponse(overrides = {}) {
   const answers = Object.fromEntries(SUMMARY_QUALITY_QUESTION_IDS.map(id => [
     id,
@@ -163,8 +251,8 @@ function typeSafeResponse(overrides = {}) {
   return new Response(JSON.stringify({ answers, model: "jev-1.13.0" }), { status: 200 });
 }
 
-test("buildAnthropicPrompt enforces source-binding, 5-locale cautious hedging, deferral ban, and correction feedback", () => {
-  const prompt = buildAnthropicPrompt(sampleFact, "# Turbo Agent\n\n```sh\nnpm install -g turbo-agent\n```", {
+test("buildOpenAiPrompt enforces source-binding, 5-locale cautious hedging, deferral ban, and correction feedback", () => {
+  const prompt = buildOpenAiPrompt(sampleFact, "# Turbo Agent\n\n```sh\nnpm install -g turbo-agent\n```", {
     correctionFeedback: ["[en.cons] GENERIC_OR_PLACEHOLDER: Summary bundle contains a generic or placeholder en.cons"],
   });
   assert.match(prompt, /Strict source-binding/i);
@@ -229,21 +317,22 @@ test("5-locale deferral detection rejects deferrals and avoids false positives o
 test("TypeSafe findings.defects triggers correction retry and caches verified only after passing", async () => {
   const firstAttempt = makeSummaries("Attempt1");
   const secondAttempt = makeSummaries("Attempt2");
-  const anthropicPrompts = [];
+  const openAiPrompts = [];
   let typeSafeCalls = 0;
 
   const result = await enrichRepositorySummary({
     fact: sampleFact,
     readmeMarkdown: "# Turbo Agent\n\n```sh\nnpx acme-turbo-agent\n```",
     cache: {},
-    env: { ANTHROPIC_API_KEY: "ant-key", TYPESAFE_API_KEY: "ts-key" },
+    env: { OPENAI_API_KEY: "openai-key", TYPESAFE_API_KEY: "ts-key" },
     fetchImpl: async (url, init) => {
-      if (url === "https://api.anthropic.com/v1/messages") {
+      if (url === "https://api.openai.com/v1/chat/completions") {
         const body = JSON.parse(init.body);
-        anthropicPrompts.push(body.messages[0].content);
-        const chosen = anthropicPrompts.length === 1 ? firstAttempt : secondAttempt;
+        const userMessage = body.messages.find(m => m.role === "user")?.content ?? "";
+        openAiPrompts.push(userMessage);
+        const chosen = openAiPrompts.length === 1 ? firstAttempt : secondAttempt;
         return new Response(JSON.stringify({
-          content: [{ type: "text", text: JSON.stringify(chosen) }],
+          choices: [{ message: { content: JSON.stringify(chosen) }, finish_reason: "stop" }],
         }), { status: 200 });
       }
       if (url === "https://api.typesafe.ai/v1/systemone") {
@@ -257,11 +346,11 @@ test("TypeSafe findings.defects triggers correction retry and caches verified on
     },
   });
 
-  assert.equal(anthropicPrompts.length, 2);
+  assert.equal(openAiPrompts.length, 2);
   assert.equal(typeSafeCalls, 2);
-  assert.match(anthropicPrompts[1], /Previous attempt defects/);
-  assert.match(anthropicPrompts[1], /en\.cons/);
-  assert.match(anthropicPrompts[1], /defers_cons=0\.91/);
+  assert.match(openAiPrompts[1], /Previous attempt defects/);
+  assert.match(openAiPrompts[1], /en\.cons/);
+  assert.match(openAiPrompts[1], /defers_cons=0\.91/);
   assert.equal(result.status, "verified");
   assert.deepEqual(result.summaries, secondAttempt);
   assert.ok(result.cacheEntry);
@@ -275,22 +364,22 @@ test("skips external TypeSafe API call when summaries.en already fails determini
   const attempt2BadDeferral = makeSummaries("Attempt2");
   attempt2BadDeferral.en.fit = "Check out the README for more info.";
   const attempt3Clean = makeSummaries("Attempt3");
-  let anthropicCalls = 0;
+  let openAiCalls = 0;
   let typeSafeCalls = 0;
 
   const result = await enrichRepositorySummary({
     fact: sampleFact,
     readmeMarkdown: "# Turbo Agent\n\n```sh\nnpx acme-turbo-agent\n```",
     cache: {},
-    env: { ANTHROPIC_API_KEY: "ant-key", TYPESAFE_API_KEY: "ts-key" },
+    env: { OPENAI_API_KEY: "openai-key", TYPESAFE_API_KEY: "ts-key" },
     fetchImpl: async url => {
-      if (url === "https://api.anthropic.com/v1/messages") {
-        anthropicCalls += 1;
-        const chosen = anthropicCalls === 1
+      if (url === "https://api.openai.com/v1/chat/completions") {
+        openAiCalls += 1;
+        const chosen = openAiCalls === 1
           ? attempt1BadSchema
-          : (anthropicCalls === 2 ? attempt2BadDeferral : attempt3Clean);
+          : (openAiCalls === 2 ? attempt2BadDeferral : attempt3Clean);
         return new Response(JSON.stringify({
-          content: [{ type: "text", text: JSON.stringify(chosen) }],
+          choices: [{ message: { content: JSON.stringify(chosen) }, finish_reason: "stop" }],
         }), { status: 200 });
       }
       if (url === "https://api.typesafe.ai/v1/systemone") {
@@ -301,26 +390,26 @@ test("skips external TypeSafe API call when summaries.en already fails determini
     },
   });
 
-  assert.equal(anthropicCalls, 3);
+  assert.equal(openAiCalls, 3);
   assert.equal(typeSafeCalls, 1);
   assert.equal(result.status, "verified");
   assert.deepEqual(result.summaries, attempt3Clean);
 });
 
 test("persistent TypeSafe or deterministic defects across all retries are NEVER cached as verified", async () => {
-  let anthropicCalls = 0;
+  let openAiCalls = 0;
   const bad = makeSummaries("Deferring");
   const degraded = await enrichRepositorySummary({
     fact: sampleFact,
     readmeMarkdown: "# Turbo Agent\n\n```sh\nnpm i -g acme-turbo-agent\n```",
     cache: {},
-    env: { ANTHROPIC_API_KEY: "ant-key", TYPESAFE_API_KEY: "ts-key" },
+    env: { OPENAI_API_KEY: "openai-key", TYPESAFE_API_KEY: "ts-key" },
     maxCorrectionRetries: 2,
     fetchImpl: async url => {
-      if (url === "https://api.anthropic.com/v1/messages") {
-        anthropicCalls += 1;
+      if (url === "https://api.openai.com/v1/chat/completions") {
+        openAiCalls += 1;
         return new Response(JSON.stringify({
-          content: [{ type: "text", text: JSON.stringify(bad) }],
+          choices: [{ message: { content: JSON.stringify(bad) }, finish_reason: "stop" }],
         }), { status: 200 });
       }
       if (url === "https://api.typesafe.ai/v1/systemone") {
@@ -330,7 +419,7 @@ test("persistent TypeSafe or deterministic defects across all retries are NEVER 
     },
   });
 
-  assert.equal(anthropicCalls, 3);
+  assert.equal(openAiCalls, 3);
   assert.equal(degraded.status, "degraded");
   assert.equal(degraded.cacheEntry, null);
   assert.equal(validLocaleSummaries(degraded.summaries), true);
@@ -344,17 +433,17 @@ test("persistent TypeSafe or deterministic defects across all retries are NEVER 
     cache: {
       "acme/turbo-agent": {
         readme_content_sha256: "a".repeat(64),
-        model: "claude-haiku-4-5",
+        model: "gpt-4.1-mini",
         generated_at: "2026-12-25T00:00:00.000Z",
         summaries: validPrior,
       },
     },
-    env: { ANTHROPIC_API_KEY: "ant-key", TYPESAFE_API_KEY: "ts-key" },
+    env: { OPENAI_API_KEY: "openai-key", TYPESAFE_API_KEY: "ts-key" },
     maxCorrectionRetries: 1,
     fetchImpl: async url => {
-      if (url === "https://api.anthropic.com/v1/messages") {
+      if (url === "https://api.openai.com/v1/chat/completions") {
         return new Response(JSON.stringify({
-          content: [{ type: "text", text: JSON.stringify(bad) }],
+          choices: [{ message: { content: JSON.stringify(bad) }, finish_reason: "stop" }],
         }), { status: 200 });
       }
       return typeSafeResponse({ defers_fit: 0.8 });
@@ -372,7 +461,7 @@ test("persistent TypeSafe or deterministic defects across all retries are NEVER 
     cache: {
       "acme/turbo-agent": {
         readme_content_sha256: sampleFact.readme_content_sha256,
-        model: "claude-haiku-4-5",
+        model: "gpt-4.1-mini",
         generated_at: "2026-12-25T00:00:00.000Z",
         summaries: pollutedPrior,
       },
@@ -384,17 +473,19 @@ test("persistent TypeSafe or deterministic defects across all retries are NEVER 
   assert.equal(validLocaleSummaries(replacedPolluted.summaries), true);
 });
 
-test("non-JSON Anthropic response exits immediately while truncated max_tokens JSON retries cleanly", async () => {
+test("non-JSON OpenAI response exits immediately while truncated finish_reason=length JSON retries cleanly", async () => {
   let calls = 0;
   const result = await enrichRepositorySummary({
     fact: sampleFact,
     readmeMarkdown: "# Turbo Agent",
     cache: {},
-    env: { ANTHROPIC_API_KEY: "ant-key" },
+    env: { OPENAI_API_KEY: "openai-key" },
     maxCorrectionRetries: 3,
     fetchImpl: async () => {
       calls += 1;
-      return new Response(JSON.stringify({ content: [{ type: "text", text: "not json at all" }] }), { status: 200 });
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "not json at all" }, finish_reason: "stop" }],
+      }), { status: 200 });
     },
   });
   assert.equal(calls, 1);
@@ -407,20 +498,18 @@ test("non-JSON Anthropic response exits immediately while truncated max_tokens J
     fact: sampleFact,
     readmeMarkdown: "# Turbo Agent",
     cache: {},
-    env: { ANTHROPIC_API_KEY: "ant-key" },
+    env: { OPENAI_API_KEY: "openai-key" },
     maxCorrectionRetries: 2,
     fetchImpl: async (_url, init) => {
       const body = JSON.parse(init.body);
-      prompts.push(body.messages[0].content);
+      prompts.push(body.messages.find(m => m.role === "user")?.content ?? "");
       if (prompts.length === 1) {
         return new Response(JSON.stringify({
-          stop_reason: "max_tokens",
-          content: [{ type: "text", text: '{"en":{"goal":"truncated...' }],
+          choices: [{ message: { content: '{"en":{"goal":"truncated...' }, finish_reason: "length" }],
         }), { status: 200 });
       }
       return new Response(JSON.stringify({
-        stop_reason: "end_turn",
-        content: [{ type: "text", text: JSON.stringify(clean) }],
+        choices: [{ message: { content: JSON.stringify(clean) }, finish_reason: "stop" }],
       }), { status: 200 });
     },
   });

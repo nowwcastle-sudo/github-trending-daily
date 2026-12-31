@@ -128,8 +128,9 @@ body.overlay-open {
   overflow: hidden;
 }
 
-body:has(.active-pills-bar:not([hidden])) {
-  --header-height: 150px;
+body.is-resizing {
+  user-select: none;
+  cursor: col-resize;
 }
 
 ::selection {
@@ -188,7 +189,8 @@ select {
   a,
   input,
   select,
-  .repo-row
+  .repo-row,
+  .pane-resizer
 ):focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
@@ -297,7 +299,7 @@ select {
 .search-input {
   width: 244px;
   height: 28px;
-  padding: 0 8px 0 26px;
+  padding: 0 26px 0 26px;
   border: 1px solid var(--outline);
   border-radius: var(--radius-sm);
   background: var(--surface-low);
@@ -306,6 +308,26 @@ select {
   font-size: 12px;
   line-height: 16px;
   transition: border-color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.search-clear-btn:hover {
+  color: var(--text);
+  background: var(--surface);
 }
 
 .search-input::placeholder {
@@ -714,24 +736,91 @@ html[data-theme="dark"] .icon-moon {
 .workspace {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(410px, 43%) minmax(0, 57%);
+  grid-template-columns: clamp(320px, var(--split-left, 43%), calc(100% - 380px)) 8px minmax(360px, 1fr);
   align-items: start;
   min-height: 0;
 }
 
 .list-pane {
   min-width: 0;
-  border-right: 1px solid var(--outline-variant);
   background: var(--bg);
+}
+
+.pane-resizer {
+  width: 8px;
+  cursor: col-resize;
+  position: sticky;
+  top: var(--header-height);
+  height: calc(100dvh - var(--header-height));
+  background: transparent;
+  border-left: 1px solid var(--outline-variant);
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pane-resizer::after {
+  content: "";
+  width: 2px;
+  height: 32px;
+  border-radius: var(--radius-xs);
+  background: var(--outline-variant);
+  transition: background-color 100ms ease-out, height 100ms ease-out;
+}
+
+.pane-resizer:hover::after,
+.pane-resizer:focus-visible::after,
+.pane-resizer.is-dragging::after {
+  background: var(--primary);
+  height: 48px;
+}
+
+.pane-resizer:focus-visible {
+  outline-offset: -2px;
 }
 
 .visit-banner {
   display: flex;
   align-items: center;
-  padding: 5px 14px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 12px;
   min-height: 28px;
   border-bottom: 1px solid var(--outline-variant);
   background: var(--surface-low);
+}
+
+.density-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-xs);
+  background: var(--surface-lowest);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 100ms ease-out, background-color 100ms ease-out, color 100ms ease-out;
+}
+
+.density-btn:hover {
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.density-btn[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .list-heading {
@@ -754,7 +843,7 @@ html[data-theme="dark"] .icon-moon {
 }
 
 .skeleton-row {
-  height: 78px;
+  height: 68px;
   border-bottom: 1px solid var(--outline-variant);
   background: var(--bg);
 }
@@ -763,13 +852,28 @@ html[data-theme="dark"] .icon-moon {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 14px;
-  min-height: 76px;
+  gap: 8px;
+  padding: 7px 12px;
+  min-height: 66px;
   border-bottom: 1px solid var(--outline-variant);
   background: var(--bg);
   cursor: pointer;
   transition: background-color 100ms ease-out;
+}
+
+.list-pane[data-density="compact"] .row-tags,
+.list-pane[data-density="compact"] .row-spark-slot {
+  display: none;
+}
+
+.list-pane[data-density="compact"] .repo-row {
+  min-height: 44px;
+  padding: 5px 12px;
+  gap: 6px;
+}
+
+.list-pane[data-density="compact"] .row-actions {
+  flex-direction: row;
 }
 
 .repo-row:hover {
@@ -956,8 +1060,8 @@ html[data-theme="dark"] .icon-moon {
 }
 
 .row-spark-slot {
-  width: 96px;
-  height: 28px;
+  width: 78px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1170,6 +1274,36 @@ html[data-theme="dark"] .icon-moon {
   letter-spacing: -0.02em;
   color: var(--text);
   overflow-wrap: anywhere;
+}
+
+.slug-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  min-height: 24px;
+  min-width: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-xs);
+  background: var(--surface-low);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 100ms ease-out, color 100ms ease-out, background-color 100ms ease-out;
+}
+
+.slug-copy-btn:hover {
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.slug-copy-btn[data-copied="true"] {
+  border-color: var(--secondary);
+  color: var(--secondary);
 }
 
 .inspector-health-pill {
@@ -1401,6 +1535,10 @@ html[data-theme="dark"] .icon-moon {
 
 .dossier-card-full {
   grid-column: 1 / -1;
+}
+
+.dossier-card-goal {
+  border-left: 3px solid var(--primary);
 }
 
 .dossier-card-held {
@@ -2303,11 +2441,11 @@ html[data-theme="dark"] .icon-moon {
 
 @media (max-width: 1320px) and (min-width: 1024px) {
   .cmd-row-3 {
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    row-gap: 6px;
   }
-  .cmd-row-3::-webkit-scrollbar {
-    display: none;
+  .triage-filters {
+    flex-wrap: wrap;
   }
 }
 
@@ -2347,6 +2485,15 @@ html[data-theme="dark"] .icon-moon {
   .search-input {
     width: 100%;
     height: 44px;
+    padding-right: 44px;
+  }
+
+  .search-clear-btn {
+    right: 0;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .locale-group {
@@ -2466,8 +2613,19 @@ html[data-theme="dark"] .icon-moon {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .pane-resizer {
+    display: none;
+  }
+
   .list-pane {
     border-right: 0;
+  }
+
+  .density-btn,
+  .slug-copy-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
   }
 
   .repo-row {
@@ -2684,7 +2842,10 @@ html[data-theme="dark"] .icon-moon {
   .readme-variant-tabs button,
   .readme-ext-img,
   .filter-pill,
-  .clear-inline-btn {
+  .clear-inline-btn,
+  .density-btn,
+  .search-clear-btn,
+  .slug-copy-btn {
     min-height: 44px;
     min-width: 44px;
   }
