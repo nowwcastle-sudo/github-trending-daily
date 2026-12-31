@@ -12,6 +12,7 @@ import {
   deriveStarHistoryV2,
   downsampleObserved,
   pruneRollingRuns,
+  recordStarTicksFromCatalog,
   runStarTicksCli,
   validateRollingLedger,
 } from "../scripts/star-ticks.mjs";
@@ -196,4 +197,78 @@ test("CLI derive generates minified star-history.json <= 60 KB from repo data", 
   assert.equal(result.repositories, 44);
   const info = await stat(outPath);
   assert.ok(info.size <= 60 * 1024, `expected <= 60 KB, got ${info.size}`);
+});
+
+test("recordStarTicksFromCatalog records ticks from catalog.json, skips older/equal timestamps, and prunes stale runs", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "star-record-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const catalogPath = join(directory, "catalog.json");
+  const rollingPath = join(directory, "star-ticks-rolling.json");
+
+  await writeFile(rollingPath, JSON.stringify({
+    version: 1,
+    generatedAt: "2026-09-02T03:07:00Z",
+    windowDays: 14,
+    runs: [
+      { at: "2026-08-10T03:07:00Z", run_id: "stale", ticks: [{ slug: "Owner/Repo", stars: 10 }] },
+      { at: "2026-09-02T03:07:00Z", run_id: "existing", ticks: [{ slug: "Owner/Repo", stars: 100 }] },
+    ],
+  }));
+
+  await writeFile(catalogPath, JSON.stringify({
+    version: 1,
+    generatedAt: "2026-09-02T03:07:00.000Z",
+    repos: [{ slug: "Owner/Repo", stars: 120 }],
+  }));
+  const skipped = await runStarTicksCli([
+    "record", "--published", catalogPath, "--rolling", rollingPath, "--run-id", "replay-run",
+  ]);
+  assert.deepEqual(skipped, {
+    skipped: true,
+    reason: "timestamp_not_newer",
+    at: "2026-09-02T03:07:00Z",
+    latestAt: "2026-09-02T03:07:00Z",
+  });
+
+  await writeFile(catalogPath, JSON.stringify({
+    version: 1,
+    generatedAt: "2026-09-02T09:07:00.500Z",
+    repos: [{ slug: "Owner/Repo", stars: 135 }, { slug: "org/two", stars: 40 }],
+  }));
+  const recorded = await recordStarTicksFromCatalog({
+    catalogPath,
+    rollingPath,
+    runId: "run-new",
+  });
+  assert.deepEqual(recorded, {
+    skipped: false,
+    totalRepos: 2,
+    observed: 2,
+    runs: 2,
+    at: "2026-09-02T09:07:00Z",
+  });
+
+  const ledger = validateRollingLedger(JSON.parse(await readFile(rollingPath, "utf8")));
+  assert.deepEqual(ledger.runs.map(r => r.run_id), ["existing", "run-new"]);
+  assert.deepEqual(ledger.runs[1].ticks, [
+    { slug: "Owner/Repo", stars: 135 },
+    { slug: "org/two", stars: 40 },
+  ]);
+
+  await assert.rejects(
+    recordStarTicksFromCatalog({
+      publishedDoc: { generatedAt: "2026-09-02T15:07:00Z", repos: [{ slug: "Owner/Repo", stars: -1 }] },
+      rollingPath,
+      runId: "bad-stars",
+    }),
+    /stars are invalid/,
+  );
+
+  const epochRollingPath = join(directory, "epoch-rolling.json");
+  const epochResult = await recordStarTicksFromCatalog({
+    publishedDoc: { generatedAt: "1970-01-01T00:00:00.000Z", repos: [{ slug: "Owner/Repo", stars: 1 }] },
+    rollingPath: epochRollingPath,
+    runId: "epoch-0",
+  });
+  assert.equal(epochResult.at, "1970-01-01T00:00:00Z");
 });

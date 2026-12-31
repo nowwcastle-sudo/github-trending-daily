@@ -6,12 +6,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
+import { validateCatalogDocument } from "../scripts/build-pages-artifact.mjs";
 import { createRunContext } from "../scripts/run-context.mjs";
+import { buildLatestFromCatalog } from "../scripts/update-latest-feed.mjs";
 import {
   buildCatalogDocument,
   buildReadmeCacheEntry,
   buildSummaryFiles,
+  computeCatalogHealthFields,
+  computeRepositoryHealth,
   enrichTrendingRepositories,
+  extractInstallCommandFromUsage,
   fetchCanonicalReadme,
   fetchReadmeVariants,
   fetchRepositoryFacts,
@@ -285,4 +290,201 @@ test("runTrendingUpdate generates catalog, 5-locale summaries, readmes, and upda
   assert.equal(typeof buildSummaryFiles, "function");
   assert.equal(typeof fetchRepositoryFacts, "function");
   assert.equal(typeof enrichTrendingRepositories, "function");
+
+  assert.equal(catalog.repos[0].license_spdx, "MIT");
+  assert.equal(catalog.repos[0].has_license, true);
+  assert.equal(catalog.repos[0].has_release, false);
+  assert.equal(catalog.repos[0].latest_release_at, null);
+  assert.equal(catalog.repos[0].install_command, "npm install acme");
+  assert.equal(catalog.repos[0].snapshot_count, 1);
+  assert.equal(catalog.repos[0].reentry_count, 0);
+  assert.equal(Number.isInteger(catalog.repos[0].health_score), true);
+  assert.ok(catalog.repos[0].health_score >= 0 && catalog.repos[0].health_score <= 100);
+  assert.doesNotThrow(() => validateCatalogDocument(catalog));
+  assert.equal(buildLatestFromCatalog(catalog).count, 10);
+});
+
+test("computeRepositoryHealth scores recency, release, license, actionability, retention, and edge cases deterministically", () => {
+  const statsDate = "2026-12-26";
+  // Max score: 35 (<=14d push) + 20 (<=90d release) + 15 (license) + 20 (!docs + install) + 10 (snapshots>=3) = 100
+  assert.equal(computeRepositoryHealth({
+    pushed_at: "2026-12-25",
+    latest_release_at: "2026-12-01",
+    has_release: true,
+    has_license: true,
+    is_docs_list: false,
+    install_command: "npx my-cli",
+    snapshot_count: 3,
+    reentry_count: 0,
+  }, statsDate), 100);
+
+  // Docs/list with no install, no release, no license, stale push (>180d), snapshot_count 1 => 0 + 0 + 0 + 0 + 2 = 2
+  assert.equal(computeRepositoryHealth({
+    pushed_at: "2026-01-01",
+    latest_release_at: null,
+    has_release: false,
+    has_license: false,
+    is_docs_list: true,
+    install_command: null,
+    snapshot_count: 1,
+    reentry_count: 0,
+  }, statsDate), 2);
+
+  // Tiers: 60d push (20) + >90d release (12) + no license (0) + docs with install (10) + reentry>=1 (10) = 52
+  assert.equal(computeRepositoryHealth({
+    pushed_at: "2026-11-01",
+    latest_release_at: "2026-08-01",
+    has_release: true,
+    has_license: false,
+    is_docs_list: true,
+    install_command: "npm i awesome",
+    snapshot_count: 1,
+    reentry_count: 1,
+  }, statsDate), 52);
+
+  // Tiers: 180d push (10) + invalid release date (0) + license (15) + !docs without install (8) + snapshot_count 2 (6) = 39
+  assert.equal(computeRepositoryHealth({
+    pushed_at: "2026-07-05",
+    latest_release_at: "2026-02-30",
+    has_release: true,
+    has_license: true,
+    is_docs_list: false,
+    install_command: null,
+    snapshot_count: 2,
+    reentry_count: 0,
+  }, statsDate), 39);
+
+  // Future UTC date relative to KST statsDate clamps age to 0 (<=14d => 35 pts), and invalid/null dates never produce NaN
+  const clamped = computeRepositoryHealth({
+    pushed_at: "2026-12-27",
+    latest_release_at: "invalid",
+    has_release: true,
+    has_license: false,
+    is_docs_list: false,
+    install_command: null,
+    snapshot_count: 1,
+    reentry_count: 0,
+  }, statsDate);
+  assert.equal(clamped, 35 + 0 + 0 + 8 + 2);
+});
+
+test("computeCatalogHealthFields and extractInstallCommandFromUsage compute accurate fields and reject non-commands", () => {
+  assert.equal(
+    extractInstallCommandFromUsage("View `http://localhost:5000` or run `mlflow.openai.autolog()` or `uvx mlflow server`."),
+    "uvx mlflow server",
+  );
+  assert.equal(extractInstallCommandFromUsage("Call `mlflow.openai.autolog()` at `http://localhost:5000`."), null);
+
+  const membershipHistory = {
+    snapshots: [{ snapshotId: "20261226010501-aaaaaaaaaaaaaaaa", slugs: ["Org/App"] }],
+    events: [
+      { snapshotId: "20261224010501-bbbbbbbbbbbbbbbb", slug: "org/app", status: "new" },
+      { snapshotId: "20261225010501-cccccccccccccccc", slug: "org/app", status: "reentered" },
+    ],
+  };
+
+  const fromReadme = computeCatalogHealthFields({
+    repo: {
+      slug: "Org/App",
+      pushed_at: "2026-12-25",
+      latest_release: "2026-12-20",
+      license_spdx: "Apache-2.0",
+      is_docs_list: false,
+    },
+    readmeMarkdown: "```sh\n$ cargo install org-app # CLI\n```",
+    membershipHistory,
+    statsDate: "2026-12-26",
+    fallbackUsage: "Run `npx fallback-ignored`",
+  });
+  assert.deepEqual(fromReadme, {
+    latest_release_at: "2026-12-20",
+    has_release: true,
+    license_spdx: "Apache-2.0",
+    has_license: true,
+    install_command: "cargo install org-app",
+    snapshot_count: 3,
+    reentry_count: 1,
+    health_score: 100,
+  });
+
+  const noassertionFallback = computeCatalogHealthFields({
+    repo: {
+      slug: "Org/NoAssert",
+      pushed_at: "2026-12-25",
+      latest_release: null,
+      license_spdx: "NOASSERTION",
+      is_docs_list: false,
+    },
+    readmeMarkdown: "",
+    membershipHistory: null,
+    statsDate: "2026-12-26",
+    fallbackUsage: "Install via `pip install noassert`",
+  });
+  assert.equal(noassertionFallback.license_spdx, "NOASSERTION");
+  assert.equal(noassertionFallback.has_license, false);
+  assert.equal(noassertionFallback.has_release, false);
+  assert.equal(noassertionFallback.install_command, "pip install noassert");
+  assert.equal(noassertionFallback.snapshot_count, 1);
+  assert.equal(noassertionFallback.reentry_count, 0);
+  assert.equal(noassertionFallback.health_score, 35 + 0 + 0 + 20 + 2);
+});
+
+test("runTrendingUpdate evicts polluted enrichment-cache entries on degraded fallback while retaining valid ones", async t => {
+  const tmp = await mkdtemp(join(tmpdir(), "update-trending-prune-"));
+  t.after(() => rm(tmp, { recursive: true, force: true }));
+  await mkdir(join(tmp, "data"), { recursive: true });
+  await writeFile(join(tmp, "index.html"), [
+    "<!doctype html><html><body>",
+    "<!-- GENERATED:TRENDING-NOSCRIPT:START -->",
+    "<!-- GENERATED:TRENDING-NOSCRIPT:END -->",
+    "<!-- GENERATED:TRENDING-JSONLD:START -->",
+    "<!-- GENERATED:TRENDING-JSONLD:END -->",
+    "<!-- GENERATED:TRENDING-DATE:START -->",
+    "<!-- GENERATED:TRENDING-DATE:END -->",
+    "</body></html>",
+  ].join("\n"));
+
+  const makeLocaleBundle = consText => Object.fromEntries(["en", "ko", "zh-CN", "es", "ja"].map(locale => [
+    locale,
+    {
+      goal: `Goal (${locale})`,
+      usage: `npm install acme (${locale})`,
+      pros: `Pros (${locale})`,
+      cons: locale === "en" ? consText : `May need setup (${locale})`,
+      fit: `May suit devs (${locale})`,
+    },
+  ]));
+
+  const slugs = Array.from({ length: 10 }, (_, i) => `org/repo-${i}`);
+  const readmeSha = createHash("sha256").update("# Project\n\n```bash\nnpm install acme\n```", "utf8").digest("hex");
+  await writeFile(join(tmp, "data", "enrichment-cache.json"), JSON.stringify({
+    "org/repo-0": {
+      readme_content_sha256: readmeSha,
+      model: "claude-haiku-4-5",
+      generated_at: "2026-12-25T00:00:00.000Z",
+      summaries: makeLocaleBundle("Check out the README for more info."),
+    },
+    "org/repo-1": {
+      readme_content_sha256: readmeSha,
+      model: "claude-haiku-4-5",
+      generated_at: "2026-12-25T00:00:00.000Z",
+      summaries: makeLocaleBundle("May require Node 22+."),
+    },
+  }));
+
+  await runTrendingUpdate({
+    rootDir: tmp,
+    fetchImpl: makeMockFetch({ slugs }),
+    sleep: async () => {},
+    token: "gh-test-token",
+    env: {},
+    context: createRunContext(new Date("2026-12-26T01:00:00.000Z")),
+  });
+
+  const nextCache = JSON.parse(await readFile(join(tmp, "data", "enrichment-cache.json"), "utf8"));
+  const catalog = JSON.parse(await readFile(join(tmp, "data", "catalog.json"), "utf8"));
+  assert.equal("org/repo-0" in nextCache, false);
+  assert.equal("org/repo-1" in nextCache, true);
+  assert.equal(catalog.repos[0].summary_status, "degraded");
+  assert.equal(catalog.repos[1].summary_status, "retained");
 });

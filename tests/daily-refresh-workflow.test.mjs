@@ -22,10 +22,10 @@ test("daily-refresh runs on ubuntu-latest with 6h cron, pinned SHAs, and least p
   assert.match(workflow, /^on:\n  schedule:\n    - cron: "7 3,9,15,21 \* \* \*"\n  workflow_dispatch:/m);
   assert.match(workflow, /^permissions: \{\}$/m);
   assert.match(workflow, /runs-on: ubuntu-latest/);
-  assert.doesNotMatch(workflow, /self-hosted|gh-trending-claude|queue-guard|observation-db|sqlite|npm test|claude-cli-runtime|generate-summary-bundles/i);
+  assert.doesNotMatch(workflow, /self-hosted|gh-trending-claude|queue-guard|observation-db|sqlite|npm test|claude-cli-runtime|generate-summary-bundles|setup-python|npm ci|python\s/i);
 
   const actions = [...workflow.matchAll(/uses:\s+([^\s#]+)/g)].map(match => match[1]);
-  assert.ok(actions.length >= 5);
+  assert.ok(actions.length >= 4);
   assert.ok(actions.every(action => /@[a-f0-9]{40}$/.test(action)), "every action must be pinned to a 40-hex commit SHA");
   assert.match(workflow, /contents: write/);
   assert.match(workflow, /pages: write/);
@@ -37,12 +37,12 @@ test("daily-refresh runs cloud pipeline steps in order with configurable model a
   assertInOrder(workflow, [
     "actions/checkout@",
     "actions/setup-node@",
-    "actions/setup-python@",
-    "npm ci",
     "node scripts/update-trending.mjs",
     "node scripts/derive-star-anchors.mjs",
+    "node scripts/star-ticks.mjs record",
     "node scripts/star-ticks.mjs derive",
-    "python scripts/generate_atom_feeds.py",
+    "node scripts/generate-atom-feeds.mjs",
+    "data/star-ticks-rolling.json",
     "git grep --cached -qE",
     "git pull --rebase origin main",
     "node scripts/build-pages-artifact.mjs",

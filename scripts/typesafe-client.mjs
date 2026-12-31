@@ -45,15 +45,15 @@ function createHttpTypeSafeClient(apiKey, fetchImpl = globalThis.fetch) {
 
 export async function typeSafeClient(options = {}) {
   if (options.typeSafeClient) return options.typeSafeClient;
+  if (options.fetchImpl) {
+    const apiKey = process.env.TYPESAFE_API_KEY?.trim();
+    if (!apiKey) throw new Error("TYPESAFE_API_KEY is not set");
+    return createHttpTypeSafeClient(apiKey, options.fetchImpl);
+  }
   if (!cached) {
-    try {
-      const { TypeSafeClient } = await import("@typesafe-ai/sdk");
-      cached = new TypeSafeClient();
-    } catch {
-      const apiKey = process.env.TYPESAFE_API_KEY?.trim();
-      if (!apiKey) throw new Error("TYPESAFE_API_KEY is not set");
-      cached = createHttpTypeSafeClient(apiKey, options.fetchImpl);
-    }
+    const apiKey = process.env.TYPESAFE_API_KEY?.trim();
+    if (!apiKey) throw new Error("TYPESAFE_API_KEY is not set");
+    cached = createHttpTypeSafeClient(apiKey);
   }
   return cached;
 }

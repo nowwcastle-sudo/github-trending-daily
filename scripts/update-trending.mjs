@@ -15,7 +15,11 @@ import {
   SUMMARY_FIELDS,
   SUMMARY_LOCALES,
   enrichRepositorySummary,
+  extractInstallCommand,
+  extractInstallCommandFromUsage,
 } from "./llm-enrichment.mjs";
+
+export { extractInstallCommand, extractInstallCommandFromUsage };
 import { detectReadmeVariantPaths, inferReadmeLocale } from "./readme-variants.mjs";
 import { readRunContext, validateRunContext } from "./run-context.mjs";
 import { classifyRepository as classifyRepositoryWithJev, unavailableClassification } from "./typesafe-client.mjs";
@@ -854,11 +858,134 @@ export function buildReadmeCacheEntry(fact) {
   };
 }
 
+function parseUtcDayMs(value) {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{4}-\d{2}-\d{2})(?:$|T)/.exec(value.trim());
+  if (!match) return null;
+  const ms = Date.parse(`${match[1]}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms).toISOString().slice(0, 10) === match[1] ? ms : null;
+}
+
+function ageDaysFrom(dateValue, statsDate) {
+  const refMs = parseUtcDayMs(statsDate);
+  const dateMs = parseUtcDayMs(dateValue);
+  if (refMs === null || dateMs === null) return null;
+  return Math.max(0, Math.floor((refMs - dateMs) / 86_400_000));
+}
+
+function computeMembershipCounts(membershipHistory, slug) {
+  const key = String(slug ?? "").toLowerCase();
+  const snapshotIds = new Set();
+  for (const snapshot of membershipHistory?.snapshots ?? []) {
+    if (snapshot?.snapshotId && (snapshot?.slugs ?? []).some(entry => String(entry).toLowerCase() === key)) {
+      snapshotIds.add(snapshot.snapshotId);
+    }
+  }
+  let reentryCount = 0;
+  for (const event of membershipHistory?.events ?? []) {
+    if (String(event?.slug ?? "").toLowerCase() !== key) continue;
+    if (event?.snapshotId) snapshotIds.add(event.snapshotId);
+    if (event?.status === "reentered") reentryCount += 1;
+  }
+  return {
+    snapshot_count: Math.max(1, snapshotIds.size),
+    reentry_count: reentryCount,
+  };
+}
+
+export function computeRepositoryHealth({
+  pushed_at,
+  latest_release_at,
+  has_release,
+  has_license,
+  is_docs_list,
+  install_command,
+  snapshot_count,
+  reentry_count,
+}, statsDate) {
+  const pushAge = ageDaysFrom(pushed_at, statsDate);
+  const pushPoints = pushAge === null ? 0 : (pushAge <= 14 ? 35 : (pushAge <= 60 ? 20 : (pushAge <= 180 ? 10 : 0)));
+
+  const releaseAge = has_release ? ageDaysFrom(latest_release_at, statsDate) : null;
+  const releasePoints = releaseAge === null ? 0 : (releaseAge <= 90 ? 20 : 12);
+
+  const licensePoints = has_license ? 15 : 0;
+
+  const hasInstall = Boolean(typeof install_command === "string" && install_command.trim());
+  const actionPoints = is_docs_list ? (hasInstall ? 10 : 0) : (hasInstall ? 20 : 8);
+
+  const snapshots = Number.isInteger(snapshot_count) && snapshot_count >= 1 ? snapshot_count : 1;
+  const reentries = Number.isInteger(reentry_count) && reentry_count >= 0 ? reentry_count : 0;
+  const retentionPoints = (snapshots >= 3 || reentries >= 1) ? 10 : (snapshots === 2 ? 6 : 2);
+
+  return Math.min(100, Math.max(0, pushPoints + releasePoints + licensePoints + actionPoints + retentionPoints));
+}
+
+export function computeCatalogHealthFields({
+  repo,
+  readmeMarkdown = null,
+  membershipHistory = null,
+  statsDate,
+  fallbackUsage = null,
+}) {
+  const rawRelease = repo?.latest_release ?? repo?.latest_release_at ?? null;
+  const latest_release_at = parseUtcDayMs(rawRelease) !== null ? String(rawRelease).slice(0, 10) : null;
+  const has_release = latest_release_at !== null;
+  const rawLicense = typeof repo?.license_spdx === "string" ? repo.license_spdx.trim() : "";
+  const license_spdx = rawLicense || null;
+  const has_license = Boolean(license_spdx && license_spdx !== "NOASSERTION");
+  const install_command = extractInstallCommand(readmeMarkdown) ?? extractInstallCommandFromUsage(fallbackUsage) ?? null;
+  const { snapshot_count, reentry_count } = computeMembershipCounts(membershipHistory, repo?.slug);
+  const health_score = computeRepositoryHealth({
+    pushed_at: repo?.pushed_at ?? null,
+    latest_release_at,
+    has_release,
+    has_license,
+    is_docs_list: Boolean(repo?.is_docs_list),
+    install_command,
+    snapshot_count,
+    reentry_count,
+  }, statsDate);
+  return {
+    latest_release_at,
+    has_release,
+    license_spdx,
+    has_license,
+    install_command,
+    snapshot_count,
+    reentry_count,
+    health_score,
+  };
+}
+
 export function buildCatalogDocument({ facts, latestReleases, statusBySlug, summaryResults, membershipHistory, context }) {
   const repos = facts.map(fact => {
     const key = fact.slug.toLowerCase();
     const summaryResult = summaryResults.get(key);
     const held = summaryResult?.status === "held";
+    const pushedAt = fact.pushed_at ? fact.pushed_at.slice(0, 10) : null;
+    const latestRelease = latestReleases?.get(key) ?? null;
+    const isDocsList = isDocsOrListRepository({
+      slug: fact.slug,
+      description: fact.description ?? "",
+      topics: fact.topics ?? [],
+      field_tags: fact.field_tags ?? [],
+      form_tags: fact.form_tags ?? [],
+    });
+    const health = computeCatalogHealthFields({
+      repo: {
+        slug: fact.slug,
+        pushed_at: pushedAt,
+        latest_release: latestRelease,
+        license_spdx: fact.license_spdx ?? null,
+        is_docs_list: isDocsList,
+      },
+      readmeMarkdown: fact.readme_markdown ?? "",
+      membershipHistory,
+      statsDate: context.statsDateKst,
+      fallbackUsage: held ? null : (summaryResult?.summaries?.en?.usage ?? null),
+    });
     const row = {
       slug: fact.slug,
       name: fact.display_slug,
@@ -871,8 +998,8 @@ export function buildCatalogDocument({ facts, latestReleases, statusBySlug, summ
       issues: fact.open_issues_and_pull_requests,
       contributors: fact.contributors,
       created_at: fact.created_at ?? null,
-      pushed_at: fact.pushed_at ? fact.pushed_at.slice(0, 10) : null,
-      latest_release: latestReleases?.get(key) ?? null,
+      pushed_at: pushedAt,
+      latest_release: latestRelease,
       rank_daily: fact.rank_daily ?? null,
       rank_weekly: fact.rank_weekly ?? null,
       rank_monthly: fact.rank_monthly ?? null,
@@ -882,16 +1009,11 @@ export function buildCatalogDocument({ facts, latestReleases, statusBySlug, summ
       tag_rule_version: fact.tag_rule_version ?? TAG_RULE_VERSION,
       field_tags: [...(fact.field_tags ?? ["unclassified"])],
       form_tags: [...(fact.form_tags ?? [])],
-      is_docs_list: isDocsOrListRepository({
-        slug: fact.slug,
-        description: fact.description ?? "",
-        topics: fact.topics ?? [],
-        field_tags: fact.field_tags ?? [],
-        form_tags: fact.form_tags ?? [],
-      }),
+      is_docs_list: isDocsList,
       summary_status: summaryResult?.status ?? "degraded",
       membership_status: statusBySlug.get(key) ?? "stayed",
       signal: null,
+      ...health,
     };
     if (held && summaryResult.held_reason) {
       row.held_reason = summaryResult.held_reason;
@@ -1080,6 +1202,8 @@ export async function runTrendingUpdate({
     summaryResults.set(key, enriched);
     if (enriched.cacheEntry) {
       nextCache[key] = enriched.cacheEntry;
+    } else {
+      delete nextCache[key];
     }
   }
 

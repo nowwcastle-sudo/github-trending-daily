@@ -299,6 +299,45 @@ export async function collectRollingStarTicks({
   return { skipped: false, totalRepos: published.length, ...counts, runs: runs.length };
 }
 
+export async function recordStarTicksFromCatalog({
+  catalogPath = DEFAULT_CATALOG,
+  publishedDoc = null,
+  rollingPath = DEFAULT_ROLLING,
+  runId,
+  windowDays = TICK_WINDOW_DAYS,
+} = {}) {
+  if (typeof runId !== "string" || !runId) throw new Error("run id is missing");
+  const doc = publishedDoc ?? parseJsonStrict(await readFile(catalogPath), "published JSON");
+  if (!doc || typeof doc !== "object" || Array.isArray(doc) || !Array.isArray(doc.repos)) {
+    throw new Error("published JSON repos are invalid");
+  }
+  assertSlugs(doc.repos.map(repo => repo?.slug), "published");
+  for (const repo of doc.repos) {
+    if (!validStars(repo?.stars)) {
+      throw new Error("published JSON repository stars are invalid");
+    }
+  }
+  const parsedAt = typeof doc.generatedAt === "string" ? Date.parse(doc.generatedAt) : Number.NaN;
+  if (!Number.isFinite(parsedAt)) {
+    throw new Error("published JSON generatedAt is invalid");
+  }
+  const at = isoSeconds(parsedAt);
+  const existing = await readRollingOrEmpty(rollingPath, at);
+  if (existing.runs.length > 0 && at <= existing.runs.at(-1).at) {
+    return {
+      skipped: true,
+      reason: "timestamp_not_newer",
+      at,
+      latestAt: existing.runs.at(-1).at,
+    };
+  }
+  const ticks = doc.repos.map(repo => ({ slug: repo.slug, stars: repo.stars }));
+  const runs = pruneRollingRuns([...existing.runs, { at, run_id: runId, ticks }], at, windowDays);
+  const nextLedger = { version: 1, generatedAt: at, windowDays, runs };
+  await atomicWriteFile(rollingPath, JSON.stringify(nextLedger));
+  return { skipped: false, totalRepos: doc.repos.length, observed: ticks.length, runs: runs.length, at };
+}
+
 function publishedSlugs(bytes) {
   const doc = parseJsonStrict(bytes, "published JSON");
   if (!Array.isArray(doc?.repos)) throw new Error("published JSON repos are invalid");
@@ -336,6 +375,18 @@ export async function runStarTicksCli(argv, { environment = process.env, fetchIm
       now,
     });
   }
+  if (command === "record") {
+    const args = parseOptionalArgs(rest, {
+      published: DEFAULT_CATALOG,
+      rolling: DEFAULT_ROLLING,
+      "run-id": environment.GITHUB_RUN_ID || `local-${now()}`,
+    });
+    return recordStarTicksFromCatalog({
+      catalogPath: path.resolve(args.published),
+      rollingPath: path.resolve(args.rolling),
+      runId: args["run-id"],
+    });
+  }
   if (command === "derive") {
     const args = parseOptionalArgs(rest, {
       published: DEFAULT_CATALOG,
@@ -364,7 +415,7 @@ export async function runStarTicksCli(argv, { environment = process.env, fetchIm
       observed: history.repositories.reduce((sum, repo) => sum + repo.observed.length, 0),
     };
   }
-  throw new Error("usage: star-ticks.mjs collect|derive [options]");
+  throw new Error("usage: star-ticks.mjs collect|record|derive [options]");
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

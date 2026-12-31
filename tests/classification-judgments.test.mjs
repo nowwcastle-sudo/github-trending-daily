@@ -23,18 +23,14 @@ import {
 } from "../scripts/typesafe-client.mjs";
 
 const clientSource = await readFile(new URL("../scripts/typesafe-client.mjs", import.meta.url), "utf8");
-const atomSource = await readFile(new URL("../scripts/generate_atom_feeds.py", import.meta.url), "utf8");
+const atomSource = await readFile(new URL("../scripts/generate-atom-feeds.mjs", import.meta.url), "utf8");
 
-function pythonListedIds(source, name) {
-  const block = source.match(new RegExp(`^${name} = \\(([^)]*)\\)`, "m"));
-  assert.ok(block, `${name} must still be declared`);
-  return [...block[1].matchAll(/"([a-z-]+)"/g)].map(match => match[1]);
-}
-
-test("Python Atom generator taxonomy matches classification-judgments exactly", () => {
-  assert.deepEqual(pythonListedIds(atomSource, "FIELD_TAGS"), [...FIELD_TAG_IDS]);
-  assert.deepEqual(pythonListedIds(atomSource, "FORM_TAGS"), [...FORM_TAG_IDS]);
-  assert.equal(Number(atomSource.match(/^TAG_RULE_VERSION = (\d+)/m)[1]), TAG_RULE_VERSION);
+test("Node Atom generator imports taxonomy from classification-judgments directly", () => {
+  assert.match(
+    atomSource,
+    /import\s*\{[^}]*FIELD_TAG_IDS[^}]*FORM_TAG_IDS[^}]*TAG_RULE_VERSION[^}]*\}\s*from "\.\/classification-judgments\.mjs"/,
+  );
+  assert.doesNotMatch(atomSource, /^(?:const|let|var)\s+(?:FIELD_TAGS|FORM_TAGS|TAG_RULE_VERSION)\s*=/m);
 });
 
 test("pipeline modules import the taxonomy from classification-judgments", async () => {
@@ -174,7 +170,8 @@ test("classifyRepository falls back cleanly to deterministic classification on T
   }
 });
 
-test("the SDK is never a static import of the pipeline's module graph", () => {
+test("the SDK is never reachable from the classification client module graph", () => {
   assert.doesNotMatch(clientSource, /^import\s[^\n]*@typesafe-ai\/sdk/m);
-  assert.match(clientSource, /await import\("@typesafe-ai\/sdk"\)/);
+  assert.doesNotMatch(clientSource, /\bimport\s*\(\s*["']@typesafe-ai\/sdk["']/);
+  assert.doesNotMatch(clientSource, /\brequire\s*\(\s*["']@typesafe-ai\/sdk["']/);
 });

@@ -54,13 +54,13 @@ function snapshot(overrides = {}) {
   };
 }
 
-test("pinned tag constants match Atom generator definition order", async () => {
+test("pinned tag constants match Atom generator import from classification-judgments", async () => {
   assert.equal(TAG_RULE_VERSION, 2);
   assert.deepEqual(FIELD_TAG_IDS, ["ai-ml", "web-app", "dev-tools", "data", "devops", "security", "productivity", "systems", "learning"]);
   assert.deepEqual(FORM_TAG_IDS, ["agent", "mcp", "plugin-skill", "ide", "library", "framework", "cli"]);
-  const atom = await readFile(join(root, "scripts", "generate_atom_feeds.py"), "utf8");
-  assert.match(atom, /FIELD_TAGS = \("ai-ml", "web-app", "dev-tools", "data", "devops", "security", "productivity", "systems", "learning"\)/);
-  assert.match(atom, /FORM_TAGS = \("agent", "mcp", "plugin-skill", "ide", "library", "framework", "cli"\)/);
+  const atom = await readFile(join(root, "scripts", "generate-atom-feeds.mjs"), "utf8");
+  assert.match(atom, /import\s*\{[^}]*FIELD_TAG_IDS[^}]*FORM_TAG_IDS[^}]*TAG_RULE_VERSION[^}]*\}\s*from "\.\/classification-judgments\.mjs"/);
+  assert.doesNotMatch(atom, /^(?:const|let|var)\s+TAG_RULE_VERSION\s*=/m);
 });
 
 test("snapshot export becomes lightweight latest feed without summary or detail bloat", () => {

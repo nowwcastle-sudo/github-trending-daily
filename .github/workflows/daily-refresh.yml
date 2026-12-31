@@ -31,12 +31,6 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "24"
-          cache: npm
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: "3.13"
-      - name: Install dependencies
-        run: npm ci
       - name: Refresh, validate, and push snapshot
         shell: bash
         env:
@@ -52,9 +46,10 @@ jobs:
           run_pipeline_and_commit() {
             node scripts/update-trending.mjs
             node scripts/derive-star-anchors.mjs
+            node scripts/star-ticks.mjs record --published data/catalog.json --rolling data/star-ticks-rolling.json --run-id "${{ github.run_id }}"
             node scripts/star-ticks.mjs derive
-            python scripts/generate_atom_feeds.py
-            git add -- index.html feed.xml changes.xml star-history.json data/catalog.json data/latest.json data/enrichment-cache.json data/membership-history.json data/star-anchors.json data/summaries data/readmes
+            node scripts/generate-atom-feeds.mjs
+            git add -- index.html feed.xml changes.xml star-history.json data/catalog.json data/latest.json data/enrichment-cache.json data/membership-history.json data/star-anchors.json data/star-ticks-rolling.json data/summaries data/readmes
             if git diff --cached --quiet; then
               return 1
             fi

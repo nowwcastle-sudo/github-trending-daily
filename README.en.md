@@ -58,7 +58,7 @@ Held repositories are reconsidered on later refreshes. Classification failure al
 | Solid history line | This site's recorded observations |
 | Dashed line with hollow markers | Approximate anchors back-calculated from Trending gains where observations are missing |
 
-Published repositories are scheduled for observation at UTC minute 13 and 43 each hour. Previously published repositories also enter an archive tier, observed at most once per UTC day within a 500-repository cap selected by seven-day gain. Runs can be delayed, skipped for rate-limit reserve, or blocked by another run. Two successful observations no more than 36 hours apart can form a solid line; longer gaps stay disconnected. A fixed time until a full-day curve is not guaranteed.
+Published repositories are recorded during each 6-hour refresh (`03:07`, `09:07`, `15:07`, `21:07` UTC) directly from the collected GitHub repository facts without an extra observation pass. Runs can be delayed or blocked by another run. Two successful observations no more than 36 hours apart can form a solid line; longer gaps stay disconnected. A fixed time until a full-day curve is not guaranteed.
 
 GH Archive / OSS Insight event-derived historical estimates were discontinued on 2026-09-02 after the upstream source disclosed severe degradation.
 
@@ -93,32 +93,27 @@ Full refresh slots are **00:07, 06:07, 12:07, 18:07 Asia/Seoul**, corresponding 
 
 The pipeline freezes repository/README facts, collects events, generates or reuses summaries, records a snapshot, derives feeds/history, validates the candidate, and builds a bound Pages artifact. It then commits, deploys, and probes production. A failed deployed-candidate probe triggers an attempt to recover the verified prior artifact. Recovery success does not turn the failed refresh into a success.
 
-A rejected pre-publication candidate does not replace the live page. Star-tick runs update the observation overlay; they do not replace full refreshes or publish unfinalized code changes.
+A rejected pre-publication candidate does not replace the live page. Rolling star observations are recorded and derived atomically inside each 6-hour refresh run before Pages deployment.
 
 The runner wrapper must call the official `run.cmd` so automatic updates can restart it. See [runner recovery](docs/enrichment-runner.md). Queue deadlines, a qualifying infrastructure retry, and an offline-runner issue provide diagnostics.
 
 ## Local development and verification
 
-Use Node.js 24 and Python 3.13, matching CI. Run from the repository root:
+Use Node.js 24, matching CI (zero runtime dependencies). Run from the repository root:
 
 ```powershell
-npm ci
 npm test
 ```
 
-`npm test` already runs Node tests and Python unittest discovery. Some tests are platform-specific or require Firestore Emulator Suite; read skip reasons before comparing totals.
+`npm test` runs the full Node test suite. Some tests are platform-specific or require Firestore Emulator Suite; read skip reasons before comparing totals.
 
-For Firestore rules, install a Java runtime supported by Firebase Emulator Suite:
+For Firestore rules, install `devDependencies` (`npm ci`) and a Java runtime supported by Firebase Emulator Suite:
 
 ```powershell
 npm run test:rules
 ```
 
-`npm run test:all` combines both checks. To serve the static UI:
-
-```powershell
-python -m http.server 8000
-```
+`npm run test:all` combines both checks. To serve the static UI, run any static HTTP server from the repository root on port 8000 (for example `npx serve -l 8000`):
 
 Open [localhost:8000](http://localhost:8000/). Optional Google authentication needs the project's Firebase configuration and an authorized host. Local file serving alone does not verify account synchronization.
 
@@ -132,7 +127,7 @@ Build-time credentials stay in GitHub Actions and the runner user's existing sto
 | `scripts/` | Collection, enrichment, recording, derivation, validation, production probes |
 | `data/latest.json` | Current snapshot identity, timestamp, repository data |
 | `data/` | Summary cache, provenance, membership, observation ledgers, database pointer |
-| `.github/workflows/` | Tests, CodeQL, refresh, star ticks, recovery, runner alerts |
+| `.github/workflows/` | Tests, CodeQL, refresh, recovery, runner alerts |
 
 These screenshots illustrate the UI; they do not prove the current production snapshot.
 
