@@ -188,13 +188,15 @@ test("collectRollingStarTicks checks rate limit reserve, appends run, and prunes
 });
 
 test("CLI derive generates minified star-history.json <= 60 KB from repo data", async t => {
+  const catalog = JSON.parse(await readFile(new URL("../data/catalog.json", import.meta.url), "utf8"));
   const directory = await mkdtemp(join(tmpdir(), "star-cli-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const outPath = join(directory, "star-history.json");
   const result = await runStarTicksCli(["derive", "--out", outPath], {
     now: () => Date.parse("2026-12-30T03:47:14Z"),
   });
-  assert.equal(result.repositories, 44);
+  assert.equal(result.repositories, catalog.repos.length);
+  assert.ok(result.repositories >= 10 && result.repositories <= 75, `expected 10..75 repos, got ${result.repositories}`);
   const info = await stat(outPath);
   assert.ok(info.size <= 60 * 1024, `expected <= 60 KB, got ${info.size}`);
 });
