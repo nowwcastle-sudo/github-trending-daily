@@ -135,7 +135,7 @@ jobs:
           set -euo pipefail
           TITLE="[Ops] Daily refresh failed"
           ISSUE_NUM="$(gh issue list --state open --limit 50 --search 'in:title "[Ops] Daily refresh failed"' --json number,title --jq '.[] | select(.title == "[Ops] Daily refresh failed") | .number' | head -n 1)"
-          BODY="$(printf 'Automated trending refresh failed (trigger: `%s`).\nRun: %s\n' "$EVENT_NAME" "$RUN_URL")"
+          BODY="$(printf 'Automated trending refresh failed (trigger: [%s]).\nRun: %s\n' "$EVENT_NAME" "$RUN_URL")"
           if [ -n "$ISSUE_NUM" ]; then
             gh issue comment "$ISSUE_NUM" --body "$BODY"
           else
