@@ -117,12 +117,80 @@ test("multi-select filters use OR within a group and AND between groups", () => 
   );
 });
 
-test("AI exclusion overrides positive filters", () => {
+test("AI exclusion overrides positive filters and blocks agent/mcp form tags", () => {
   const aiRepo = canonicalRepo({ slug: "a/one", field_tags: ["ai-ml"] });
+  const mcpOnlyRepo = canonicalRepo({ slug: "yushui2022/Moltskin-Browser", field_tags: ["security", "productivity"], form_tags: ["mcp"] });
+  const agentOnlyRepo = canonicalRepo({ slug: "thisnick/agent-wechat", field_tags: ["productivity"], form_tags: ["agent"] });
   const regularRepo = canonicalRepo({ slug: "b/two", field_tags: ["productivity"] });
 
   assert.equal(RepoFilters.matchesRepo(aiRepo, { fields: [], forms: [], excludeAi: true }), false);
+  assert.equal(RepoFilters.matchesRepo(mcpOnlyRepo, { fields: ["security"], forms: [], excludeAi: true }), false);
+  assert.equal(RepoFilters.matchesRepo(agentOnlyRepo, { fields: ["productivity"], forms: [], excludeAi: true }), false);
   assert.equal(RepoFilters.matchesRepo(regularRepo, { fields: [], forms: [], excludeAi: true }), true);
+});
+
+test("static regression fixtures verify excludeAi filters all True-AI repos and preserves all Non-AI repos", () => {
+  const trueAiCatalogRepos = [
+    canonicalRepo({ slug: "yushui2022/Moltskin-Browser", field_tags: ["ai-ml", "security", "productivity"], form_tags: ["mcp"] }),
+    canonicalRepo({ slug: "Leonxlnx/cinetic", field_tags: ["ai-ml", "dev-tools"], form_tags: ["plugin-skill"] }),
+    canonicalRepo({ slug: "VoltAgent/awesome-design-md", field_tags: ["ai-ml", "web-app", "dev-tools", "learning"], form_tags: [] }),
+    canonicalRepo({ slug: "cursor/plugins", field_tags: ["ai-ml", "dev-tools"], form_tags: ["plugin-skill"] }),
+    canonicalRepo({ slug: "mattpocock/skills", field_tags: ["ai-ml", "dev-tools"], form_tags: ["plugin-skill", "cli"] }),
+    canonicalRepo({ slug: "mksglu/context-mode", field_tags: ["ai-ml", "dev-tools"], form_tags: ["mcp", "plugin-skill"] }),
+    canonicalRepo({ slug: "BitterSecurity/Decepticon", field_tags: ["ai-ml", "security"], form_tags: ["agent", "cli"] }),
+    canonicalRepo({ slug: "infiniflow/ragflow", field_tags: ["ai-ml", "data"], form_tags: ["agent"] }),
+    canonicalRepo({ slug: "togg53192-cmd/jailbreaks", field_tags: ["ai-ml", "security", "learning"], form_tags: [] }),
+    canonicalRepo({ slug: "alibaba/open-code-review", field_tags: ["ai-ml", "dev-tools"], form_tags: ["cli"] }),
+    canonicalRepo({ slug: "pydantic/monty", field_tags: ["ai-ml", "dev-tools", "security"], form_tags: ["library"] }),
+    canonicalRepo({ slug: "berriai/litellm", field_tags: ["ai-ml", "dev-tools"], form_tags: ["library"] }),
+    canonicalRepo({ slug: "0x4m4/hexstrike-ai", field_tags: ["ai-ml", "security"], form_tags: ["agent", "mcp"] }),
+  ];
+
+  const nonAiCatalogRepos = [
+    canonicalRepo({
+      slug: "physicsdolphin/nv-uefi-unlocker",
+      desc: "UEFI pre-driver NVIDIA GPU unlocker",
+      field_tags: ["systems"],
+      form_tags: ["cli"],
+    }),
+    canonicalRepo({
+      slug: "Gamer92000/echo-dot-assist",
+      desc: "Turn Amazon Echos into local Home Assistant voice satellites",
+      field_tags: ["security", "systems"],
+      form_tags: [],
+    }),
+    canonicalRepo({
+      slug: "armanlife/arman-vpn-client",
+      desc: "Unofficial free VPN client",
+      field_tags: ["security"],
+      form_tags: ["cli"],
+    }),
+    canonicalRepo({
+      slug: "ray-lea/argus",
+      desc: "Fast, modern Windows task manager built in Rust",
+      field_tags: ["productivity", "systems"],
+      form_tags: [],
+    }),
+    canonicalRepo({
+      slug: "anomalyco/rune",
+      desc: "Native, GPU-rendered Rust UI framework; headless mode lets an agent render to PNG",
+      field_tags: ["web-app"],
+      form_tags: ["framework"],
+    }),
+    canonicalRepo({
+      slug: "jakubantalik/transitions.dev",
+      desc: "Interactive collection of reusable CSS transitions",
+      field_tags: ["web-app"],
+      form_tags: ["library"],
+    }),
+  ];
+
+  for (const repo of trueAiCatalogRepos) {
+    assert.equal(RepoFilters.matchesRepo(repo, { excludeAi: true }), false, `${repo.slug} must be excluded by excludeAi`);
+  }
+  for (const repo of nonAiCatalogRepos) {
+    assert.equal(RepoFilters.matchesRepo(repo, { excludeAi: true }), true, `${repo.slug} must remain visible under excludeAi`);
+  }
 });
 
 test("Exclude Docs/Lists detects awesome lists, pure learning repos, and explicit is_docs_list while preserving tools", () => {

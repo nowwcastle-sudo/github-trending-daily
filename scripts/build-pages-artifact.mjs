@@ -21,6 +21,11 @@ export const STATIC_PUBLIC_PATHS = Object.freeze([
   "feed.xml",
   "firebase-config.json",
   "index.html",
+  "llms-full.txt",
+  "llms.txt",
+  "og-image.png",
+  "robots.txt",
+  "sitemap.xml",
   "star-history.json",
   "styles.css",
 ]);

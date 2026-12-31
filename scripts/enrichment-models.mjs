@@ -1,6 +1,6 @@
-export const DEFAULT_ENRICHMENT_MODEL = "claude-haiku-4-5";
+export const DEFAULT_ENRICHMENT_MODEL = "gpt-4.1-mini";
 
-const ANTHROPIC_MODEL_RE = /^claude-[a-z0-9][a-z0-9._-]{0,63}$/;
+export const OPENAI_MODEL_RE = /^(?:gpt-[a-z0-9][a-z0-9._-]{0,63}|o[1-9][a-z0-9._-]{0,63})$/;
 
 export function resolveEnrichmentModel(env = process.env) {
   const configured = env?.ENRICHMENT_MODEL?.trim();
@@ -12,5 +12,5 @@ export function resolveEnrichmentModel(env = process.env) {
 }
 
 export function isEnrichmentModel(value) {
-  return typeof value === "string" && ANTHROPIC_MODEL_RE.test(value);
+  return typeof value === "string" && OPENAI_MODEL_RE.test(value);
 }

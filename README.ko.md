@@ -62,38 +62,41 @@ GH Archive·OSS Insight의 이벤트 기반 과거 추정치는 상류의 심각
 
 멤버십 이력은 기준선에 이미 있던 저장소, 기준선 이후 처음 등장한 저장소, 목록에서 빠졌다가 재진입한 저장소를 구분합니다. “지난 방문 이후 새로 올라온 저장소”는 이 브라우저의 이전 방문과 비교하는 별도 신호입니다.
 
-## 패널·즐겨찾기·내보내기
+## 패널·워크벤치 조작·즐겨찾기·내보내기
 
-| 레일 그룹 | 기능 |
+| 제어 / 그룹 | 기능 |
 | --- | --- |
-| Login·로그인 | Google 로그인, 즐겨찾기 동기화 |
-| Explore·탐색 | 필터, 정렬, 저장한 프리셋 |
-| History·이력 | 숨긴 저장소 복구, 멤버십 변화 |
-| Export·내보내기 | 현재 보기 CSV·JSON, 공유 탐색 URL |
+| 분할선 조절 | 목록과 인스펙터 사이의 세로 분할선을 드래그하거나 `ArrowLeft`/`ArrowRight`로 너비 조절(`30%–68%`, 더블클릭 초기화) |
+| Sync (`Login` / `a`) | Google 로그인, 즐겨찾기 동기화 |
+| 필터·프리셋 (`Explore` / `e`) | 검색어 지우기 버튼, 저장한 필터 프리셋, 분야·형태 필터, 간단히 보기 전환 |
+| 숨김·이탈 (`History` / `h`) | 숨긴 저장소 복구, 최근 이탈 목록 |
+| 내보내기 (`Export` / `x`) | 현재 보기 CSV·JSON, 공유 탐색 URL |
 
-데스크톱 hover는 비모달 사이드바를 엽니다. 클릭·키보드 실행은 초점이 패널 안에 머무는 모달을 엽니다. 모바일은 가장자리 스와이프를 지원합니다. 라이트·다크 테마, 간단히 보기, 동작 줄이기, 투명도 줄이기도 지원합니다.
+데스크톱은 Blueprint Workbench 분할 레이아웃에서 `Goal`, `Fit`, `Cons & Risks`, `Install CLI` 렌즈와 최대 3개 고정 저장소 비교 매트릭스를 제공합니다. 모바일은 단일 열 목록과 하단 시트 인스펙터를 제공합니다. 라이트·다크 테마, 간단히 보기, 동작 줄이기, 투명도 줄이기도 지원합니다.
 
 로그아웃 상태에서도 즐겨찾기를 로컬에 저장합니다. **관심 없음**은 이 브라우저에서 숨기며 되돌리기·복구를 지원합니다. 숨겨도 즐겨찾기는 삭제하지 않습니다. 저장한 필터 프리셋은 브라우저에서 이름으로 다시 적용합니다. 최대 20개를 저장합니다.
 
 | 단축키 | 동작 |
 | --- | --- |
 | `/`, `?`, `Escape` | 검색, 단축키 도움말, 닫기 |
-| `a`, `e`, `h`, `x` | 로그인, 탐색, 이력, 내보내기 |
+| `j` / `↓`, `k` / `↑` | 다음 / 이전 저장소 선택 |
+| `p`, `f`, `r`, `c` | 비교 고정, 즐겨찾기, README 탭, 저장소 슬러그 복사 |
+| `a`, `e`, `h`, `x` | 로그인, 탐색, 이력, 내보내기 (레거시 단축키 별칭) |
 | `Delete` | 현재 선택한 저장소 숨기기 |
 
 `?` 키로 단축키 도움말을 열어 한 글자 단축키를 끌 수 있습니다. 공개 탐색 URL에는 개인 즐겨찾기·숨김 목록을 넣지 않습니다. CSV·JSON은 현재 보기의 공개 필드만 담습니다. CSV에는 UTF-8 BOM을 넣고 특수문자를 인용 처리합니다. 수식으로 실행될 수 있는 값 앞에는 작은따옴표를 붙입니다.
 
-Atom으로 [현재 저장소](https://nowwcastle-sudo.github.io/github-trending-daily/feed.xml)와 [신규·재진입 저장소](https://nowwcastle-sudo.github.io/github-trending-daily/changes.xml)를 구독할 수 있습니다.
+Atom으로 [현재 저장소](https://nowwcastle-sudo.github.io/github-trending-daily/feed.xml)와 [신규·재진입 저장소](https://nowwcastle-sudo.github.io/github-trending-daily/changes.xml)를 구독할 수 있습니다. 검색엔진과 생성형 AI 답변 엔진을 위해 [robots.txt](robots.txt), [sitemap.xml](sitemap.xml), [llms.txt](llms.txt), [llms-full.txt](llms-full.txt), [og-image.png](og-image.png) 및 `WebSite` + `Dataset` + `SoftwareSourceCode` JSON-LD를 함께 제공합니다.
 
-## 전체 갱신과 게시
+## 전체 갱신·OpenAI 요약·배포 구성
 
-전체 갱신 예약 시각은 **한국 00:07·06:07·12:07·18:07**입니다. 각각 **UTC 15:07·21:07·03:07·09:07**입니다. GitHub Actions 예약은 정확한 실행 시각을 보장하지 않습니다. 요약 생성에는 전용 Windows 러너가 온라인이어야 합니다.
+전체 갱신 예약 시각은 **한국 00:07·06:07·12:07·18:07**입니다. 각각 **UTC 15:07·21:07·03:07·09:07**입니다. GitHub Actions 예약은 `ubuntu-latest` 환경에서 완전 무인으로 실행됩니다.
 
-파이프라인은 저장소·README 사실 동결, 이벤트 수집, 요약 생성·재사용, 스냅샷 기록, 피드·이력 파생, 후보 전체 검증, Pages 산출물 생성을 수행합니다. 이후 커밋·배포하고 운영 사이트를 검사합니다. 배포된 후보의 검사에 실패하면 검증된 이전 산출물로 복구를 시도합니다. 복구에 성공해도 실패한 갱신을 성공으로 바꾸지는 않습니다.
+파이프라인은 저장소·README 사실 동결, AI 신호 경계가 보강된 TypeSafe Jev 분류, **OpenAI API**(`OPENAI_API_KEY`, 기본 `gpt-4.1-mini`, 인증/과금 서킷 브레이커 포함) 기반 5개 언어 요약 생성·재사용, 스냅샷 기록, 고아 README·캐시 정리, 피드·SEO/GEO 자산 생성(`scripts/generate-seo-assets.mjs`), 산출물 빌드(`scripts/build-pages-artifact.mjs`) 및 검증(`scripts/probe-production.mjs`)을 수행한 뒤 커밋·배포합니다. 실행 실패 시 중복 없는 `[Ops] Daily refresh failed` 이슈를 생성·갱신하고 다음 성공 시 자동으로 닫습니다.
 
-게시 전 후보가 실패하면 기존 페이지를 교체하지 않습니다. 롤링 별점 관측은 각 6시간 전체 갱신 파이프라인 안에서 원자적으로 기록·파생한 뒤 Pages 배포와 함께 반영합니다.
+**무료 티어($0) 호스팅 구조:** 주력 운영은 **GitHub Actions + GitHub Pages**(`https://nowwcastle-sudo.github.io/github-trending-daily/`)를 유지해 Firebase Auth 도메인 인가·검색 색인·Atom 구독자 연속성을 추가 비용 없이 보존합니다. 아울러 `./dist-pages`를 배포하는 **$0 Cloudflare Workers Static Assets** 이식 구성(`wrangler.jsonc`, `_headers`, 선택적 `deploy-cloudflare` 잡)과 [GitHub Pages vs Cloudflare 비교 문서](docs/deployment-comparison.md)를 제공합니다.
 
-러너 래퍼는 자동 업데이트 뒤 다시 시작하도록 공식 `run.cmd`를 호출해야 합니다. [러너 복구 안내](docs/enrichment-runner.md)에 절차를 정리했습니다. 대기 시간 감시, 조건에 맞는 인프라 실패 재시도, 러너 오프라인 이슈도 진단에 사용합니다.
+게시 전 후보가 실패하면 기존 페이지를 교체하지 않습니다. 롤링 별점 관측은 각 6시간 전체 갱신 파이프라인 안에서 원자적으로 기록·파생한 뒤 배포와 함께 반영합니다.
 
 ## 로컬 실행과 검증
 
@@ -121,11 +124,13 @@ npm run test:rules
 
 | 경로 | 역할 |
 | --- | --- |
-| `index.html`, 루트 JavaScript 모듈 | UI, 필터, 요약, README 뷰어, 즐겨찾기, 이력, 내보내기 |
-| `scripts/` | 수집, 요약 생성, 기록, 파생, 산출물 검증, 운영 검사 |
-| `data/latest.json` | 현재 스냅샷 식별자·시각·저장소 데이터 |
-| `data/` | 요약 캐시, 출처, 멤버십, 관측 원장, DB 포인터 |
-| `.github/workflows/` | 테스트, CodeQL, 전체 갱신, 복구·러너 경보 |
+| `index.html`, `styles.css`, `src/` | Blueprint Workbench UI, 분할선 조절, 필터, 요약, README 뷰어, 즐겨찾기, 이력, 내보내기 |
+| `scripts/` | 수집, OpenAI 요약 생성, 기록, 파생, SEO/GEO 생성, 산출물 검증, 운영 검사 |
+| `robots.txt`, `sitemap.xml`, `llms*.txt`, `og-image.png` | 검색 크롤러·AI 답변 엔진(GEO)용 색인 파일 및 Open Graph 프리뷰 이미지 |
+| `wrangler.jsonc`, `_headers`, `docs/deployment-comparison.md` | $0 Cloudflare Workers Static Assets 이식 설정, 캐시·보안 헤더 및 R5 비교 문서 |
+| `data/latest.json`, `data/catalog.json` | 현재 스냅샷 식별자·시각·공개 저장소 카탈로그 |
+| `data/` | 상한 관리되는 요약 캐시, 출처, 멤버십, 관측 원장, 고아 정리된 README 캐시 |
+| `.github/workflows/` | 테스트, CodeQL, 6시간 무인 갱신, 선택적 Cloudflare 배포, 운영 이슈 자동 관리 |
 
 아래 이미지는 UI 예시입니다. 현재 운영 스냅샷의 완료 근거는 아닙니다.
 

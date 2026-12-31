@@ -5,8 +5,8 @@ export const FIELD_JUDGMENTS = [
     id: "ai-ml",
     instructions: "Decide whether artificial intelligence or machine learning is the subject of this repository — what it is built to do — rather than an implementation detail, a dependency, or a listed topic.",
     criteria: {
-      true: "The repository's own purpose is AI or ML: models, training, inference, agents, LLM tooling, embeddings, computer vision, or NLP. A tool whose reason to exist is to build, run, evaluate, or orchestrate AI counts.",
-      false: "AI or ML is incidental. The repository carries an `ai`-like topic, ships an optional AI feature, embeds vectors as one storage type among many, or is merely usable by an AI agent, while its actual subject is something else such as storage, databases, or diagrams.",
+      true: "The repository's own purpose is AI or ML: models, training, inference, fine-tuning, agents, LLM tooling, embeddings, RAG/context engines, computer vision, NLP, generative UI/media, prompt or jailbreak collections, MCP servers/clients/runtimes built for AI agents, AI coding-agent plugins/skills/configurations (such as Claude Code, Codex, Cursor, OpenCode, or Antigravity skills), or vibe-coding design/workflow collections intended to steer coding agents. A tool whose reason to exist is to build, run, configure, evaluate, or orchestrate AI counts.",
+      false: "AI or ML is incidental and the software's primary purpose is completely independent of AI or agents — for example general OS utilities, UEFI/GPU drivers, VPN clients, CSS transition libraries, or non-LLM hardware daemons that merely mention AI or optional agent usage in passing inside a README.",
     },
   },
   {
@@ -210,8 +210,21 @@ export function isDocsOrListRepository({
   return looksLikeList && !forms.some(form => SOFTWARE_FORM_TAGS.has(form));
 }
 
+const METADATA_AI_RE = /\b(?:llm|llms|ai|ml|machine[- ]learning|deep[- ]learning|neural|diffusion|transformer|rag|embedding|ai[- ]agents?|coding[- ]agents?|computer[- ]use[- ]agents?|autonomous[- ]agents?|multi[- ]agent|agentic|langchain|langgraph|ollama|vllm|inference|openai|anthropic|gemini|claude|claude[- ]code|claude[- ]skills?|codex|cursor[- ]?(?:plugins?|skills?|ai|ide|agent)|opencode|antigravity|mcp|model[- ]context[- ]protocol|vibe[- ]?coding|vibecoding|vibe[- ]design|agent[- ]skills?|skill[- ]md|aigc|generative[- ](?:ai|ui)|comfyui|deepseek|qwen|gemma|llama|gguf|mlx|fine[- ]tuning|tts[- ]model|voice[- ]cloning|deepfake|jailbreaks?|prompt[- ]engineering|dify|coze|openclaw|hermes[- ]agent)\b/i;
+
+const README_AI_RE = /\b(?:large[- ]language[- ]models?|local[- ]llms?|llm[- ](?:agents?|gateway|proxy|router|framework|engine|server|client|sdk|cli|tooling|evals?|orchestrat\w*|providers?|apps?|applications?)|claude[- ]code|openai|anthropic|langchain|langgraph|model[- ]context[- ]protocol|mcp[- ]server|vibe[- ]?coding|coding[- ]agents?|ai[- ]agents?|agentic[- ](?:ai|workflow|coding|skills)|retrieval[- ]augmented|fine[- ]tuning|ollama|vllm|gguf)\b/i;
+
+export function hasStrongAiSignal({ slug = "", description = "", desc = "", topics = [], readme = "" } = {}) {
+  const topicList = Array.isArray(topics) ? topics.map(topic => String(topic)) : [];
+  const metadataCorpus = [slug, description || desc || "", topicList.join(" ")].join(" ");
+  if (METADATA_AI_RE.test(metadataCorpus)) return true;
+  if (/(?:^|\s)\.agents\b/i.test(metadataCorpus)) return true;
+  if (topicList.some(topic => /^(?:agents?|cursor)$/i.test(topic)) || /^cursor\//i.test(String(slug))) return true;
+  if (typeof readme === "string" && README_AI_RE.test(readme.slice(0, 2000))) return true;
+  return false;
+}
+
 const FIELD_PATTERNS = [
-  ["ai-ml", /\b(?:llm|llms|ai|ml|machine[- ]learning|deep[- ]learning|neural|diffusion|transformer|rag|embedding|agent|langchain|ollama|vllm|inference|openai|anthropic|gemini|claude)\b/i],
   ["web-app", /\b(?:react|vue|svelte|nextjs|next\.js|frontend|browser|extension|flutter|android|ios|mobile[- ]app|ui[- ]framework|tailwind|html|css|web[- ]app)\b/i],
   ["dev-tools", /\b(?:sdk|compiler|linter|debugger|code[- ]review|developer|devtool|ide|cli|tui|terminal|testing|build[- ]tool|code[- ]generation|sandbox)\b/i],
   ["data", /\b(?:database|sql|sqlite|postgres|warehouse|etl|pipeline|analytics|storage|filesystem|file[- ]system|parquet|vector[- ]db)\b/i],
@@ -222,9 +235,11 @@ const FIELD_PATTERNS = [
   ["learning", /\b(?:awesome|awesome[- ]list|tutorial|course|curriculum|roadmap|cheatsheet|book|study|interview|learning|handbook|guide)\b/i],
 ];
 
+const FORM_AGENT_RE = /\b(?:ai[- ]agents?|coding[- ]agents?|computer[- ]use[- ]agents?|autonomous[- ](?:ai[- ]?)?agents?|multi[- ]agent|agentic|agent[- ]harness|agent[- ]framework)\b/i;
+const FORM_MCP_METADATA_RE = /\b(?:mcp|model[- ]context[- ]protocol)\b/i;
+const FORM_MCP_README_RE = /\b(?:model[- ]context[- ]protocol|mcp[- ]server|mcp[- ]client|mcp[- ]tools?)\b/i;
+
 const FORM_PATTERNS = [
-  ["agent", /\b(?:agent|agents|autonomous|agentic|multi[- ]agent|coding[- ]agent|harness)\b/i],
-  ["mcp", /\b(?:mcp|model[- ]context[- ]protocol)\b/i],
   ["plugin-skill", /\b(?:plugin|plugins|extension|skill|skills|claude[- ]skill|agent[- ]skill|add-on)\b/i],
   ["ide", /\b(?:ide|code[- ]editor|coding[- ]workspace|editor)\b/i],
   ["library", /\b(?:library|sdk|crate|package|module|toolkit)\b/i],
@@ -232,11 +247,28 @@ const FORM_PATTERNS = [
   ["cli", /\b(?:cli|command[- ]line|tui|terminal[- ]ui)\b/i],
 ];
 
-export function classifyDeterministically({ slug = "", description = "", primary_language = "", topics = [], readme = "" } = {}) {
-  const topicText = Array.isArray(topics) ? topics.join(" ") : "";
-  const corpus = [slug, description ?? "", primary_language ?? "", topicText, typeof readme === "string" ? readme.slice(0, 2000) : ""].join(" ");
-  const field_tags = FIELD_PATTERNS.filter(([, re]) => re.test(corpus)).map(([id]) => id);
-  const form_tags = FORM_PATTERNS.filter(([, re]) => re.test(corpus)).map(([id]) => id);
+export function classifyDeterministically({ slug = "", description = "", desc = "", primary_language = "", topics = [], readme = "" } = {}) {
+  const topicList = Array.isArray(topics) ? topics.map(topic => String(topic)) : [];
+  const topicText = topicList.join(" ");
+  const metadataCorpus = [slug, description || desc || "", primary_language ?? "", topicText].join(" ");
+  const readmeExcerpt = typeof readme === "string" ? readme.slice(0, 2000) : "";
+  const corpus = [metadataCorpus, readmeExcerpt].join(" ");
+
+  const fieldSet = new Set(FIELD_PATTERNS.filter(([, re]) => re.test(corpus)).map(([id]) => id));
+  if (hasStrongAiSignal({ slug, description, desc, topics: topicList, readme })) {
+    fieldSet.add("ai-ml");
+  }
+  const field_tags = FIELD_TAG_IDS.filter(id => fieldSet.has(id));
+
+  const formSet = new Set(FORM_PATTERNS.filter(([, re]) => re.test(corpus)).map(([id]) => id));
+  if (topicList.some(topic => /^agents?$/i.test(topic)) || FORM_AGENT_RE.test(corpus)) {
+    formSet.add("agent");
+  }
+  if (FORM_MCP_METADATA_RE.test(metadataCorpus) || FORM_MCP_README_RE.test(readmeExcerpt)) {
+    formSet.add("mcp");
+  }
+  const form_tags = FORM_TAG_IDS.filter(id => formSet.has(id));
+
   return {
     tag_rule_version: TAG_RULE_VERSION,
     field_tags: field_tags.length ? field_tags : ["unclassified"],

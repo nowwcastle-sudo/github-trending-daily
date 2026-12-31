@@ -4,7 +4,7 @@
 
 A static dashboard for exploring GitHub Trending through README-based summaries, repository activity, and star history. Browsing needs no account. Optional Google sign-in synchronizes favorites.
 
-The canonical English documentation is now [README.md](README.md).
+The canonical English documentation is now [README.md](README.md). It covers the Blueprint Workbench UI, resizable split-pane, OpenAI API enrichment pipeline, SEO/GEO assets (`robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`, `og-image.png`), and the $0 GitHub Pages + portable Cloudflare Workers Static Assets architecture.
 
 ## Explore repositories
 

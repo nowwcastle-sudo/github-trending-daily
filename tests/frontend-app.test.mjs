@@ -40,9 +40,11 @@ test("index.html enforces Blueprint Workbench DOM, zero inline scripts/styles, a
   assert.doesNotMatch(html, /const REPOS\s*=/);
   assert.doesNotMatch(html, /i18n-pending/);
 
-  for (const id of ["workbenchShell", "cmdHeader", "lensSeg", "listPane", "inspectorPane", "compareBadgeBtn", "excludeDocs"]) {
+  for (const id of ["workbenchShell", "cmdHeader", "lensSeg", "listPane", "inspectorPane", "paneResizer", "densityBtn", "searchClearBtn", "compareBadgeBtn", "excludeDocs"]) {
     assert.match(html, new RegExp(`id="${id}"`), `index.html must include #${id}`);
   }
+  assert.match(html, /<div class="pane-resizer" id="paneResizer" role="separator" aria-orientation="vertical"[^>]*data-i18n-aria-label="workspace\.resize" aria-valuemin="30" aria-valuemax="68" aria-valuenow="43" tabindex="0"><\/div>/);
+  assert.match(html, /<kbd>c<\/kbd>[\s\S]*data-i18n="shortcuts\.copySlug"/);
   for (const legacyId of ["tipLayer", "filterSidebar", "navRail", "readmePanel"]) {
     assert.doesNotMatch(html, new RegExp(`id="${legacyId}"`), `index.html must not contain legacy #${legacyId}`);
   }
@@ -169,9 +171,32 @@ test("Blueprint Workbench CSS and all src/bundle JS files contain zero comments"
     }
   }
 
-  for (const selector of [".cmd-header", ".workbench-shell", ".workspace", ".repo-row", ".inspector-pane", ".matrix-table", ".row-health", ".readme-ext-img"]) {
+  for (const selector of [".cmd-header", ".workbench-shell", ".workspace", ".pane-resizer", ".density-btn", ".search-clear-btn", ".slug-copy-btn", ".dossier-card-goal", ".repo-row", ".inspector-pane", ".matrix-table", ".row-health", ".readme-ext-img"]) {
     assert.ok(css.includes(selector), `styles.css must define ${selector}`);
   }
+  assert.match(css, /grid-template-columns:\s*clamp\(320px,\s*var\(--split-left,\s*43%\),\s*calc\(100% - 380px\)\)\s+8px\s+minmax\(360px,\s*1fr\)/);
+  assert.match(css, /\.list-pane\[data-density="compact"\]/);
+  assert.match(css, /body\.is-resizing/);
+  assert.doesNotMatch(css, /body:has\(\.active-pills-bar:not\(\[hidden\]\)\)/);
+});
+
+test("src/app.js implements resizable split-pane, dynamic header height, density toggle, search clear, badge/tag caps, and slug copy", () => {
+  assert.match(appSource, /SPLIT_RATIO_KEY="gi\.split\.ratio"/);
+  assert.match(appSource, /DENSITY_KEY="gi\.density"/);
+  assert.match(appSource, /SPLIT_DEFAULT=43,SPLIT_MIN=30,SPLIT_MAX=68/);
+  assert.match(appSource, /function syncHeaderHeight\(\)/);
+  assert.match(appSource, /new ResizeObserver\(\(\)=>syncHeaderHeight\(\)\)\.observe\(cmdHeader\)/);
+  assert.match(appSource, /syncHeaderHeight\(\);\s*\n\}/);
+  assert.match(appSource, /setPointerCapture\?\.\(e\.pointerId\)/);
+  assert.match(appSource, /on\(paneResizer,"dblclick"/);
+  assert.match(appSource, /ArrowLeft[\s\S]*ArrowRight[\s\S]*Home[\s\S]*End/);
+  assert.match(appSource, /REPOS\.filter\(r=>matchesRepo\(r,\{excludeAi:true\}\)\)\.length/);
+  assert.match(appSource, /statusBadges\.slice\(0,2\)/);
+  assert.match(appSource, /tags\.slice\(0,2\)/);
+  assert.doesNotMatch(appSource, /cli-empty-note/);
+  assert.match(appSource, /searchClearBtn\.hidden=!filterState\.q/);
+  assert.match(appSource, /id="copySlugBtn"/);
+  assert.match(appSource, /if\(k==="c"&&selectedSlug\)\{e\.preventDefault\(\);void copyRepoSlug\(selectedSlug\);return\}/);
 });
 
 test("scripts/build-ui-bundle.mjs --check passes on repo bundle and rejects invalid CLI flags", () => {
