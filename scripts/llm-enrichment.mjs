@@ -5,6 +5,8 @@ export const SUMMARY_LOCALES = Object.freeze(["en", "ko", "zh-CN", "es", "ja"]);
 export const SUMMARY_FIELDS = Object.freeze(["goal", "usage", "pros", "cons", "fit"]);
 const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
+const ANTHROPIC_MAX_TOKENS = 8192;
+const ANTHROPIC_TIMEOUT_MS = 90_000;
 const RETRY_DELAYS_MS = Object.freeze([1500, 5000]);
 const MAX_RETRY_AFTER_MS = 30_000;
 const README_PROMPT_CHAR_LIMIT = 14_000;
@@ -235,6 +237,7 @@ export function buildAnthropicPrompt(fact, readmeMarkdown = "", { correctionFeed
     "- es: puede / podría / parece",
     "- ja: 可能性があります / かもしれません / 思われます",
     "Ban deferrals & placeholders in ALL 5 locales: do NOT write TODO/TBD/placeholder, and strictly forbid telling readers to check, refer to, or consult the README or documentation (en: check/refer to/see/consult README or docs; ko: README 확인/참고; zh-CN: 请查看/参考文档; es: consulta/revisa el README/documentación; ja: READMEを確認/参照). Provide concrete facts, commands, benefits, trade-offs, and audience directly.",
+    "Concise valid JSON: keep every field concise and information-dense (1-2 sentences, <= 320 characters per field) and strictly JSON-escape any internal double quotes or backslashes inside commands.",
     `Repository: ${fact?.slug ?? ""}`,
     `Description: ${fact?.description ?? ""}`,
     `Language: ${fact?.primary_language ?? ""}`,
@@ -251,14 +254,32 @@ export function buildAnthropicPrompt(fact, readmeMarkdown = "", { correctionFeed
   return lines.join("\n");
 }
 
-function extractJsonPayload(text) {
+function extractJsonPayload(text, stopReason = null) {
   const trimmed = String(text ?? "").trim();
   const fenced = /^```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```$/i.exec(trimmed);
   const raw = fenced ? fenced[1].trim() : trimmed;
   const start = raw.indexOf("{");
+  if (start < 0) {
+    throw new Error("LLM response did not contain JSON object");
+  }
+  if (stopReason === "max_tokens") {
+    const truncatedError = new Error("LLM JSON output truncated at max_tokens");
+    truncatedError.retryableFormatError = true;
+    throw truncatedError;
+  }
   const end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("LLM response did not contain JSON object");
-  return JSON.parse(raw.slice(start, end + 1));
+  if (end <= start) {
+    const incompleteError = new Error("LLM JSON object was incomplete");
+    incompleteError.retryableFormatError = true;
+    throw incompleteError;
+  }
+  try {
+    return JSON.parse(raw.slice(start, end + 1));
+  } catch (parseError) {
+    const syntaxError = new Error(`Invalid JSON in LLM response: ${parseError?.message ?? String(parseError)}`);
+    syntaxError.retryableFormatError = true;
+    throw syntaxError;
+  }
 }
 
 function boundedRetryDelay(response, attempt) {
@@ -294,11 +315,11 @@ export async function requestAnthropicSummaries({
         },
         body: JSON.stringify({
           model,
-          max_tokens: 2400,
+          max_tokens: ANTHROPIC_MAX_TOKENS,
           temperature: 0.2,
           messages: [{ role: "user", content: prompt }],
         }),
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(ANTHROPIC_TIMEOUT_MS),
       });
     } catch (error) {
       if (attempt + 1 >= maxAttempts) throw error;
@@ -322,7 +343,7 @@ export async function requestAnthropicSummaries({
     const text = Array.isArray(payload?.content)
       ? payload.content.filter(block => block?.type === "text").map(block => block.text).join("\n")
       : "";
-    const parsed = extractJsonPayload(text);
+    const parsed = extractJsonPayload(text, payload?.stop_reason ?? null);
     const normalized = {};
     for (const locale of SUMMARY_LOCALES) {
       const entry = parsed?.[locale];
@@ -386,16 +407,33 @@ export async function enrichRepositorySummary({
     let lastDefects = [];
     try {
       for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
-        const summaries = await requestAnthropicSummaries({
-          fact,
-          readmeMarkdown,
-          apiKey,
-          model,
-          fetchImpl,
-          sleep,
-          correctionFeedback,
-          validateBundle: false,
-        });
+        let summaries;
+        try {
+          summaries = await requestAnthropicSummaries({
+            fact,
+            readmeMarkdown,
+            apiKey,
+            model,
+            fetchImpl,
+            sleep,
+            correctionFeedback,
+            validateBundle: false,
+          });
+        } catch (requestError) {
+          if (requestError?.retryableFormatError && attempt + 1 < totalAttempts) {
+            lastDefects = [{
+              code: "INVALID_JSON_FORMAT",
+              locale: "all",
+              field: "json",
+              message: requestError.message,
+            }];
+            correctionFeedback = [
+              `[all.json] INVALID_JSON_FORMAT: ${requestError.message}. Keep every field <= 280 characters and strictly JSON-escape all internal double quotes and backslashes.`,
+            ];
+            continue;
+          }
+          throw requestError;
+        }
         const deterministicDefects = detectSummaryDefects(summaries);
         let qualityDefects = [];
         let qualityWarnings = [];

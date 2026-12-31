@@ -99,6 +99,7 @@ test("Anthropic Messages adapter sends expected headers, retries 429, and return
   assert.equal(calls[1].init.headers["anthropic-version"], "2023-06-01");
   const body = JSON.parse(calls[1].init.body);
   assert.equal(body.model, "claude-haiku-4-5");
+  assert.equal(body.max_tokens, 8192);
   assert.equal(sleeps.length, 1);
   assert.equal(result.status, "verified");
   assert.equal(result.fromCache, false);
@@ -383,7 +384,7 @@ test("persistent TypeSafe or deterministic defects across all retries are NEVER 
   assert.equal(validLocaleSummaries(replacedPolluted.summaries), true);
 });
 
-test("non-JSON Anthropic response exits immediately without outer correction retries", async () => {
+test("non-JSON Anthropic response exits immediately while truncated max_tokens JSON retries cleanly", async () => {
   let calls = 0;
   const result = await enrichRepositorySummary({
     fact: sampleFact,
@@ -399,6 +400,34 @@ test("non-JSON Anthropic response exits immediately without outer correction ret
   assert.equal(calls, 1);
   assert.equal(result.status, "degraded");
   assert.equal(result.cacheEntry, null);
+
+  const clean = makeSummaries("Recovered");
+  const prompts = [];
+  const recovered = await enrichRepositorySummary({
+    fact: sampleFact,
+    readmeMarkdown: "# Turbo Agent",
+    cache: {},
+    env: { ANTHROPIC_API_KEY: "ant-key" },
+    maxCorrectionRetries: 2,
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      prompts.push(body.messages[0].content);
+      if (prompts.length === 1) {
+        return new Response(JSON.stringify({
+          stop_reason: "max_tokens",
+          content: [{ type: "text", text: '{"en":{"goal":"truncated...' }],
+        }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        stop_reason: "end_turn",
+        content: [{ type: "text", text: JSON.stringify(clean) }],
+      }), { status: 200 });
+    },
+  });
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[1], /INVALID_JSON_FORMAT/);
+  assert.equal(recovered.status, "verified");
+  assert.deepEqual(recovered.summaries, clean);
 });
 
 test("extractInstallCommand, extractInstallCommands, and extractInstallCommandFromUsage validate shell commands strictly", () => {
