@@ -1,15 +1,3 @@
-// Judge summary quality with TypeSafe rather than with phrase lists.
-//
-// The generator runs on the self-hosted enrichment runner, which checks the
-// repository out without installing dependencies -- a dependency there is what
-// killed refresh run 186. So this speaks the TypeSafe HTTP API directly with
-// Node's built-in fetch and never imports the SDK. The request shape below is
-// pinned against what @typesafe-ai/sdk 0.6.0 actually sends.
-//
-// The credential is read from the environment the same way the Claude OAuth
-// token is: set on the runner's own user account, never handed to the job by
-// GitHub, so it does not travel out of the machine that needs it.
-
 const ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 const MODEL = "jev-latest";
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -17,13 +5,8 @@ const REQUEST_TIMEOUT_MS = 20_000;
 export const SUMMARY_QUALITY_THRESHOLD = 0.5;
 export const SUMMARY_QUALITY_FIELDS = Object.freeze(["goal", "usage", "pros", "cons", "fit"]);
 
-// Node's built-in fetch ignores HTTPS_PROXY unless this is set, which turns an
-// egress-proxied environment into a stream of 401s that look like a bad key.
 if (process.env.HTTPS_PROXY && !process.env.NODE_USE_ENV_PROXY) process.env.NODE_USE_ENV_PROXY = "1";
 
-// Both criteria keys must be the strings "true" and "false". The service ignores
-// any other key without complaining, so a "yes"/"no" spelling silently drops the
-// half of the judgment that does the work.
 const defersQuestion = field => ({
   type: "noul",
   instructions: `Does the \`${field}\` field send the reader somewhere else instead of telling them the thing itself?`,
@@ -101,8 +84,6 @@ function probabilitiesFrom(payload) {
   const probabilities = {};
   for (const id of SUMMARY_QUALITY_QUESTION_IDS) {
     const value = answers[id]?.noul;
-    // A partial answer set is as unusable as none: acting on it would pass a field
-    // that was never judged, which is exactly the silent failure this replaces.
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
       throw new Error(`TypeSafe answer for ${id} is not a probability`);
     }
@@ -111,13 +92,6 @@ function probabilitiesFrom(payload) {
   return probabilities;
 }
 
-/**
- * Judge one repository's English summary fields.
- *
- * Returns `{ status: "verified", probabilities }` or `{ status: "unavailable", reason }`.
- * An outage is never a refresh failure: the caller keeps the deterministic phrase
- * checks it already ran, which is the quality floor this raises rather than replaces.
- */
 export async function judgeSummaryQuality(slug, fields, options = {}) {
   const state = buildSummaryQualityState(slug, fields);
   const apiKey = (options.environment ?? process.env).TYPESAFE_API_KEY?.trim();
@@ -134,14 +108,6 @@ export async function judgeSummaryQuality(slug, fields, options = {}) {
   }
 }
 
-/**
- * Turn probabilities into the defects and warnings the generator already knows.
- *
- * `defers` is a defect: it is the phrase-list check's own job, and the repair loop
- * can fix the field. `qualified` and `usage_role` are warnings -- the first because
- * the existing hedge check is a warning too, the second because it is a new check
- * and a new blocking rule should be measured on real output before it can hold.
- */
 export function summaryQualityFindings(probabilities, { inferenceFields = [], threshold = SUMMARY_QUALITY_THRESHOLD } = {}) {
   if (!(threshold > 0) || !(threshold < 1)) throw new Error("summary quality threshold must be between 0 and 1");
   const defects = [];
@@ -150,7 +116,6 @@ export function summaryQualityFindings(probabilities, { inferenceFields = [], th
     if (probabilities[`defers_${field}`] >= threshold) {
       defects.push({
         code: "GENERIC_OR_PLACEHOLDER",
-        // The generator routes repair guidance off this exact message.
         message: `Summary bundle contains a generic or placeholder en.${field}`,
         locale: "en",
         field,

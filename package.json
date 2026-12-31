@@ -3,16 +3,14 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node --test --test-force-exit --test-timeout=300000 && python -m unittest discover -s tests -p \"test_*.py\"",
+    "test": "node --test --test-force-exit --test-timeout=120000",
     "test:rules": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.test.mjs\"",
     "test:all": "npm test && npm run test:rules"
   },
+  "dependencies": {},
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",
     "firebase": "12.17.1",
     "firebase-tools": "15.28.1"
-  },
-  "dependencies": {
-    "@typesafe-ai/sdk": "^0.6.0"
   }
 }

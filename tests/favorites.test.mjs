@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import vm from "node:vm";
-
-await import("../favorites.js");
-const Favorites = globalThis.Favorites;
+import * as Favorites from "../src/favorites.js";
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -118,19 +114,4 @@ test("favorites filter button has no period while a period button does", () => {
   assert.equal(Favorites.periodFromButton(null), null);
   assert.equal(Favorites.periodFromButton({ dataset: {} }), null);
   assert.equal(Favorites.periodFromButton({ dataset: { period: "weekly" } }), "weekly");
-});
-
-test("classic browser and CommonJS execution retain legacy globals", async () => {
-  const source = await readFile(new URL("../favorites.js", import.meta.url), "utf8");
-  const browser = {};
-  vm.runInNewContext(source, browser);
-  assert.equal(browser.Favorites.parseFavs, browser.parseFavs);
-  assert.equal(browser.Favorites.toggleFav, browser.toggleFav);
-
-  const commonjs = { module: { exports: {} } };
-  vm.runInNewContext(source, commonjs);
-  assert.deepEqual(
-    Object.keys(commonjs.module.exports).sort(),
-    ["filterRepos", "isFav", "isValidSlug", "migrateLegacyFavs", "normalizeFavs", "parseFavs", "periodFromButton", "readFavs", "toggleFav", "writeFavs"],
-  );
 });

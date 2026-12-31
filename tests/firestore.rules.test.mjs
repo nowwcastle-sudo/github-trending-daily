@@ -1,29 +1,35 @@
 import test, { after, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import {
-  assertFails,
-  assertSucceeds,
-  initializeTestEnvironment,
-} from "@firebase/rules-unit-testing";
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  serverTimestamp,
-  setDoc,
-  setLogLevel,
-} from "firebase/firestore";
 
 let env;
+let assertFails;
+let assertSucceeds;
+let collection;
+let deleteDoc;
+let doc;
+let getDoc;
+let getDocs;
+let serverTimestamp;
+let setDoc;
+
 const ruleTest = process.env.FIRESTORE_EMULATOR_HOST ? test : test.skip;
-setLogLevel("silent");
 
 before(async () => {
   if (!process.env.FIRESTORE_EMULATOR_HOST) return;
-  env = await initializeTestEnvironment({
+  const rulesTesting = await import("@firebase/rules-unit-testing");
+  const firestore = await import("firebase/firestore");
+  assertFails = rulesTesting.assertFails;
+  assertSucceeds = rulesTesting.assertSucceeds;
+  collection = firestore.collection;
+  deleteDoc = firestore.deleteDoc;
+  doc = firestore.doc;
+  getDoc = firestore.getDoc;
+  getDocs = firestore.getDocs;
+  serverTimestamp = firestore.serverTimestamp;
+  setDoc = firestore.setDoc;
+  firestore.setLogLevel("silent");
+  env = await rulesTesting.initializeTestEnvironment({
     projectId: "github-trending-nowwcastle-test",
     firestore: {
       rules: await readFile(process.env.FIRESTORE_RULES_FILE || "firestore.rules", "utf8"),
@@ -108,4 +114,29 @@ ruleTest("500 unique favorites are allowed but 501 are denied", async () => {
 ruleTest("duplicate favorites are denied", async () => {
   const owner = env.authenticatedContext("alice");
   await assertFails(setDoc(userDoc(owner, "alice"), valid(["a/one", "a/one"])));
+});
+
+ruleTest("non-string, oversized, comma-containing, and malformed slugs are denied", async () => {
+  const owner = env.authenticatedContext("alice");
+  const invalidLists = [
+    [123],
+    [null],
+    [{}],
+    ["bad"],
+    ["a/b/c"],
+    ["a,b/c"],
+    ["a/b,c/d"],
+    ["../x"],
+    ["a/.."],
+    ["./x"],
+    ["a/."],
+    ["a/b", "../c"],
+    [`${"a".repeat(101)}/repo`],
+    [`owner/${"b".repeat(101)}`],
+    [`${"a".repeat(100)}/${"b".repeat(102)}`],
+  ];
+  for (const list of invalidLists) {
+    await assertFails(setDoc(userDoc(owner, "alice"), valid(list)));
+  }
+  await assertSucceeds(setDoc(userDoc(owner, "alice"), valid([".github/actions", "owner/repo.js", "foo..bar/baz"])));
 });

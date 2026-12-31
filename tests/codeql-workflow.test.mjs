@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("CodeQL advanced setup analyzes both source languages with pinned least privilege", async () => {
+test("CodeQL advanced setup analyzes JavaScript/TypeScript with paths-ignore and pinned least privilege", async () => {
   const workflow = (await readFile(".github/workflows/codeql.yml", "utf8")).replace(/\r\n/g, "\n");
   assert.match(workflow, /^name: CodeQL$/m);
-  assert.match(workflow, /push:\n\s+branches: \[main\]/);
-  assert.match(workflow, /pull_request:\n\s+branches: \[main\]/);
+  assert.match(workflow, /push:\n\s+branches: \[main\]\n\s+paths-ignore: \["data\/\*\*", "feed\.xml", "changes\.xml", "star-history\.json", "docs\/\*\*", "\*\.md"\]/);
+  assert.match(workflow, /pull_request:\n\s+branches: \[main\]\n\s+paths-ignore: \["data\/\*\*", "feed\.xml", "changes\.xml", "star-history\.json", "docs\/\*\*", "\*\.md"\]/);
   assert.match(workflow, /workflow_dispatch:/);
-  assert.match(workflow, /language: \[javascript-typescript, python\]/);
+  assert.match(workflow, /schedule:/);
+  assert.match(workflow, /language: \[javascript-typescript\]/);
+  assert.doesNotMatch(workflow, /python/i);
   assert.match(workflow, /security-events: write/);
   assert.match(workflow, /contents: read/);
   assert.doesNotMatch(workflow, /contents: write/);

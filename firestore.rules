@@ -12,6 +12,11 @@ service cloud.firestore {
           && request.resource.data.favorites is list
           && request.resource.data.favorites.size() <= 500
           && request.resource.data.favorites.size() == request.resource.data.favorites.toSet().size()
+          && (request.resource.data.favorites.size() == 0
+            || (request.resource.data.favorites.join(',').size() <= 101000
+              && request.resource.data.favorites.join(',').split(',').size() == request.resource.data.favorites.size()
+              && request.resource.data.favorites.join(',').matches('^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}(,[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100})*$')
+              && !request.resource.data.favorites.join(',').matches('(^|.*[,/])\\.{1,2}([,/].*|$)')))
           && request.resource.data.updatedAt == request.time;
       }
 

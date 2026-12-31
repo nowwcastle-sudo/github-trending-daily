@@ -1,23 +1,5 @@
-// Judgment specifications for repository facet classification.
-//
-// The regex classifier in update-trending.mjs matches keywords over
-// slug + description + language + topics. That makes a bare `ai` topic enough to
-// tag a Postgres platform or an S3 object store as `ai-ml`, and leaves a repository
-// with no topics and no literal keyword `unclassified`. These specs replace each
-// keyword rule with one TypeSafe Noul: "does this tag hold for this repository",
-// answered from the repository's own text rather than from topic vocabulary.
-//
-// One Noul per tag, because several tags legitimately apply at once. The criteria
-// carry the exclusions the regex cannot express: carrying a topic, depending on a
-// library, or integrating with a tool is not the same as being about that subject.
-//
-// This module is the question design and the answer composition only. The transport
-// (HTTP API or SDK) is deliberately not implemented here.
-
 export const TAG_RULE_VERSION = 2;
 
-// Declaration order is canonical: hasCanonicalTags() in update-trending.mjs requires
-// emitted tags to appear in this order, so resolveTags() must preserve it.
 export const FIELD_JUDGMENTS = [
   {
     id: "ai-ml",
@@ -156,9 +138,16 @@ export const FIELD_TAG_IDS = FIELD_JUDGMENTS.map(judgment => judgment.id);
 export const FORM_TAG_IDS = FORM_JUDGMENTS.map(judgment => judgment.id);
 
 const README_EXCERPT_LIMIT = 4000;
+const DOCS_TOPICS = new Set([
+  "awesome",
+  "awesome-list",
+  "cheatsheet",
+  "roadmap",
+  "curated-list",
+  "resources",
+]);
+const SOFTWARE_FORM_TAGS = new Set(["cli", "library", "framework", "ide", "mcp"]);
 
-// The regex classifier never reads the README. The refresh pipeline has already
-// fetched and verified one by this point, so the judgments get it as state.
 export function buildClassificationState({ slug, description, primary_language, topics, readme } = {}) {
   if (typeof slug !== "string" || !slug) throw new Error("classification state requires a slug");
   if (!Array.isArray(topics)) throw new Error("classification state requires a topics array");
@@ -182,8 +171,6 @@ export function buildClassificationQuestions() {
   }));
 }
 
-// Thresholds are a policy decision held in code, kept separate from the raw
-// probabilities so they can be retuned without rerunning inference.
 export const DEFAULT_TAG_THRESHOLD = 0.5;
 
 export function resolveTags(answers, { threshold = DEFAULT_TAG_THRESHOLD } = {}) {
@@ -201,5 +188,58 @@ export function resolveTags(answers, { threshold = DEFAULT_TAG_THRESHOLD } = {})
     tag_rule_version: TAG_RULE_VERSION,
     field_tags: field_tags.length ? field_tags : ["unclassified"],
     form_tags: held(FORM_TAG_IDS),
+  };
+}
+
+export function isDocsOrListRepository({
+  slug = "",
+  description = "",
+  desc = "",
+  topics = [],
+  field_tags = [],
+  form_tags = [],
+  is_docs_list,
+} = {}) {
+  if (is_docs_list === true) return true;
+  const fields = Array.isArray(field_tags) ? field_tags : [];
+  const forms = Array.isArray(form_tags) ? form_tags : [];
+  if (fields.includes("learning") && forms.length === 0) return true;
+  const text = `${slug} ${description || desc || ""}`;
+  const topicList = Array.isArray(topics) ? topics.map(topic => String(topic).toLowerCase()) : [];
+  const looksLikeList = /\bawesome[-_\s]/i.test(text) || topicList.some(topic => DOCS_TOPICS.has(topic));
+  return looksLikeList && !forms.some(form => SOFTWARE_FORM_TAGS.has(form));
+}
+
+const FIELD_PATTERNS = [
+  ["ai-ml", /\b(?:llm|llms|ai|ml|machine[- ]learning|deep[- ]learning|neural|diffusion|transformer|rag|embedding|agent|langchain|ollama|vllm|inference|openai|anthropic|gemini|claude)\b/i],
+  ["web-app", /\b(?:react|vue|svelte|nextjs|next\.js|frontend|browser|extension|flutter|android|ios|mobile[- ]app|ui[- ]framework|tailwind|html|css|web[- ]app)\b/i],
+  ["dev-tools", /\b(?:sdk|compiler|linter|debugger|code[- ]review|developer|devtool|ide|cli|tui|terminal|testing|build[- ]tool|code[- ]generation|sandbox)\b/i],
+  ["data", /\b(?:database|sql|sqlite|postgres|warehouse|etl|pipeline|analytics|storage|filesystem|file[- ]system|parquet|vector[- ]db)\b/i],
+  ["devops", /\b(?:docker|kubernetes|k8s|terraform|helm|ci\/cd|observability|monitoring|prometheus|grafana|deploy|infrastructure|self[- ]hosted|gateway)\b/i],
+  ["security", /\b(?:security|pentest|penetration|vulnerability|exploit|ctf|red[- ]team|audit|auth|oauth|encryption|cryptography|vpn|firewall|privacy)\b/i],
+  ["productivity", /\b(?:note|notes|notetaking|calendar|task[- ]manager|workflow|automation|news[- ]radar|briefing|chat|workspace|knowledge)\b/i],
+  ["systems", /\b(?:kernel|os|driver|firmware|embedded|robotics|hardware|esphome|smart[- ]home|rtos|hypervisor|emulator)\b/i],
+  ["learning", /\b(?:awesome|awesome[- ]list|tutorial|course|curriculum|roadmap|cheatsheet|book|study|interview|learning|handbook|guide)\b/i],
+];
+
+const FORM_PATTERNS = [
+  ["agent", /\b(?:agent|agents|autonomous|agentic|multi[- ]agent|coding[- ]agent|harness)\b/i],
+  ["mcp", /\b(?:mcp|model[- ]context[- ]protocol)\b/i],
+  ["plugin-skill", /\b(?:plugin|plugins|extension|skill|skills|claude[- ]skill|agent[- ]skill|add-on)\b/i],
+  ["ide", /\b(?:ide|code[- ]editor|coding[- ]workspace|editor)\b/i],
+  ["library", /\b(?:library|sdk|crate|package|module|toolkit)\b/i],
+  ["framework", /\b(?:framework|boilerplate|scaffold)\b/i],
+  ["cli", /\b(?:cli|command[- ]line|tui|terminal[- ]ui)\b/i],
+];
+
+export function classifyDeterministically({ slug = "", description = "", primary_language = "", topics = [], readme = "" } = {}) {
+  const topicText = Array.isArray(topics) ? topics.join(" ") : "";
+  const corpus = [slug, description ?? "", primary_language ?? "", topicText, typeof readme === "string" ? readme.slice(0, 2000) : ""].join(" ");
+  const field_tags = FIELD_PATTERNS.filter(([, re]) => re.test(corpus)).map(([id]) => id);
+  const form_tags = FORM_PATTERNS.filter(([, re]) => re.test(corpus)).map(([id]) => id);
+  return {
+    tag_rule_version: TAG_RULE_VERSION,
+    field_tags: field_tags.length ? field_tags : ["unclassified"],
+    form_tags,
   };
 }

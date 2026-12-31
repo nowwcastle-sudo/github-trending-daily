@@ -4,24 +4,20 @@ import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { parseJsonStrict } from "./build-pages-artifact.mjs";
+import { FIELD_TAG_IDS, FORM_TAG_IDS, TAG_RULE_VERSION } from "./classification-judgments.mjs";
 
-export const TAG_RULE_VERSION = 2;
-export const FIELD_TAG_IDS = Object.freeze([
-  "ai-ml", "web-app", "dev-tools", "data", "devops", "security", "productivity", "systems", "learning",
-]);
-export const FORM_TAG_IDS = Object.freeze([
-  "agent", "mcp", "plugin-skill", "ide", "library", "framework", "cli",
-]);
+export { FIELD_TAG_IDS, FORM_TAG_IDS, TAG_RULE_VERSION };
 
-const DEFAULT_EXPORT = fileURLToPath(new URL("../repository-snapshot-export.json", import.meta.url));
+const DEFAULT_EXPORT = fileURLToPath(new URL("../data/catalog.json", import.meta.url));
 const TRACKED_LATEST = fileURLToPath(new URL("../data/latest.json", import.meta.url));
 const SNAPSHOT_KEYS = ["version", "snapshotId", "generatedAt", "statsDate", "repositories"];
 const REPOSITORY_KEYS = [
   "slug", "name", "description", "lang", "topics", "stars", "forks", "issues", "contributors",
-  "gains", "signal", "summary", "summary_status", "tag_rule_version", "field_tags", "form_tags",
+  "gains", "signal", "summary_status", "tag_rule_version", "field_tags", "form_tags",
+  "is_docs_list", "membership_status",
 ];
-const SUMMARY_STATUSES = ["verified", "retained", "held"];
-const SUMMARY_KEYS = ["goal", "usage", "pros", "cons", "fit"];
+const SUMMARY_STATUSES = ["verified", "retained", "held", "degraded"];
+const MEMBERSHIP_STATUSES = ["baseline_present", "new", "reentered", "stayed"];
 const GAIN_KEYS = ["daily", "weekly", "monthly"];
 const SIGNAL_KEYS = ["streakDays", "starsChange"];
 const SLUG_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -41,22 +37,22 @@ function samePath(left, right) {
   return process.platform === "win32" ? left.toLowerCase() === right.toLowerCase() : left === right;
 }
 
-async function canonicalOutputPath(path) {
+async function canonicalOutputPath(filePath) {
   try {
-    return await realpath(path);
+    return await realpath(filePath);
   } catch (error) {
     if (error?.code !== "ENOENT") candidateFail();
   }
   try {
-    return resolve(await realpath(dirname(path)), basename(path));
+    return resolve(await realpath(dirname(filePath)), basename(filePath));
   } catch {
     candidateFail();
   }
 }
 
-async function validateCandidatePath(path) {
-  if (typeof path !== "string" || !path) candidateFail();
-  const absolute = resolve(path);
+async function validateCandidatePath(filePath) {
+  if (typeof filePath !== "string" || !filePath) candidateFail();
+  const absolute = resolve(filePath);
   let candidate;
   let tracked;
   try {
@@ -111,10 +107,8 @@ function validateRepository(value) {
       || (value.signal.starsChange !== null && !Number.isSafeInteger(value.signal.starsChange))) fail();
   }
   if (!SUMMARY_STATUSES.includes(value.summary_status)) fail();
-  if (value.summary_status === "held") {
-    if (value.summary !== null) fail();
-  } else if (!exactKeys(value.summary, SUMMARY_KEYS)
-    || SUMMARY_KEYS.some(key => typeof value.summary[key] !== "string" || !value.summary[key].trim())) fail();
+  if (typeof value.is_docs_list !== "boolean") fail();
+  if (!MEMBERSHIP_STATUSES.includes(value.membership_status)) fail();
   if (value.tag_rule_version !== TAG_RULE_VERSION) fail();
   validateOrderedTags(value.field_tags, FIELD_TAG_IDS, { field: true });
   validateOrderedTags(value.form_tags, FORM_TAG_IDS);
@@ -140,6 +134,39 @@ export function validateSnapshotExport(value) {
   return value;
 }
 
+export function buildLatestFromCatalog(catalog) {
+  if (!catalog || typeof catalog !== "object" || !Array.isArray(catalog.repos)) fail();
+  return {
+    snapshotId: catalog.snapshotId,
+    generatedAt: catalog.generatedAt,
+    statsDate: catalog.statsDate,
+    count: catalog.repos.length,
+    repos: catalog.repos.map(repo => ({
+      slug: repo.slug,
+      name: repo.name,
+      description: repo.desc ?? "",
+      lang: repo.lang || null,
+      topics: [...(repo.topics ?? [])],
+      stars: repo.stars,
+      forks: repo.forks,
+      issues: repo.issues,
+      contributors: repo.contributors,
+      gains: {
+        daily: repo.stars_daily ?? null,
+        weekly: repo.stars_weekly ?? null,
+        monthly: repo.stars_monthly ?? null,
+      },
+      signal: repo.signal === null ? null : { ...repo.signal },
+      summary_status: repo.summary_status,
+      tag_rule_version: repo.tag_rule_version,
+      field_tags: [...repo.field_tags],
+      form_tags: [...repo.form_tags],
+      is_docs_list: Boolean(repo.is_docs_list),
+      membership_status: repo.membership_status ?? "stayed",
+    })),
+  };
+}
+
 export function buildLatestFeed(snapshotExport) {
   const value = validateSnapshotExport(snapshotExport);
   return {
@@ -159,28 +186,29 @@ export function buildLatestFeed(snapshotExport) {
       contributors: repository.contributors,
       gains: { ...repository.gains },
       signal: repository.signal === null ? null : { ...repository.signal },
-      summary: repository.summary === null ? null : { ...repository.summary },
       summary_status: repository.summary_status,
       tag_rule_version: repository.tag_rule_version,
       field_tags: [...repository.field_tags],
       form_tags: [...repository.form_tags],
+      is_docs_list: repository.is_docs_list,
+      membership_status: repository.membership_status,
     })),
   };
 }
 
-export async function writeLatestFeed(path, feed) {
-  path = await validateCandidatePath(path);
-  await mkdir(dirname(path), { recursive: true });
+export async function writeLatestFeed(filePath, feed, { allowTracked = false } = {}) {
+  const target = allowTracked ? resolve(filePath) : await validateCandidatePath(filePath);
+  await mkdir(dirname(target), { recursive: true });
   try {
-    const prior = JSON.parse(await readFile(path, "utf8"));
+    const prior = JSON.parse(await readFile(target, "utf8"));
     if (JSON.stringify(prior) === JSON.stringify(feed)) return false;
   } catch {
-    // A missing or malformed candidate output is replaced atomically.
+    // Missing or malformed output is replaced atomically.
   }
-  const pending = `${path}.pending-${process.pid}-${randomUUID()}`;
+  const pending = `${target}.pending-${process.pid}-${randomUUID()}`;
   try {
-    await writeFile(pending, `${JSON.stringify(feed, null, 2)}\n`, "utf8");
-    await rename(pending, path);
+    await writeFile(pending, JSON.stringify(feed), "utf8");
+    await rename(pending, target);
   } finally {
     await rm(pending, { force: true }).catch(() => {});
   }
@@ -189,13 +217,13 @@ export async function writeLatestFeed(path, feed) {
 
 export async function updateLatestFeed({ exportPath = DEFAULT_EXPORT, latestPath } = {}) {
   latestPath = await validateCandidatePath(latestPath);
-  let snapshotExport;
+  let raw;
   try {
-    snapshotExport = parseJsonStrict(await readFile(exportPath), "snapshot export", 16 * 1024 * 1024);
+    raw = parseJsonStrict(await readFile(exportPath), "snapshot export", 16 * 1024 * 1024);
   } catch {
     fail();
   }
-  const feed = buildLatestFeed(snapshotExport);
+  const feed = Array.isArray(raw?.repos) ? buildLatestFromCatalog(raw) : buildLatestFeed(raw);
   const changed = await writeLatestFeed(latestPath, feed);
   return { changed, count: feed.count, snapshotId: feed.snapshotId };
 }
