@@ -488,3 +488,26 @@ test("runTrendingUpdate evicts polluted enrichment-cache entries on degraded fal
   assert.equal(catalog.repos[0].summary_status, "degraded");
   assert.equal(catalog.repos[1].summary_status, "retained");
 });
+
+test("updateIndexHtmlMarkers preserves Blueprint Workbench DOM, CSP, assets, and marker uniqueness on repo index.html", async () => {
+  const realHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const realCatalog = JSON.parse(await readFile(new URL("../data/catalog.json", import.meta.url), "utf8"));
+  const injected = updateIndexHtmlMarkers(realHtml, { repos: realCatalog.repos, statsDate: "2026-12-31" });
+
+  assert.match(injected, /<meta http-equiv="Content-Security-Policy"/);
+  assert.match(injected, /<script src="src\/theme-init\.js"><\/script>/);
+  assert.match(injected, /<link rel="stylesheet" href="styles\.css">/);
+  assert.match(injected, /<script type="module" src="src\/app\.bundle\.js"><\/script>/);
+  for (const id of ["workbenchShell", "cmdHeader", "lensSeg", "listPane", "inspectorPane", "compareBadgeBtn"]) {
+    assert.match(injected, new RegExp(`id="${id}"`), `injected index.html must retain #${id}`);
+  }
+  for (const marker of ["TRENDING-NOSCRIPT", "TRENDING-JSONLD", "TRENDING-DATE"]) {
+    assert.equal(injected.split(`<!-- GENERATED:${marker}:START -->`).length - 1, 1);
+    assert.equal(injected.split(`<!-- GENERATED:${marker}:END -->`).length - 1, 1);
+  }
+  assert.match(injected, /2026-12-31 \(Asia\/Seoul\)/);
+  assert.ok(injected.includes(`"numberOfItems":${realCatalog.repos.length}`));
+  assert.ok(injected.includes(realCatalog.repos[0].slug));
+  const stripped = injected.replace(/<!-- GENERATED:TRENDING-(?:NOSCRIPT|JSONLD|DATE):(?:START|END) -->/g, "");
+  assert.doesNotMatch(stripped, /<!--|-->/);
+});

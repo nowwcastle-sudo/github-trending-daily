@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  MATRIX_CSV_COLUMNS,
+  buildMatrixModel,
   buildModel,
   buildShareUrl,
   buildSourceUrl,
@@ -9,6 +11,9 @@ import {
   downloadText,
   fileName,
   formulaRisk,
+  matrixFileName,
+  matrixToCsv,
+  matrixToJson,
   toCsv,
   toJson,
 } from "../src/export.js";
@@ -349,4 +354,93 @@ test("clipboard success and denial use an explicit bounded contract", async () =
     },
   );
   await assert.rejects(copyText("x", null), /Clipboard copy failed/);
+});
+
+test("buildMatrixModel, matrixToCsv, matrixToJson, and matrixFileName support Blueprint comparison matrix exports", () => {
+  const repos = [
+    repository("owner/alpha", {
+      stars: 2000,
+      stars_daily: 120,
+      pushed_at: "2026-08-25",
+      release_tag: "v1.4.0",
+      latest_release: "2026-08-20",
+      license_spdx: "MIT",
+      health_score: 94,
+      install_command: "npx alpha-cli",
+    }),
+    repository("owner/beta", {
+      stars: 500,
+      stars_daily: 30,
+      pushed_at: "2026-08-10",
+      latest_release_at: "2026-08-01",
+      license_spdx: "NOASSERTION",
+      has_license: true,
+      health_score: 60,
+      summary_status: "held",
+    }),
+  ];
+  const summaries = new Map([
+    ["owner/alpha", { goal: "Alpha goal", usage: "Run `npx alpha-cli`", pros: "Fast", cons: "=RISK()", fit: "CLI users" }],
+    ["owner/beta", { goal: "Should be hidden when held", usage: "npm i beta", pros: "P", cons: "C", fit: "F" }],
+  ]);
+
+  const model = buildMatrixModel({
+    repositories: repos,
+    summaries,
+    period: "daily",
+    sourceUrl: "https://example.test/trending/?period=daily",
+    exportedAt: "2026-08-26T12:34:56.789Z",
+  });
+
+  assert.equal(model.schemaVersion, 1);
+  assert.equal(model.kind, "comparison-matrix");
+  assert.equal(model.period, "daily");
+  assert.equal(model.resultCount, 2);
+  assert.deepEqual(model.repositories[0], {
+    slug: "owner/alpha",
+    install_command: "npx alpha-cli",
+    goal: "Alpha goal",
+    pros: "Fast",
+    cons: "=RISK()",
+    fit: "CLI users",
+    pushed_at: "2026-08-25",
+    latest_release: "v1.4.0",
+    license_spdx: "MIT",
+    health_score: 94,
+    stars: 2000,
+    period_gain: 120,
+  });
+  assert.deepEqual(model.repositories[1], {
+    slug: "owner/beta",
+    install_command: null,
+    goal: "Description for owner/beta",
+    pros: "",
+    cons: "",
+    fit: "",
+    pushed_at: "2026-08-10",
+    latest_release: "2026-08-01",
+    license_spdx: null,
+    health_score: 60,
+    stars: 500,
+    period_gain: 30,
+  });
+
+  const csv = matrixToCsv(model);
+  assert.ok(csv.startsWith(`\uFEFF${MATRIX_CSV_COLUMNS.join(",")}\r\n`));
+  assert.match(csv, /"'=RISK\(\)"/);
+  assert.match(csv, /,v1\.4\.0,MIT,94,2000,120\r\n/);
+
+  const parsedJson = JSON.parse(matrixToJson(model));
+  assert.equal(parsedJson.kind, "comparison-matrix");
+  assert.equal(parsedJson.repositories.length, 2);
+
+  assert.equal(matrixFileName("csv", "2026-08-26T12:34:56.789Z"), "github-trending-matrix-2026-08-26.csv");
+  assert.equal(matrixFileName("json", "2026-08-26T12:34:56.789Z"), "github-trending-matrix-2026-08-26.json");
+  assert.throws(() => matrixFileName("xml", "2026-08-26T12:34:56.789Z"), /invalid export file type/);
+  assert.throws(() => matrixToCsv({ schemaVersion: 1, repositories: [] }), /invalid matrix CSV export model/);
+  assert.throws(() => matrixToJson({ schemaVersion: 1, repositories: [] }), /invalid matrix JSON export model/);
+  assert.throws(
+    () => buildMatrixModel({ repositories: [repos[0], repos[0]], sourceUrl: "https://example.test/", exportedAt: "2026-08-26T12:34:56.789Z" }),
+    /identity is invalid/,
+  );
 });

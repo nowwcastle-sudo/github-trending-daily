@@ -321,3 +321,111 @@ test("gain sorting follows the selected period and is unavailable for all period
     "owner/first", "owner/second", "owner/third",
   ]);
 });
+
+test("multiSignalHealth aggregates activity tier, score, release tag/date, license, and docs classification", () => {
+  const active = canonicalRepo({
+    pushed_at: "2026-12-25",
+    health_score: 92,
+    release_tag: " v2.1.0 ",
+    latest_release: "2026-12-20",
+    license_spdx: "Apache-2.0",
+    has_license: true,
+    form_tags: ["cli"],
+  });
+  assert.deepEqual(RepoFilters.multiSignalHealth(active, "2026-12-26"), {
+    tier: "active",
+    score: 92,
+    releaseText: "v2.1.0",
+    licenseText: "Apache-2.0",
+    isDocsList: false,
+    pushedAt: "2026-12-25",
+  });
+
+  const noAssertionDocs = canonicalRepo({
+    slug: "owner/awesome-guides",
+    pushed_at: "2026-11-15",
+    latest_release_at: "2026-11-01",
+    license_spdx: "NOASSERTION",
+    has_license: true,
+    field_tags: ["learning"],
+    form_tags: [],
+  });
+  assert.deepEqual(RepoFilters.multiSignalHealth(noAssertionDocs, "2026-12-26"), {
+    tier: "recent",
+    score: null,
+    releaseText: "2026-11-01",
+    licenseText: null,
+    isDocsList: true,
+    pushedAt: "2026-11-15",
+  });
+
+  const unlicensed = canonicalRepo({
+    pushed_at: null,
+    license_spdx: "MIT",
+    has_license: false,
+  });
+  assert.equal(RepoFilters.multiSignalHealth(unlicensed, "2026-12-26").licenseText, null);
+  assert.equal(RepoFilters.multiSignalHealth(unlicensed, "2026-12-26").tier, "stale");
+});
+
+test("computeFacetCounts computes dynamic facet counts honoring hidden repos, favorites, and summary search", () => {
+  const repos = [
+    canonicalRepo({
+      slug: "a/ai-cli",
+      lang: "Python",
+      field_tags: ["ai-ml", "dev-tools"],
+      form_tags: ["cli"],
+      membership_status: "new",
+    }),
+    canonicalRepo({
+      slug: "b/web-lib",
+      lang: "TypeScript",
+      field_tags: ["web-app"],
+      form_tags: ["library"],
+      membership_status: "stayed",
+    }),
+    canonicalRepo({
+      slug: "c/awesome-list",
+      lang: "Markdown",
+      field_tags: ["learning"],
+      form_tags: [],
+      membership_status: "new",
+    }),
+    canonicalRepo({
+      slug: "d/hidden-repo",
+      lang: "Rust",
+      field_tags: ["systems"],
+      form_tags: ["cli"],
+      membership_status: "new",
+    }),
+  ];
+  const favSet = new Set(["a/ai-cli", "b/web-lib"]);
+  const hiddenSet = new Set(["d/hidden-repo"]);
+  const summaryMap = new Map([
+    ["a/ai-cli", { goal: "Telemetry agent", fit: "DevOps" }],
+    ["b/web-lib", { goal: "UI toolkit", fit: "Frontend" }],
+    ["c/awesome-list", { goal: "Study resources", fit: "Learners" }],
+  ]);
+
+  const counts = RepoFilters.computeFacetCounts(repos, RepoFilters.defaultState(), favSet, hiddenSet, summaryMap);
+  assert.equal(counts.excludeAi, 2);
+  assert.equal(counts.excludeDocs, 2);
+  assert.equal(counts.newOnly, 2);
+  assert.equal(counts.favorites, 2);
+  assert.equal(counts.fields["ai-ml"], 1);
+  assert.equal(counts.fields["web-app"], 1);
+  assert.equal(counts.fields.systems, 0);
+  assert.equal(counts.forms.cli, 1);
+  assert.equal(counts.forms.library, 1);
+
+  const favFiltered = RepoFilters.computeFacetCounts(
+    repos,
+    { ...RepoFilters.defaultState(), favOnly: true, q: "telemetry" },
+    favSet,
+    hiddenSet,
+    summaryMap,
+  );
+  assert.equal(favFiltered.favorites, 1);
+  assert.equal(favFiltered.newOnly, 1);
+  assert.equal(favFiltered.excludeAi, 0);
+});

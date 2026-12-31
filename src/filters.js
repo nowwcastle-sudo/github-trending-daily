@@ -50,6 +50,17 @@ export function activityHealth(pushedAt,refDate=new Date().toISOString().slice(0
   const days=Math.max(0,Math.floor((r-p)/DAY_MS));
   return days<=14?{tier:"active",labelKey:"health.active",days}:days<=60?{tier:"recent",labelKey:"health.recent",days}:{tier:"stale",labelKey:"health.stale",days};
 }
+export function multiSignalHealth(repo,refDate=new Date().toISOString().slice(0,10)){
+  const pushedAt=typeof repo?.pushed_at==="string"&&repo.pushed_at.trim()?repo.pushed_at.trim():null;
+  const {tier}=activityHealth(pushedAt,refDate);
+  const score=num(repo?.health_score);
+  const releaseTag=typeof repo?.release_tag==="string"?repo.release_tag.trim():"";
+  const releaseDate=typeof repo?.latest_release==="string"&&repo.latest_release.trim()?repo.latest_release.trim():(typeof repo?.latest_release_at==="string"&&repo.latest_release_at.trim()?repo.latest_release_at.trim():"");
+  const releaseText=releaseTag||releaseDate||null;
+  const rawLic=repo?.has_license!==false&&typeof repo?.license_spdx==="string"?repo.license_spdx.trim():"";
+  const licenseText=rawLic&&rawLic!=="NOASSERTION"?rawLic:null;
+  return {tier,score,releaseText,licenseText,isDocsList:isDocsOrList(repo),pushedAt};
+}
 const normList=(v,a)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==="string"&&a.has(x)))]:[];
 export function defaultState(){return {period:"all",sort:"trending",favOnly:false,q:"",lang:"",fields:[],forms:[],excludeAi:false,excludeDocs:false,newOnly:false}}
 const normSort=(s,p)=>!SORT_IDS.has(s)?"trending":p==="all"&&s==="gain"?"trending":s;
@@ -95,6 +106,33 @@ export function matchesRepo(r,val={},summary=null){
   if(st.q&&!sourceText(r,summary).includes(st.q.toLowerCase()))return false;
   if(st.newOnly===true&&r?.membership_status!=="new")return false;
   return true;
+}
+export function computeFacetCounts(repos,state={},favSet=new Set(),hiddenSet=new Set(),summaryMap=null){
+  const list=Array.isArray(repos)?repos:[];
+  const st={...defaultState(),...(state||{})};
+  const fav=favSet instanceof Set?favSet:new Set(Array.isArray(favSet)?favSet:[]);
+  const hidden=hiddenSet instanceof Set?hiddenSet:new Set(Array.isArray(hiddenSet)?hiddenSet:[]);
+  const sumOf=summaryMap instanceof Map?(slug=>summaryMap.get(slug)||null):(summaryMap&&typeof summaryMap==="object"?(slug=>summaryMap[slug]||null):(()=>null));
+  const visible=list.filter(r=>r&&!hidden.has(r.slug));
+  const countFor=(candidate,requireFav=Boolean(st.favOnly))=>{
+    let count=0;
+    for(const r of visible){
+      if(requireFav&&!fav.has(r.slug))continue;
+      if(matchesRepo(r,candidate,sumOf(r.slug)))count+=1;
+    }
+    return count;
+  };
+  const fieldCounts={},formCounts={};
+  for(const [id] of FIELD_DEFS)fieldCounts[id]=countFor({...st,fields:[id]});
+  for(const [id] of FORM_DEFS)formCounts[id]=countFor({...st,forms:[id]});
+  return {
+    excludeAi:countFor({...st,excludeAi:true}),
+    excludeDocs:countFor({...st,excludeDocs:true}),
+    newOnly:countFor({...st,newOnly:true}),
+    favorites:countFor(st,true),
+    fields:fieldCounts,
+    forms:formCounts,
+  };
 }
 export function sortRepos(repos,sort="trending",period="all"){
   const orig=Array.isArray(repos)?repos.map((repo,index)=>({repo,index})):[],per=PERIODS.has(period)?period:"all",sel=normSort(sort,per);

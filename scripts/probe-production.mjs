@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { lstat, readFile } from "node:fs/promises";
+import { lstat } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import {
   EXCLUDED_INTERNAL_PATHS,
+  REQUIRED_PUBLIC_SRC_MODULES,
   parseJsonStrict,
   validateCatalogDocument,
   validateDeploymentManifest,
@@ -197,7 +198,7 @@ async function verifyPayload({ baseUrl, manifest, manifestBytes, deadline }) {
   const required = [
     "index.html",
     "styles.css",
-    "src/app.js",
+    ...REQUIRED_PUBLIC_SRC_MODULES,
     "data/catalog.json",
     "data/latest.json",
     "star-history.json",
@@ -208,6 +209,29 @@ async function verifyPayload({ baseUrl, manifest, manifestBytes, deadline }) {
   ];
   for (const relative of required) {
     if (!bodies.has(relative)) throw new Error(`missing required probe input: ${relative}`);
+  }
+
+  const indexHtml = bodies.get("index.html").toString("utf8");
+  for (const snippet of [
+    'src="src/theme-init.js"',
+    'href="styles.css"',
+    'src="src/app.bundle.js"',
+    '<meta http-equiv="Content-Security-Policy"',
+  ]) {
+    if (!indexHtml.includes(snippet)) {
+      throw new Error(`index.html missing required contract element: ${snippet}`);
+    }
+  }
+  for (const marker of ["TRENDING-NOSCRIPT", "TRENDING-JSONLD", "TRENDING-DATE"]) {
+    const startTag = `<!-- GENERATED:${marker}:START -->`;
+    const endTag = `<!-- GENERATED:${marker}:END -->`;
+    const startIdx = indexHtml.indexOf(startTag);
+    const endIdx = indexHtml.indexOf(endTag);
+    if (startIdx === -1 || endIdx === -1 || endIdx < startIdx
+        || indexHtml.split(startTag).length - 1 !== 1
+        || indexHtml.split(endTag).length - 1 !== 1) {
+      throw new Error(`invalid index.html marker pair: ${marker}`);
+    }
   }
 
   const catalog = validateCatalogDocument(parseJsonStrict(bodies.get("data/catalog.json"), "catalog JSON"));

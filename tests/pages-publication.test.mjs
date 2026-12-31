@@ -8,6 +8,7 @@ import test from "node:test";
 import {
   EXCLUDED_INTERNAL_PATHS,
   MAX_DEPLOYMENT_FILES,
+  REQUIRED_PUBLIC_SRC_MODULES,
   buildPagesArtifact,
   collectPublicArtifactPaths,
   inspectProductionState,
@@ -99,10 +100,26 @@ async function createSourceTree(root, repoCount = 2) {
   await mkdir(join(root, "data", "summaries"), { recursive: true });
   await mkdir(join(root, "data", "readmes"), { recursive: true });
 
-  await writeFile(join(root, "index.html"), "<!doctype html><html><body></body></html>\n");
+  await writeFile(join(root, "index.html"), [
+    "<!doctype html><html><head>",
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">',
+    '<script src="src/theme-init.js"></script>',
+    '<link rel="stylesheet" href="styles.css">',
+    "</head><body>",
+    "<!-- GENERATED:TRENDING-NOSCRIPT:START -->",
+    "<!-- GENERATED:TRENDING-NOSCRIPT:END -->",
+    "<!-- GENERATED:TRENDING-JSONLD:START -->",
+    "<!-- GENERATED:TRENDING-JSONLD:END -->",
+    "<!-- GENERATED:TRENDING-DATE:START -->",
+    "<!-- GENERATED:TRENDING-DATE:END -->",
+    '<script type="module" src="src/app.bundle.js"></script>',
+    "</body></html>",
+  ].join("\n"));
   await writeFile(join(root, "styles.css"), "body{margin:0}\n");
   await writeFile(join(root, "firebase-config.json"), "{}\n");
-  await writeFile(join(root, "src", "app.js"), "console.log('ok');\n");
+  for (const modPath of REQUIRED_PUBLIC_SRC_MODULES) {
+    await writeFile(join(root, ...modPath.split("/")), "export {};\n");
+  }
   await writeFile(join(root, "star-history.json"), JSON.stringify({ version: 2, generatedAt, repositories: [] }));
   await writeFile(join(root, "feed.xml"), makeAtomFeed(catalog));
   await writeFile(join(root, "changes.xml"), makeChangesFeed(catalog));
@@ -114,7 +131,6 @@ async function createSourceTree(root, repoCount = 2) {
     count: catalog.repos.length,
     repos: catalog.repos.map(r => ({ slug: r.slug })),
   }));
-  // Internal files that MUST NOT enter the artifact
   for (const internal of EXCLUDED_INTERNAL_PATHS) {
     await writeFile(join(root, ...internal.split("/")), JSON.stringify({ secret: "internal" }));
   }
@@ -180,11 +196,16 @@ test("buildPagesArtifact uses public allowlist, excludes internal state, and pas
     assert.equal(allowlist.includes(internal), false, `${internal} must not be in allowlist`);
   }
   assert.ok(allowlist.includes("styles.css"));
-  assert.ok(allowlist.includes("src/app.js"));
+  for (const modPath of REQUIRED_PUBLIC_SRC_MODULES) {
+    assert.ok(allowlist.includes(modPath), `${modPath} must be in public allowlist`);
+  }
   assert.ok(allowlist.includes("data/catalog.json"));
 
   const manifest = await buildPagesArtifact({ sourceRoot, outDir, sourceSha, snapshotId });
   assert.equal(manifest.version, 1);
+  for (const modPath of REQUIRED_PUBLIC_SRC_MODULES) {
+    assert.equal(Object.hasOwn(manifest.files, modPath), true, `${modPath} must be in deployment manifest`);
+  }
   for (const internal of EXCLUDED_INTERNAL_PATHS) {
     assert.equal(Object.hasOwn(manifest.files, internal), false);
     await assert.rejects(readFile(join(outDir, ...internal.split("/"))));
@@ -193,6 +214,12 @@ test("buildPagesArtifact uses public allowlist, excludes internal state, and pas
   const probeResult = await probeArtifactDirectory({ artifactDir: outDir, sourceSha, snapshotId });
   assert.equal(probeResult.snapshotId, snapshotId);
   assert.equal(probeResult.files, Object.keys(manifest.files).length);
+
+  await rm(join(sourceRoot, "src", "app.bundle.js"));
+  await assert.rejects(
+    () => collectPublicArtifactPaths(sourceRoot, catalog),
+    /missing required public src module: src\/app\.bundle\.js/,
+  );
 });
 
 test("inspectProductionState validates v1 manifest and handles 404", () => {

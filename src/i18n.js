@@ -33,6 +33,7 @@ export function createI18n({document:doc=globalThis.document,storage=globalThis.
       }
     }
     const sel=doc.getElementById?.("siteLocale");if(sel)sel.value=locale;
+    doc.querySelectorAll?.("#localeGroup [data-locale]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.locale===locale)));
     if(notify&&typeof globalThis.CustomEvent==="function")doc.dispatchEvent?.(new globalThis.CustomEvent("site-locale-change",{detail:{locale}}));
   }
   function loadLocale(target){

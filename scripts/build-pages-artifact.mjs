@@ -32,6 +32,19 @@ export const EXCLUDED_INTERNAL_PATHS = Object.freeze([
   "data/star-ticks-rolling.json",
 ]);
 
+export const REQUIRED_PUBLIC_SRC_MODULES = Object.freeze([
+  "src/app.bundle.js",
+  "src/app.js",
+  "src/auth-lifecycle.js",
+  "src/export.js",
+  "src/favorite-sync.js",
+  "src/favorites.js",
+  "src/firebase-client.js",
+  "src/readme-markdown.js",
+  "src/theme-init.js",
+  "src/ui-motion.js",
+]);
+
 export function parseJsonStrict(input, label = "JSON", maxBytes = 16 * 1024 * 1024) {
   const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input);
   if (bytes.length === 0 || bytes.length > maxBytes) throw new Error(`${label} size is invalid`);
@@ -183,6 +196,12 @@ async function listSrcModules(sourceRoot) {
 export async function collectPublicArtifactPaths(sourceRoot, catalog) {
   const validated = validateCatalogDocument(catalog);
   const srcModules = await listSrcModules(sourceRoot);
+  const srcSet = new Set(srcModules);
+  for (const requiredModule of REQUIRED_PUBLIC_SRC_MODULES) {
+    if (!srcSet.has(requiredModule)) {
+      throw new Error(`missing required public src module: ${requiredModule}`);
+    }
+  }
   const paths = new Set([
     ...STATIC_PUBLIC_PATHS,
     ...srcModules,

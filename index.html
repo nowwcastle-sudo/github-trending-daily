@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com https://avatars.githubusercontent.com; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com; frame-src https://github-trending-nowwcastle.firebaseapp.com https://www.google.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="theme-color" id="themeColorMeta" content="#282828">
+<meta name="theme-color" id="themeColorMeta" content="#F8F9FF">
 <script src="src/theme-init.js"></script>
 <meta name="description" content="GITHUB INSIGHT — today’s GitHub Trending repositories with source-bound README summaries, star history, and filters for field, form, language, and period.">
 <meta property="og:type" content="website">
@@ -22,7 +22,8 @@
 <meta name="twitter:description" content="Today’s GitHub Trending repositories with source-bound README summaries, star history, and filters for field, form, language, and period.">
 <title>GITHUB INSIGHT — Daily GitHub Trending Repositories</title>
 <link rel="canonical" href="https://nowwcastle-sudo.github.io/github-trending-daily/">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23282828'/%3E%3Ctext x='32' y='43' font-family='system-ui,sans-serif' font-size='27' font-weight='700' fill='%23f5f5f7' text-anchor='middle'%3EGI%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23031427'/%3E%3Ctext x='32' y='43' font-family='ui-monospace,monospace' font-size='27' font-weight='700' fill='%23D3E4FE' text-anchor='middle'%3EGI%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="data/catalog.json" as="fetch" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"GITHUB INSIGHT","url":"https://nowwcastle-sudo.github.io/github-trending-daily/","potentialAction":{"@type":"SearchAction","target":"https://nowwcastle-sudo.github.io/github-trending-daily/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
@@ -31,171 +32,205 @@
 </head>
 <body>
 <a class="skip-link" href="#mainContent" data-i18n="skip.main">Skip to content</a>
-<div class="filter-sidebar" id="filterSidebar" role="dialog" aria-label="Explore panel" data-i18n-aria-label="nav.ariaExplore" aria-hidden="true" inert data-group="explore">
-  <div class="sidebar-head">
-    <p class="sidebar-title" data-i18n="sidebar.title">Dashboard menu</p>
-    <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close panel" data-i18n-aria-label="sidebar.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <div class="seg sidebar-group-seg" id="sidebarGroupSeg" role="group" aria-label="Panel section" data-i18n-aria-label="nav.groups" hidden>
-    <button type="button" data-group="account" aria-pressed="false" data-i18n="nav.account">Login</button>
-    <button type="button" data-group="explore" aria-pressed="true" data-i18n="nav.explore">Explore</button>
-    <button type="button" data-group="history" aria-pressed="false" data-i18n="nav.history">History</button>
-    <button type="button" data-group="export" aria-pressed="false" data-i18n="nav.export">Export</button>
-  </div>
-  <section id="refreshStatus" class="sidebar-refresh" role="status" aria-live="polite" aria-atomic="true" data-group="account">
-    <p id="luLast" data-i18n="refresh.loading">Last refreshed: loading…</p>
-    <p id="luNext" data-i18n="refresh.next">Next refresh: —</p>
-    <p id="luCadence" data-i18n="refresh.cadence">Refreshes every 6 hours</p>
-  </section>
-  <section class="sidebar-section" id="accountSection" aria-labelledby="accountTitle" data-group="account">
-    <p class="sidebar-group-title" id="accountTitle" data-i18n="account.title">Account and sync</p>
-    <div class="account-controls">
-      <p id="syncStatus" class="sync-status" role="status" aria-live="polite" title="Preparing sign-in." data-i18n-title="account.preparing" aria-label="Browser sync. Preparing sign-in." data-tone="notice" data-i18n="account.preparing">Preparing sign-in.</p>
-      <button id="loginBtn" class="account-btn" type="button" disabled data-i18n="account.login">Sign in with Google</button>
-      <button id="logoutBtn" class="account-btn" type="button" hidden disabled data-i18n="account.logout">Sign out</button>
+
+<div class="workbench-shell" id="workbenchShell">
+  <header class="cmd-header" id="cmdHeader">
+    <div class="cmd-row-1">
+      <div class="cmd-brand-cluster">
+        <svg class="brand-mark" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="12" rx="1"/>
+          <path d="M2 6h12M6 6v8" stroke-linecap="square"/>
+        </svg>
+        <h1 class="brand-heading"><button class="title-reset" id="resetBtn" type="button" title="Reset to the initial view" data-i18n-title="header.resetTitle">GITHUB INSIGHT</button></h1>
+        <span class="cmd-sep" aria-hidden="true"></span>
+        <span class="telemetry-line" id="refreshStatus" role="status" aria-live="polite" aria-atomic="true">
+          <span id="luLast" data-i18n="refresh.loading">Last refreshed: loading…</span>
+          <span id="luNext" class="sr-only" data-i18n="refresh.next">Next refresh: -</span>
+        </span>
+      </div>
+
+      <div class="cmd-actions">
+        <div class="search-wrap">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5"/>
+            <path d="M10.5 10.5L14 14" stroke-linecap="round"/>
+          </svg>
+          <input class="search-input" id="q" type="text" aria-label="Search repositories" data-i18n-aria-label="search.aria" placeholder="/ Search repos, CLI, tags…" data-i18n-placeholder="header.searchPlaceholder" autocomplete="off" maxlength="120">
+        </div>
+
+        <label class="sr-only" for="siteLocale" data-i18n="site.language">Site language</label>
+        <select id="siteLocale" hidden aria-hidden="true" tabindex="-1">
+          <option value="en">EN</option><option value="ko">한국어</option><option value="zh-CN">中文</option><option value="es">ES</option><option value="ja">日本語</option>
+        </select>
+
+        <div class="locale-group" id="localeGroup" role="group" aria-label="Site language" data-i18n-aria-label="site.language">
+          <button type="button" data-locale="en" aria-pressed="true">EN</button>
+          <button type="button" data-locale="ko" aria-pressed="false">한국어</button>
+          <button type="button" data-locale="zh-CN" aria-pressed="false">中文</button>
+          <button type="button" data-locale="es" aria-pressed="false">ES</button>
+          <button type="button" data-locale="ja" aria-pressed="false">日本語</button>
+        </div>
+
+        <button class="cmd-icon-btn" id="themeBtn" type="button" aria-label="Change theme" data-i18n-aria-label="header.theme" aria-pressed="false">
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <circle cx="8" cy="8" r="3"/>
+            <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M13 9.5A5.5 5.5 0 0 1 6.5 3c0-.5.1-1 .2-1.4A6 6 0 1 0 14.4 9.3c-.4.1-.9.2-1.4.2z" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button class="cmd-btn" id="syncTriggerBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="accountPopover" aria-label="Sync" data-i18n-aria-label="header.sync">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M13 8a5 5 0 0 1-8.5 3.5M3 8a5 5 0 0 1 8.5-3.5" stroke-linecap="round"/>
+            <path d="M11.5 2v2.5H14M4.5 14v-2.5H2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span data-i18n="header.sync">Sync</span>
+        </button>
+
+        <button class="cmd-btn" id="exportTriggerBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="exportPopover" aria-label="Export" data-i18n-aria-label="header.export">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M8 10V2.5M5 5.5L8 2.5l3 3M3 10.5v2.5h10v-2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span data-i18n="header.export">Export</span>
+        </button>
+
+        <button class="cmd-icon-btn cmd-help-btn" id="navHelpToggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="shortcutHelp" aria-label="Help: keyboard shortcuts (?)" data-i18n-aria-label="shortcuts.open" title="Help: keyboard shortcuts (?)" data-i18n-title="shortcuts.open">?</button>
+      </div>
     </div>
-  </section>
-  <nav class="sidebar-section sidebar-nav" id="viewSection" aria-label="Repository view" data-i18n-aria-label="view.aria" data-group="explore">
-    <p class="sidebar-group-title" data-i18n="view.title">My list</p>
-    <button id="allReposBtn" type="button" aria-pressed="true" data-i18n="view.all">All repositories</button>
-    <button id="favOnlyBtn" type="button" aria-pressed="false" data-i18n="view.favorites">Favorites</button>
-  </nav>
-  <section class="sidebar-section" id="fieldSection" aria-labelledby="fieldTitle" data-group="explore">
-    <p class="sidebar-group-title" id="fieldTitle" data-i18n="field.title">Field</p>
-    <p class="sidebar-note" data-i18n="field.note">You can select multiple fields.</p>
-    <div class="filter-group" id="fieldFilters"></div>
-  </section>
-  <section class="sidebar-section" id="formSection" aria-labelledby="formTitle" data-group="explore">
-    <p class="sidebar-group-title" id="formTitle" data-i18n="form.title">Form and technology</p>
-    <div class="filter-group" id="formFilters"></div>
-  </section>
-  <section class="sidebar-section" id="sortSection" aria-labelledby="sortTitle" data-group="explore">
-    <p class="sidebar-group-title" id="sortTitle" data-i18n="sort.title">Sort</p>
-    <select class="langsel" id="sortSelect" aria-label="Repository sort order" data-i18n-aria-label="sort.aria">
-      <option value="trending" data-i18n="sort.original">Original Trending order</option>
-      <option value="gain" data-i18n="sort.gain">Stars gained in selected period</option>
-      <option value="stars" data-i18n="sort.stars">Total stars</option>
-      <option value="pushed" data-i18n="sort.pushed">Latest push</option>
-      <option value="release" data-i18n="sort.release">Latest release</option>
-    </select>
-    <p class="sidebar-note" data-i18n="sort.note">Repositories without a value appear last.</p>
-  </section>
-  <section class="sidebar-section" id="presetSection" aria-labelledby="presetTitle" data-group="explore">
-    <p class="sidebar-group-title" id="presetTitle" data-i18n="preset.title">Saved filters</p>
-    <p class="sidebar-note" data-i18n="preset.note">Save the current Explore filters under a name and apply them again in one click.</p>
-    <form id="presetForm">
-      <label class="sr-only" for="presetName" data-i18n="preset.nameLabel">Preset name</label>
-      <input class="search preset-name" id="presetName" type="text" maxlength="40" autocomplete="off" aria-describedby="presetStatus" aria-label="Preset name" data-i18n-aria-label="preset.nameLabel" placeholder="Rust CLI, weekly" data-i18n-placeholder="preset.namePlaceholder">
-      <button class="clear-filters" id="presetSaveBtn" type="submit" data-i18n="preset.save">Save current filters as preset</button>
-    </form>
-    <div class="preset-list" id="presetList"></div>
-    <p class="sidebar-note" id="presetStatus" role="status" aria-live="polite"></p>
-  </section>
-  <section class="sidebar-section" id="resultSection" data-group="explore">
-    <p class="filter-summary" id="filterSummary" role="status" aria-live="polite" data-i18n="result.all">Showing all repositories.</p>
-    <button class="clear-filters" id="clearFiltersBtn" type="button" data-i18n="result.clear">Clear Explore filters</button>
-  </section>
-  <section class="sidebar-section" id="hiddenRepoSection" aria-labelledby="hiddenRepoTitle" data-group="history" hidden>
-    <p class="sidebar-group-title" id="hiddenRepoTitle" data-i18n="hidden.title">Manage hidden repositories</p>
-    <p class="sidebar-note" id="hiddenRepoCount"></p>
-    <div class="hidden-repo-list" id="hiddenRepoList"></div>
-    <button class="clear-filters" id="restoreAllHiddenBtn" type="button" data-i18n="hidden.restoreAll">Restore all</button>
-  </section>
-  <section class="sidebar-section" id="recentExitsSection" aria-labelledby="recentExitsTitle" data-group="history" hidden>
-    <p class="sidebar-group-title" id="recentExitsTitle" data-i18n="exits.title">Recent exits</p>
-    <p class="sidebar-note" data-i18n="exits.note">Repositories that were in the previous confirmed list but are not in the current list.</p>
-    <div class="recent-exit-list" id="recentExitsList"></div>
-  </section>
-  <section class="sidebar-section" id="exportSection" aria-labelledby="exportTitle" data-group="export">
-    <p class="sidebar-group-title" id="exportTitle" data-i18n="export.title">Export current view</p>
-    <p class="sidebar-note" data-i18n="export.note">Saves only public fields for the visible repositories in their current order.</p>
-    <div class="export-actions">
-      <button id="exportCsvBtn" type="button" data-i18n="export.csv">Download CSV</button>
-      <button id="exportJsonBtn" type="button" data-i18n="export.json">Download JSON</button>
-      <button id="copyViewUrlBtn" type="button" data-i18n="export.copy">Copy current link</button>
+
+    <div class="cmd-row-2">
+      <div class="pulse-stats" id="pulseStats">
+        <span class="pulse-primary" id="pulseVisible">00/00 repositories</span>
+        <span class="pulse-sep" aria-hidden="true">·</span>
+        <span class="pulse-accent" id="pulseNew">0 new entries</span>
+        <span class="pulse-sep pulse-sep-nonai" aria-hidden="true">·</span>
+        <span class="pulse-muted" id="pulseNonAi">00 non-AI</span>
+        <span class="pulse-sep" id="pulseGainSep" aria-hidden="true">·</span>
+        <span class="pulse-gain" id="pulseTopGainWrap">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M2 11l4-4 3 3 5-6M11 4h3v3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="pulseTopGain">Top gain +0,000</span>
+        </span>
+      </div>
+
+      <div class="pulse-actions">
+        <button class="pulse-btn" id="presetsTriggerBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="presetsPopover">
+          <span data-i18n="header.presets">Presets</span>
+          <span class="pulse-btn-count" id="presetsCountBadge" hidden>0</span>
+        </button>
+        <button class="pulse-btn" id="historyTriggerBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="historyPopover">
+          <span data-i18n="header.hiddenBtn">Hidden</span>
+          <span class="pulse-btn-count" id="hiddenCountBadge" hidden>0</span>
+        </button>
+        <button class="pulse-status-btn" id="compareBadgeBtn" type="button" aria-live="polite">00 ranked</button>
+      </div>
     </div>
-    <p class="sidebar-note" data-i18n="export.favoritesHint">Switch to Favorites first to export only the repositories you saved.</p>
-    <button class="clear-filters" id="exportFavoritesBtn" type="button" data-i18n="export.favoritesSwitch">Switch to Favorites and export</button>
-    <p class="export-status" id="exportStatus" role="status" aria-live="polite" aria-atomic="true" data-i18n="export.prompt">Choose an export format.</p>
-  </section>
-</div>
-<nav class="nav-rail" id="navRail" aria-label="Quick navigation" data-i18n-aria-label="nav.quick">
-  <button class="nav-toggle" id="navAccountToggle" type="button" data-group="account" aria-label="Login — account and sync panel" data-i18n-aria-label="nav.ariaAccount" title="Login (a)" data-i18n-title="nav.titleAccount" aria-controls="filterSidebar" aria-expanded="false">
-    <span class="nav-glyph-user" aria-hidden="true"></span><span class="nav-label" data-i18n="nav.account">Login</span>
-  </button>
-  <button class="nav-toggle" id="navToggle" type="button" data-group="explore" aria-label="Explore panel" data-i18n-aria-label="nav.ariaExplore" title="Explore (e)" data-i18n-title="nav.titleExplore" aria-controls="filterSidebar" aria-expanded="false">
-    <span class="nav-glyph" aria-hidden="true"></span><span class="nav-label" data-i18n="nav.explore">Explore</span>
-  </button>
-  <button class="nav-toggle" id="navHistoryToggle" type="button" data-group="history" aria-label="History panel" data-i18n-aria-label="nav.ariaHistory" title="History (h)" data-i18n-title="nav.titleHistory" aria-controls="filterSidebar" aria-expanded="false">
-    <span class="nav-glyph-clock" aria-hidden="true"></span><span class="nav-label" data-i18n="nav.history">History</span>
-  </button>
-  <button class="nav-toggle" id="navExportToggle" type="button" data-group="export" aria-label="Export panel" data-i18n-aria-label="nav.ariaExport" title="Export (x)" data-i18n-title="nav.titleExport" aria-controls="filterSidebar" aria-expanded="false">
-    <span class="nav-glyph-export" aria-hidden="true"></span><span class="nav-label" data-i18n="nav.export">Export</span>
-  </button>
-  <span class="nav-rail-spacer" aria-hidden="true"></span>
-  <button class="nav-help" id="navHelpToggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="shortcutHelp" aria-label="Help — keyboard shortcuts (?)" data-i18n-aria-label="shortcuts.open" title="Help — keyboard shortcuts (?)" data-i18n-title="shortcuts.open">
-    <span class="nav-label" data-i18n="shortcuts.label">Help</span>
-  </button>
-  <span class="filter-count" id="filterCount" aria-live="polite" hidden><span class="sr-only" data-i18n="nav.activeFilters">Active filters</span><span id="filterCountValue"></span></span>
-</nav>
-<div id="sidebarScrim"></div>
-<main class="wrap" id="mainContent" tabindex="-1">
-<header>
-  <div class="title-box">
-    <h1><button class="title-reset" id="resetBtn" type="button" title="Reset to the initial view" data-i18n-title="header.resetTitle">GITHUB INSIGHT</button></h1>
-    <p class="sub" data-i18n="header.subtitle">Today’s trending repositories with detailed, source-bound summaries — hover or tap a card</p>
-  </div>
-  <div class="header-actions">
-    <label class="sr-only" for="siteLocale" data-i18n="site.language">Site language</label>
-    <select class="site-locale" id="siteLocale" aria-label="Site language" data-i18n-aria-label="site.language">
-      <option value="en">English</option><option value="ko">한국어</option><option value="zh-CN">简体中文</option><option value="es">Español</option><option value="ja">日本語</option>
-    </select>
-    <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-controls="filterSidebar" aria-expanded="false" aria-hidden="true" tabindex="-1" inert>
-      <span class="nav-glyph" aria-hidden="true"></span><span data-i18n="nav.explore">Explore</span>
-    </button>
-    <button class="theme-toggle" id="themeBtn" aria-label="Change theme" data-i18n-aria-label="header.theme"></button>
-  </div>
-</header>
-<div class="controls">
-  <div class="control-row">
-    <input class="search" id="q" aria-label="Search repositories" data-i18n-aria-label="search.aria" placeholder="Search repositories…" data-i18n-placeholder="search.placeholder" autocomplete="off" maxlength="120">
-  </div>
-</div>
-<aside class="signal-guide" aria-label="Badge guide" data-i18n-aria-label="badges.aria">
-  <details class="signal-guide-details" id="badgeGuide" open>
-    <summary data-i18n="badges.title">Badge guide</summary>
-    <dl>
-      <div><dt><span class="badge">🔥 N</span></dt><dd data-i18n="badges.streak">Observed on Trending on consecutive dates</dd></div>
-      <div><dt><span class="rankchg">↑/↓ N</span></dt><dd data-i18n="badges.change">Change in total stars since the previous observation date</dd></div>
-      <div><dt><span class="badge">HOT</span></dt><dd data-i18n="badges.hot">At least 1,000 stars gained in the selected period</dd></div>
-      <div><dt><span class="badge membership-new" data-i18n="badges.newLabel">New</span></dt><dd data-i18n="badges.new">First observed after the baseline</dd></div>
-      <div><dt><span class="badge membership-reentered" data-i18n="badges.reenteredLabel">Re-entered</span></dt><dd data-i18n="badges.reentered">Returned after leaving the previous list</dd></div>
-      <div><dt><span class="badge">📈</span></dt><dd data-i18n="history.explanation">Total stars observed directly by this site (every 30 minutes) · the dashed line marks anchors back-calculated from GitHub Trending period totals</dd></div>
-    </dl>
-  </details>
-</aside>
-<section class="filter-bar" id="filterBar" aria-label="Quick filters" data-i18n-aria-label="field.quick">
-  <div class="filter-bar-row">
-    <div class="seg" id="periodSeg" role="group" aria-label="Period filter" data-i18n-aria-label="period.aria">
-      <span class="seg-thumb" id="segThumb"></span>
-      <button data-period="all" aria-pressed="true" data-i18n="period.all">All</button>
-      <button data-period="daily" aria-pressed="false" data-i18n="period.daily">Daily</button>
-      <button data-period="weekly" aria-pressed="false" data-i18n="period.weekly">Weekly</button>
-      <button data-period="monthly" aria-pressed="false" data-i18n="period.monthly">Monthly</button>
+
+    <div class="cmd-row-3">
+      <div class="triage-axes">
+        <div class="seg-group" id="periodSeg" role="group" aria-label="Period filter" data-i18n-aria-label="period.aria">
+          <button type="button" data-period="all" aria-pressed="true" data-i18n="period.all">All</button>
+          <button type="button" data-period="daily" aria-pressed="false" data-i18n="period.daily">Daily</button>
+          <button type="button" data-period="weekly" aria-pressed="false" data-i18n="period.weekly">Weekly</button>
+          <button type="button" data-period="monthly" aria-pressed="false" data-i18n="period.monthly">Monthly</button>
+        </div>
+
+        <div class="lens-cluster">
+          <span class="lens-label" data-i18n="lens.label">Lens</span>
+          <div class="seg-group" id="lensSeg" role="group" aria-label="Lens" data-i18n-aria-label="lens.label">
+            <button type="button" data-lens="goal" aria-pressed="true" data-i18n="lens.goal">Goal</button>
+            <button type="button" data-lens="fit" aria-pressed="false" data-i18n="lens.fit">Fit</button>
+            <button type="button" data-lens="cons" aria-pressed="false" data-i18n="lens.cons">Cons &amp; Risks</button>
+            <button type="button" data-lens="cli" aria-pressed="false" data-i18n="lens.cli">Install CLI</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="triage-filters">
+        <button type="button" id="excludeAi" class="facet-chip" aria-pressed="false"><span data-i18n="field.excludeAi">Exclude AI</span> <span class="facet-cnt" id="excludeAiCount">(00)</span></button>
+        <button type="button" id="excludeDocs" class="facet-chip" aria-pressed="false"><span data-i18n="field.excludeDocs">Exclude Docs/Lists</span> <span class="facet-cnt" id="excludeDocsCount">(00)</span></button>
+        <button type="button" id="newOnly" class="facet-chip" aria-pressed="false"><span data-i18n="field.newOnly">New</span> <span class="facet-cnt" id="newOnlyCount">(0)</span></button>
+        <button type="button" id="favOnlyBtn" class="facet-chip" aria-pressed="false"><span data-i18n="view.favorites">Favorites</span> <span class="facet-cnt" id="favOnlyCount">(0)</span></button>
+        <span class="cmd-sep" aria-hidden="true"></span>
+        <button type="button" id="formFacetBtn" class="facet-chip facet-dropdown-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="formPopover">
+          <span data-i18n="filter.formBtn">Form</span>
+          <span class="facet-badge" id="formFacetCount" hidden>0</span>
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" id="fieldFacetBtn" class="facet-chip facet-dropdown-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="fieldPopover">
+          <span data-i18n="filter.fieldBtn">Field</span>
+          <span class="facet-badge" id="fieldFacetCount" hidden>0</span>
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <select class="cmd-select cmd-select-lang" id="lang" aria-label="Programming language" data-i18n-aria-label="language.title">
+          <option value="" data-i18n="language.all">All languages</option>
+        </select>
+        <select class="cmd-select cmd-select-sort" id="sortSelect" aria-label="Repository sort order" data-i18n-aria-label="sort.aria">
+          <option value="trending" data-i18n="sort.original">Trending order</option>
+          <option value="gain" data-i18n="sort.gain">Period star gain</option>
+          <option value="stars" data-i18n="sort.stars">Total stars</option>
+          <option value="pushed" data-i18n="sort.pushed">Latest push</option>
+          <option value="release" data-i18n="sort.release">Latest release</option>
+        </select>
+      </div>
     </div>
-    <select class="langsel" id="lang" aria-label="Programming language" data-i18n-aria-label="language.title"><option value="" data-i18n="language.all">All languages</option></select>
-  </div>
-  <div class="filter-bar-row filter-bar-row-5 filter-toggle-row">
-    <button type="button" id="excludeAi" class="filter-toggle" aria-pressed="false" data-i18n="field.excludeAi">Exclude AI</button>
-    <button type="button" id="excludeDocs" class="filter-toggle" aria-pressed="false" data-i18n="field.excludeDocs">Exclude Docs/Lists</button>
-    <button type="button" id="newOnly" class="filter-toggle" aria-pressed="false" data-i18n="field.newOnly">New repositories only</button>
-    <button type="button" id="copyLinkBtn" class="filter-toggle" data-i18n="filter.copyLink">Copy link</button>
-    <button type="button" id="compactToggle" class="filter-toggle" aria-pressed="false" data-i18n="filter.compact">Compact list</button>
-  </div>
-  <div class="filter-pill-row" id="activeFilterPills"></div>
-  <p class="filter-bar-status" id="filterBarStatus" role="status" aria-live="polite" aria-atomic="true" data-i18n="filter.statusPrompt"></p>
-</section>
-<noscript><p class="noscript-note">This page builds its repository list with JavaScript. Turn JavaScript on, or subscribe to the Atom feeds: <a href="feed.xml">feed.xml</a> · <a href="changes.xml">changes.xml</a>.</p>
+
+    <div class="active-pills-bar" id="activeFilterPillsBar" hidden>
+      <div class="filter-pill-row" id="activeFilterPills"></div>
+      <button class="clear-inline-btn" id="clearFiltersBtn" type="button" data-i18n="filter.clearAll">Clear all</button>
+    </div>
+    <p class="sr-only" id="filterBarStatus" role="status" aria-live="polite" aria-atomic="true" data-i18n="filter.statusPrompt"></p>
+  </header>
+
+  <main id="mainContent" class="workbench-main" tabindex="-1">
+    <p id="cardKeyboardHint" class="sr-only" data-i18n="keyboard.card">When a card is focused, press Delete to hide that repository.</p>
+
+    <div class="workspace" id="workspace">
+      <section class="list-pane" id="listPane" aria-label="Trending repositories" data-i18n-aria-label="visit.heading">
+        <div class="visit-banner" id="visitBanner">
+          <h2 class="list-heading" id="listHeading" data-i18n="visit.heading">Trending repositories</h2>
+        </div>
+
+        <div class="repo-list" id="list">
+          <div class="skeleton-row" aria-hidden="true"></div>
+          <div class="skeleton-row" aria-hidden="true"></div>
+          <div class="skeleton-row" aria-hidden="true"></div>
+          <div class="skeleton-row" aria-hidden="true"></div>
+          <div class="skeleton-row" aria-hidden="true"></div>
+          <div class="skeleton-row" aria-hidden="true"></div>
+          <div class="skeleton-row" aria-hidden="true"></div>
+          <div class="skeleton-row" aria-hidden="true"></div>
+        </div>
+
+        <div class="empty" id="empty" hidden>
+          <p id="emptyText" data-i18n="empty.default">No repositories match these conditions.</p>
+          <div class="filter-pill-row" id="emptyFilterPills"></div>
+          <div class="empty-actions">
+            <button id="emptyResetBtn" type="button" data-i18n="empty.reset">Reset filters</button>
+            <button id="emptyManageHiddenBtn" type="button" hidden data-i18n="empty.manage">Manage hidden repositories</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="sheet-scrim" id="sheetScrim"></div>
+
+      <aside class="inspector-pane" id="inspectorPane" aria-label="Repository summary" data-i18n-aria-label="tooltip.dialog">
+        <div class="sheet-drag-bar" aria-hidden="true"><span></span></div>
+        <div class="inspector-content" id="inspectorContent">
+          <div class="inspector-skeleton" aria-hidden="true">
+            <div class="skel-bar skel-lg"></div>
+            <div class="skel-bar skel-sm"></div>
+            <div class="skel-box"></div>
+            <div class="skel-box"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <noscript><p class="noscript-note">This page builds its repository list with JavaScript. Turn JavaScript on, or subscribe to the Atom feeds: <a href="feed.xml">feed.xml</a> · <a href="changes.xml">changes.xml</a>.</p>
 <!-- GENERATED:TRENDING-NOSCRIPT:START -->
 <ol class="noscript-list">
 <li><a href="https://github.com/Thysrael/Horizon" rel="noopener">Thysrael / Horizon</a> — 📡 Your own AI-powered news radar. Generates daily briefings in English &amp; Chinese. | 用 AI 构建你专属的新闻雷达</li>
@@ -248,55 +283,159 @@
 <!-- GENERATED:TRENDING-JSONLD:START -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","name":"GITHUB INSIGHT — Trending repositories","itemListOrder":"https://schema.org/ItemListOrderAscending","numberOfItems":44,"itemListElement":[{"@type":"ListItem","position":1,"url":"https://github.com/Thysrael/Horizon","name":"Thysrael / Horizon"},{"@type":"ListItem","position":2,"url":"https://github.com/ccch1mneyyy/dsh-Go","name":"ccch1mneyyy / dsh-Go"},{"@type":"ListItem","position":3,"url":"https://github.com/google-gemini/demolab","name":"google-gemini / demolab"},{"@type":"ListItem","position":4,"url":"https://github.com/alibaba/open-code-review","name":"alibaba / open-code-review"},{"@type":"ListItem","position":5,"url":"https://github.com/mlflow/mlflow","name":"mlflow / mlflow"},{"@type":"ListItem","position":6,"url":"https://github.com/nextlevelbuilder/ui-ux-pro-max-skill","name":"nextlevelbuilder / ui-ux-pro-max-skill"},{"@type":"ListItem","position":7,"url":"https://github.com/kalil0321/reverse-api-engineer","name":"kalil0321 / reverse-api-engineer"},{"@type":"ListItem","position":8,"url":"https://github.com/Gamer92000/echo-dot-assist","name":"Gamer92000 / echo-dot-assist"},{"@type":"ListItem","position":9,"url":"https://github.com/ccch1mneyyy/dsh-TUI","name":"ccch1mneyyy / dsh-TUI"},{"@type":"ListItem","position":10,"url":"https://github.com/pydantic/monty","name":"pydantic / monty"},{"@type":"ListItem","position":11,"url":"https://github.com/armanlife/arman-vpn-client","name":"armanlife / arman-vpn-client"},{"@type":"ListItem","position":12,"url":"https://github.com/thesysdev/openui","name":"thesysdev / openui"},{"@type":"ListItem","position":13,"url":"https://github.com/BerriAI/litellm","name":"BerriAI / litellm"},{"@type":"ListItem","position":14,"url":"https://github.com/0x0funky/agent-sprite-forge","name":"0x0funky / agent-sprite-forge"},{"@type":"ListItem","position":15,"url":"https://github.com/pingdotgg/t3code","name":"pingdotgg / t3code"},{"@type":"ListItem","position":16,"url":"https://github.com/Leonxlnx/cinetic","name":"Leonxlnx / cinetic"},{"@type":"ListItem","position":17,"url":"https://github.com/deepseek-ai/3FS","name":"deepseek-ai / 3FS"},{"@type":"ListItem","position":18,"url":"https://github.com/fastrepl/anarlog","name":"fastrepl / anarlog"},{"@type":"ListItem","position":19,"url":"https://github.com/shanraisshan/claude-code-best-practice","name":"shanraisshan / claude-code-best-practice"},{"@type":"ListItem","position":20,"url":"https://github.com/NVIDIA/garak","name":"NVIDIA / garak"},{"@type":"ListItem","position":21,"url":"https://github.com/HKUDS/Vibe-Trading","name":"HKUDS / Vibe-Trading"},{"@type":"ListItem","position":22,"url":"https://github.com/Ray-lea/Argus","name":"Ray-lea / Argus"},{"@type":"ListItem","position":23,"url":"https://github.com/immich-app/immich","name":"immich-app / immich"},{"@type":"ListItem","position":24,"url":"https://github.com/anomalyco/rune","name":"anomalyco / rune"},{"@type":"ListItem","position":25,"url":"https://github.com/google-gemini/gemini-skills","name":"google-gemini / gemini-skills"},{"@type":"ListItem","position":26,"url":"https://github.com/1jehuang/jcode","name":"1jehuang / jcode"},{"@type":"ListItem","position":27,"url":"https://github.com/0x4m4/hexstrike-ai","name":"0x4m4 / hexstrike-ai"},{"@type":"ListItem","position":28,"url":"https://github.com/Jakubantalik/transitions.dev","name":"Jakubantalik / transitions.dev"},{"@type":"ListItem","position":29,"url":"https://github.com/BaaRai/ARTEX","name":"BaaRai / ARTEX"},{"@type":"ListItem","position":30,"url":"https://github.com/jesdga95/basalt","name":"jesdga95 / basalt"},{"@type":"ListItem","position":31,"url":"https://github.com/p-e-w/heretic","name":"p-e-w / heretic"},{"@type":"ListItem","position":32,"url":"https://github.com/openai/plugins","name":"openai / plugins"},{"@type":"ListItem","position":33,"url":"https://github.com/stablyai/orca","name":"stablyai / orca"},{"@type":"ListItem","position":34,"url":"https://github.com/langbot-app/LangBot","name":"langbot-app / LangBot"},{"@type":"ListItem","position":35,"url":"https://github.com/MengTo/Skills","name":"MengTo / Skills"},{"@type":"ListItem","position":36,"url":"https://github.com/VoltAgent/awesome-design-md","name":"VoltAgent / awesome-design-md"},{"@type":"ListItem","position":37,"url":"https://github.com/mksglu/context-mode","name":"mksglu / context-mode"},{"@type":"ListItem","position":38,"url":"https://github.com/mvanhorn/last30days-skill","name":"mvanhorn / last30days-skill"},{"@type":"ListItem","position":39,"url":"https://github.com/elementalsouls/Claude-BugHunter","name":"elementalsouls / Claude-BugHunter"},{"@type":"ListItem","position":40,"url":"https://github.com/cursor/plugins","name":"cursor / plugins"},{"@type":"ListItem","position":41,"url":"https://github.com/wondelai/skills","name":"wondelai / skills"},{"@type":"ListItem","position":42,"url":"https://github.com/google-labs-code/stitch-skills","name":"google-labs-code / stitch-skills"},{"@type":"ListItem","position":43,"url":"https://github.com/unslothai/unsloth","name":"unslothai / unsloth"},{"@type":"ListItem","position":44,"url":"https://github.com/jundot/omlx","name":"jundot / omlx"}]}</script>
 <!-- GENERATED:TRENDING-JSONLD:END -->
-<p id="cardKeyboardHint" class="sr-only" data-i18n="keyboard.card">When a card is focused, press Delete to hide that repository.</p>
-<h2 class="list-heading" id="listHeading" data-i18n="visit.heading">Trending repositories</h2>
-<div class="list-stage" id="listStage">
-  <div class="list" id="list"></div>
-  <div class="empty" id="empty"><p id="emptyText" data-i18n="empty.default">No repositories match these conditions.</p><div class="filter-pill-row" id="emptyFilterPills"></div><button id="emptyResetBtn" type="button" data-i18n="empty.reset">Reset filters</button><button id="emptyManageHiddenBtn" type="button" hidden data-i18n="empty.manage">Manage hidden repositories</button></div>
-</div>
-<div class="undo-bar" id="hiddenNotice" aria-live="polite" aria-atomic="true" hidden>
-  <span id="hiddenNoticeText"></span>
-  <button id="undoHideBtn" type="button" data-i18n="common.undo">Undo</button>
-  <button id="dismissHiddenNoticeBtn" type="button" data-i18n="common.close">Close</button>
-</div>
-<footer>
-  <span data-i18n="footer.note">Based on GitHub Trending · summaries are AI analyses grounded in repository README files</span><br>
-  <!-- GENERATED:TRENDING-DATE:START -->
+
+    <footer class="workbench-footer">
+      <span data-i18n="footer.note">Based on GitHub Trending; summaries are AI analyses grounded in repository README files.</span>
+      <span aria-hidden="true">·</span>
+      <!-- GENERATED:TRENDING-DATE:START -->
 <time id="lastUpdated" datetime="2026-12-26">2026-12-26 (Asia/Seoul)</time>
-<!-- GENERATED:TRENDING-DATE:END --><br>
-  <a href="https://github.com/nowwcastle-sudo/github-trending-daily" target="_blank" rel="noopener">source ↗</a>
-  · <span data-i18n="footer.subscribe">Subscribe</span>:
-  <a href="feed.xml" data-i18n="footer.feedCurrent">Current repositories (Atom)</a>
-  · <a href="changes.xml" data-i18n="footer.feedChanges">New and re-entered (Atom)</a>
-</footer>
-</main>
-<button class="scroll-top" id="scrollTopBtn" type="button" aria-label="Back to top" data-i18n-aria-label="scroll.top" hidden tabindex="-1" inert><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6-6 6 6M12 4v16"/></svg></button>
-<div id="readmeScrim"></div>
-<div id="readmePanel" role="dialog" aria-modal="true" aria-label="README viewer" data-i18n-aria-label="readme.dialog" aria-labelledby="rpTitle" aria-hidden="true" inert>
-  <div class="rp-head"><h2 id="rpTitle">README</h2><div class="rp-tabs" id="readmeVariantTabs"></div><button class="rdbtn" id="rpOpenGithub" data-i18n="readme.github">GitHub ↗</button><button class="rp-close" id="rpClose" aria-label="Close README viewer" data-i18n-aria-label="readme.close">✕</button></div>
-  <div id="readmeBody" data-i18n="readme.loading">Loading…</div>
+<!-- GENERATED:TRENDING-DATE:END -->
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/nowwcastle-sudo/github-trending-daily" target="_blank" rel="noopener">source ↗</a>
+      <span aria-hidden="true">·</span>
+      <span data-i18n="footer.subscribe">Subscribe</span>:
+      <a href="feed.xml" data-i18n="footer.feedCurrent">Current repositories (Atom)</a>
+      <span aria-hidden="true">·</span>
+      <a href="changes.xml" data-i18n="footer.feedChanges">New and re-entered (Atom)</a>
+    </footer>
+  </main>
 </div>
+
+<div class="popover-scrim" id="popoverScrim" hidden></div>
+
+<section class="cmd-popover" id="accountPopover" role="dialog" aria-labelledby="accountTitle" aria-hidden="true" inert hidden>
+  <div class="popover-head">
+    <h2 id="accountTitle" data-i18n="account.title">Account and sync</h2>
+    <button class="popover-close" type="button" data-close-popover="accountPopover" aria-label="Close panel" data-i18n-aria-label="sidebar.close">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="popover-body">
+    <p id="syncStatus" class="sync-status" role="status" aria-live="polite" title="Preparing sign-in." data-i18n-title="account.preparing" aria-label="Browser sync. Preparing sign-in." data-tone="notice" data-i18n="account.preparing">Preparing sign-in.</p>
+    <p class="popover-note" id="luCadence" data-i18n="refresh.cadence">Refreshes every 6 hours</p>
+    <div class="popover-actions">
+      <button id="loginBtn" class="btn-primary-full" type="button" disabled data-i18n="account.login">Sign in with Google</button>
+      <button id="logoutBtn" class="btn-secondary-full" type="button" hidden disabled data-i18n="account.logout">Sign out</button>
+    </div>
+  </div>
+</section>
+
+<section class="cmd-popover" id="exportPopover" role="dialog" aria-labelledby="exportTitle" aria-hidden="true" inert hidden>
+  <div class="popover-head">
+    <h2 id="exportTitle" data-i18n="export.title">Export current view</h2>
+    <button class="popover-close" type="button" data-close-popover="exportPopover" aria-label="Close panel" data-i18n-aria-label="sidebar.close">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="popover-body">
+    <p class="popover-note" data-i18n="export.note">Saves only public fields for the visible repositories in their current order.</p>
+    <div class="export-actions">
+      <button id="exportCsvBtn" type="button" data-i18n="export.csv">Download CSV</button>
+      <button id="exportJsonBtn" type="button" data-i18n="export.json">Download JSON</button>
+      <button id="copyViewUrlBtn" type="button" data-i18n="export.copy">Copy current link</button>
+    </div>
+    <p class="popover-note" data-i18n="export.favoritesHint">Switch to Favorites first to export only the repositories you saved.</p>
+    <button class="btn-secondary-full" id="exportFavoritesBtn" type="button" data-i18n="export.favoritesSwitch">Switch to Favorites and export</button>
+    <p class="export-status" id="exportStatus" role="status" aria-live="polite" aria-atomic="true" data-i18n="export.prompt">Choose an export format.</p>
+  </div>
+</section>
+
+<section class="cmd-popover" id="presetsPopover" role="dialog" aria-labelledby="presetTitle" aria-hidden="true" inert hidden>
+  <div class="popover-head">
+    <h2 id="presetTitle" data-i18n="preset.title">Saved filters</h2>
+    <button class="popover-close" type="button" data-close-popover="presetsPopover" aria-label="Close panel" data-i18n-aria-label="sidebar.close">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="popover-body">
+    <p class="popover-note" data-i18n="preset.note">Save the current Explore filters under a name and apply them again in one click.</p>
+    <form id="presetForm" class="preset-form">
+      <label class="sr-only" for="presetName" data-i18n="preset.nameLabel">Preset name</label>
+      <input class="popover-input" id="presetName" type="text" maxlength="40" autocomplete="off" aria-describedby="presetStatus" aria-label="Preset name" data-i18n-aria-label="preset.nameLabel" placeholder="Rust CLI, weekly" data-i18n-placeholder="preset.namePlaceholder">
+      <button class="btn-primary-full" id="presetSaveBtn" type="submit" data-i18n="preset.save">Save current filters as preset</button>
+    </form>
+    <div class="preset-list" id="presetList"></div>
+    <p class="popover-status" id="presetStatus" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="cmd-popover" id="historyPopover" role="dialog" aria-labelledby="hiddenRepoTitle" aria-hidden="true" inert hidden>
+  <div class="popover-head">
+    <h2 id="hiddenRepoTitle" data-i18n="hidden.title">Manage hidden repositories</h2>
+    <button class="popover-close" type="button" data-close-popover="historyPopover" aria-label="Close panel" data-i18n-aria-label="sidebar.close">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="popover-body">
+    <p class="popover-note" id="hiddenRepoCount"></p>
+    <div class="hidden-repo-list" id="hiddenRepoList"></div>
+    <button class="btn-secondary-full" id="restoreAllHiddenBtn" type="button" data-i18n="hidden.restoreAll">Restore all</button>
+    <div class="popover-divider"></div>
+    <h3 class="popover-subhead" id="recentExitsTitle" data-i18n="exits.title">Recent exits</h3>
+    <p class="popover-note" data-i18n="exits.note">Repositories that were in the previous confirmed list but are not in the current list.</p>
+    <div class="recent-exit-list" id="recentExitsList"></div>
+  </div>
+</section>
+
+<section class="cmd-popover cmd-popover-facet" id="formPopover" role="dialog" aria-labelledby="formTitle" aria-hidden="true" inert hidden>
+  <div class="popover-head">
+    <h2 id="formTitle" data-i18n="form.title">Form and technology</h2>
+    <button class="popover-close" type="button" data-close-popover="formPopover" aria-label="Close panel" data-i18n-aria-label="sidebar.close">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="popover-body">
+    <div class="facet-grid" id="formFilters"></div>
+    <button class="btn-secondary-full" id="formClearBtn" type="button" data-i18n="filter.clearAll">Clear all</button>
+  </div>
+</section>
+
+<section class="cmd-popover cmd-popover-facet" id="fieldPopover" role="dialog" aria-labelledby="fieldTitle" aria-hidden="true" inert hidden>
+  <div class="popover-head">
+    <h2 id="fieldTitle" data-i18n="field.title">Field</h2>
+    <button class="popover-close" type="button" data-close-popover="fieldPopover" aria-label="Close panel" data-i18n-aria-label="sidebar.close">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="popover-body">
+    <p class="popover-note" data-i18n="field.note">You can select multiple fields.</p>
+    <div class="facet-grid" id="fieldFilters"></div>
+    <button class="btn-secondary-full" id="fieldClearBtn" type="button" data-i18n="filter.clearAll">Clear all</button>
+  </div>
+</section>
+
 <div id="shortcutHelpScrim"></div>
 <div id="shortcutHelp" class="shortcut-help" role="dialog" aria-modal="true" aria-labelledby="shortcutHelpTitle" aria-hidden="true" inert>
   <div class="sh-head">
     <h2 id="shortcutHelpTitle" data-i18n="shortcuts.title">Keyboard shortcuts</h2>
-    <button class="sidebar-close" id="shortcutHelpClose" type="button" aria-label="Close keyboard shortcuts" data-i18n-aria-label="shortcuts.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="popover-close" id="shortcutHelpClose" type="button" aria-label="Close keyboard shortcuts" data-i18n-aria-label="shortcuts.close">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+    </button>
   </div>
   <dl class="shortcut-list">
     <div><dt><kbd>/</kbd></dt><dd data-i18n="shortcuts.search">Focus the search box</dd></div>
-    <div><dt><kbd>e</kbd></dt><dd data-i18n="shortcuts.explore">Open the Explore panel</dd></div>
-    <div><dt><kbd>a</kbd></dt><dd data-i18n="shortcuts.account">Open the Login panel</dd></div>
-    <div><dt><kbd>h</kbd></dt><dd data-i18n="shortcuts.history">Open the History panel</dd></div>
-    <div><dt><kbd>x</kbd></dt><dd data-i18n="shortcuts.export">Open the Export panel</dd></div>
+    <div><dt><kbd>j</kbd> / <kbd>↓</kbd></dt><dd data-i18n="shortcuts.nextRepo">Select next repository</dd></div>
+    <div><dt><kbd>k</kbd> / <kbd>↑</kbd></dt><dd data-i18n="shortcuts.prevRepo">Select previous repository</dd></div>
+    <div><dt><kbd>p</kbd></dt><dd data-i18n="shortcuts.pin">Pin or unpin selected repository</dd></div>
+    <div><dt><kbd>f</kbd></dt><dd data-i18n="shortcuts.favorite">Toggle favorite on selected repository</dd></div>
+    <div><dt><kbd>r</kbd></dt><dd data-i18n="shortcuts.readme">Switch to README tab</dd></div>
     <div><dt><kbd>Delete</kbd></dt><dd data-i18n="shortcuts.delete">Hide the focused repository</dd></div>
     <div><dt><kbd>Esc</kbd></dt><dd data-i18n="shortcuts.escape">Close the open panel or dialog</dd></div>
     <div><dt><kbd>?</kbd></dt><dd data-i18n="shortcuts.help">Show this list</dd></div>
   </dl>
   <p class="shortcut-optout"><label><input type="checkbox" id="shortcutDisableToggle"><span data-i18n="shortcuts.disable">Disable single-key shortcuts</span></label></p>
-  <p class="sidebar-note" data-i18n="shortcuts.disableNote">Slash, question mark, Escape and Delete keep working.</p>
+  <p class="popover-note" data-i18n="shortcuts.disableNote">Slash, question mark, Escape and Delete keep working.</p>
 </div>
-<div id="tipScrim"></div>
-<div id="tipLayer" role="dialog" aria-label="Repository summary" data-i18n-aria-label="tooltip.dialog" aria-hidden="true" inert></div>
-<script type="module" src="src/app.js"></script>
+
+<div class="undo-bar" id="hiddenNotice" aria-live="polite" aria-atomic="true" hidden>
+  <span id="hiddenNoticeText"></span>
+  <button id="undoHideBtn" type="button" data-i18n="common.undo">Undo</button>
+  <button id="dismissHiddenNoticeBtn" type="button" data-i18n="common.close">Close</button>
+</div>
+<button class="scroll-top" id="scrollTopBtn" type="button" aria-label="Back to top" data-i18n-aria-label="scroll.top" hidden tabindex="-1" inert>
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 10l4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+
+<script type="module" src="src/app.bundle.js"></script>
 </body>
 </html>

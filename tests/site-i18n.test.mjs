@@ -49,7 +49,19 @@ test("every rail group, shortcut hint, health badge, excludeDocs, auth/sync, and
     "shortcuts.label", "shortcuts.open", "shortcuts.title", "shortcuts.close",
     "shortcuts.search", "shortcuts.explore", "shortcuts.account", "shortcuts.history",
     "shortcuts.export", "shortcuts.delete", "shortcuts.escape", "shortcuts.help",
+    "shortcuts.nextRepo", "shortcuts.prevRepo", "shortcuts.pin", "shortcuts.favorite", "shortcuts.readme",
     "shortcuts.disable", "shortcuts.disableNote",
+    "header.updated", "header.nextIn", "header.sync", "header.export", "header.searchPlaceholder",
+    "header.presets", "header.hiddenBtn", "header.triageMode",
+    "pulse.repos", "pulse.newEntries", "pulse.nonAi", "pulse.topGain", "pulse.ranked", "pulse.pinnedCount",
+    "lens.label", "lens.goal", "lens.fit", "lens.cons", "lens.cli", "lens.cliUnavailable",
+    "inspector.tabSummary", "inspector.tabReadme", "inspector.pin", "inspector.unpin", "inspector.pinLimit",
+    "inspector.copyCli", "inspector.copiedCli", "inspector.noCli", "inspector.hide",
+    "inspector.trajectoryTitle", "inspector.trajectoryAvg", "inspector.trajectoryPeak", "inspector.trajectorySpan",
+    "inspector.noLicense", "inspector.noRelease", "inspector.docsList", "inspector.healthScore",
+    "matrix.title", "matrix.pinnedBadge", "matrix.clearPins", "matrix.export", "matrix.dimension",
+    "matrix.cli", "matrix.goal", "matrix.pros", "matrix.cons", "matrix.fit",
+    "matrix.releaseLicense", "matrix.trajectory", "matrix.compareBtn", "matrix.backToSingle", "matrix.exported",
     "exits.empty",
     "visit.heading", "visit.newSince", "visit.noneSince", "visit.badge", "visit.badgeTitle",
     "preset.title", "preset.note", "preset.nameLabel", "preset.namePlaceholder", "preset.save",
@@ -119,13 +131,15 @@ test("locale resolution prefers a saved choice, then browser language, then Engl
   assert.equal(SiteI18n.normalizeLocale("de"), null);
 });
 
-test("the checked-in page is English-first and exposes one persisted site-language control", () => {
+test("the checked-in page is English-first and exposes persisted site-language controls", () => {
   assert.match(page, /<html lang="en">/);
   assert.match(page, /<script src="src\/theme-init\.js"><\/script>/);
   assert.match(page, /<link rel="stylesheet" href="styles\.css">/);
-  assert.match(page, /<script type="module" src="src\/app\.js"><\/script>/);
-  assert.match(page, /id="siteLocale"[^>]*aria-label="Site language"/);
+  assert.match(page, /<script type="module" src="src\/app\.bundle\.js"><\/script>/);
+  assert.match(page, /<select id="siteLocale" hidden aria-hidden="true" tabindex="-1">/);
   assert.deepEqual([...page.matchAll(/<option value="(en|ko|zh-CN|es|ja)"/g)].map(match => match[1]), ["en", "ko", "zh-CN", "es", "ja"]);
+  assert.match(page, /id="localeGroup"[^>]*aria-label="Site language"/);
+  assert.deepEqual([...page.matchAll(/data-locale="(en|ko|zh-CN|es|ja)"/g)].map(match => match[1]), ["en", "ko", "zh-CN", "es", "ja"]);
   assert.match(appSource, /createI18n\(/);
   assert.match(appSource, /on\(\$\("siteLocale"\),"change"|siteLocale.*addEventListener\("change"/);
   assert.match(appSource, /site-locale-change/);
@@ -134,8 +148,8 @@ test("the checked-in page is English-first and exposes one persisted site-langua
 test("the product name is GITHUB INSIGHT in every locale", () => {
   for (const locale of SiteI18n.SUPPORTED_LOCALES) {
     assert.equal(MESSAGES[locale]["document.title"], "GITHUB INSIGHT", locale);
-    assert.equal(MESSAGES[locale]["feed.current"], "GITHUB INSIGHT — Current repositories", locale);
-    assert.equal(MESSAGES[locale]["feed.changes"], "GITHUB INSIGHT — New and re-entered repositories", locale);
+    assert.ok(MESSAGES[locale]["feed.current"].startsWith("GITHUB INSIGHT:"), locale);
+    assert.ok(MESSAGES[locale]["feed.changes"].startsWith("GITHUB INSIGHT:"), locale);
   }
 });
 

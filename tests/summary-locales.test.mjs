@@ -34,7 +34,7 @@ test("app loads only the active locale summary lazily, shows loading state, and 
   assert.match(appSource, /summariesState\.get\(locale\)\s*===\s*"loading"/);
   assert.match(appSource, /tooltip\.loading/);
   assert.match(appSource, /tooltip\.unavailable/);
-  assert.match(appSource, /filterState\.q\)\s*render\(\)/);
+  assert.match(appSource, /if\(target===siteI18n\.locale&&REPOS\.length\)\{render\(\{animate:false\}\)\}/);
   assert.doesNotMatch(appSource, /summariesByLocale\.get\("en"\)/, "must never fall back silently to English summaries");
 });
 

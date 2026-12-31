@@ -84,7 +84,7 @@ test("historyHtml distinguishes waiting, one observation, and a trend with dashe
   assert.match(html, /<circle[^>]*fill="none"/);
   assert.doesNotMatch(html, /이 사이트가 직접 관측한 총 스타/);
   assert.equal([...html.matchAll(/class="histnote"/g)].length, 1, "one caption, and it is the title");
-  assert.match(html, /<p class="histnote" aria-hidden="true">📈 스타 히스토리<\/p>/);
+  assert.match(html, /<p class="histnote" aria-hidden="true">스타 히스토리<\/p>/);
   assert.doesNotMatch(html, /GH Archive|추정|매일 GitHub에서 직접 관측/);
 });
 
@@ -138,7 +138,7 @@ test("the explanation names the first observation time once observations exist",
   }, ko);
   assert.doesNotMatch(anchorsOnly, /관측 시작 2/, "anchors alone must not claim an observation start");
 
-  assert.equal(StarHistory.historyHtml("owner/repo", { slug: "owner/repo", anchors: [], observed: [] }, ko), '<p class="histnote">📈 관측 시작 대기</p>');
+  assert.equal(StarHistory.historyHtml("owner/repo", { slug: "owner/repo", anchors: [], observed: [] }, ko), '<p class="histnote">관측 시작 대기</p>');
 });
 
 test("the sparkline hard-codes no copy and renders every locale, with one shared UTC label", async () => {
@@ -160,7 +160,7 @@ test("the sparkline hard-codes no copy and renders every locale, with one shared
   for (const locale of SUPPORTED_LOCALES) {
     const tr = trFor(locale);
     const html = StarHistory.historyHtml("owner/repo", entry, tr);
-    assert.ok(html.includes(`<p class="histnote" aria-hidden="true">📈 ${tr("history.title")}</p>`), `${locale} title`);
+    assert.ok(html.includes(`<p class="histnote" aria-hidden="true">${tr("history.title")}</p>`), `${locale} title`);
     assert.ok(html.includes(`aria-label="${tr("history.ariaSummary", { total: "305", gain: "+5", span: tr("history.ariaSpanDay") })}"`), `${locale} svg aria-label`);
     assert.ok(StarHistory.historyHtml("owner/repo", empty, tr).includes(tr("history.waiting")), `${locale} waiting`);
     const singleHtml = StarHistory.historyHtml("owner/repo", single, tr);
@@ -175,11 +175,11 @@ test("the sparkline hard-codes no copy and renders every locale, with one shared
 
   assert.equal(
     StarHistory.historyHtml("owner/repo", entry, ko),
-    '<p class="histnote" aria-hidden="true">📈 스타 히스토리</p>'
+    '<p class="histnote" aria-hidden="true">스타 히스토리</p>'
       + StarHistory.sparkline(StarHistory.displayPoints(entry), 220, 40, ko),
   );
-  assert.equal(StarHistory.historyHtml("owner/repo", empty, ko), '<p class="histnote">📈 관측 시작 대기</p>');
-  assert.match(StarHistory.sparkline(StarHistory.displayPoints(entry), 220, 40, ko), /aria-label="스타 추이 — 총 스타 305, 1일간 \+5"/);
+  assert.equal(StarHistory.historyHtml("owner/repo", empty, ko), '<p class="histnote">관측 시작 대기</p>');
+  assert.match(StarHistory.sparkline(StarHistory.displayPoints(entry), 220, 40, ko), /aria-label="스타 추이: 총 스타 305, 1일간 \+5"/);
 });
 
 test("the sparkline label reports the observed window, not the distance from a back-calculated anchor", () => {
@@ -193,7 +193,7 @@ test("the sparkline label reports the observed window, not the distance from a b
     ],
   };
   const label = html => html.match(/aria-label="([^"]+)"/)?.[1] ?? "";
-  assert.equal(label(StarHistory.historyHtml("owner/repo", anchored, en)), "Star trend — 255k total stars, +4.2k over 3 days");
+  assert.equal(label(StarHistory.historyHtml("owner/repo", anchored, en)), "Star trend: 255k total stars, +4.2k over 3 days");
   assert.match(label(StarHistory.historyHtml("owner/repo", {
     slug: "owner/repo",
     anchors: [],
@@ -217,7 +217,7 @@ test("the sparkline label reports the observed window, not the distance from a b
       { at: "2026-08-27T00:00:00Z", stars: 200, source: "github_trending_gain_weekly" },
     ],
     observed: [],
-  }, en)), "Star trend — 200 total stars, +100 over 23 days");
+  }, en)), "Star trend: 200 total stars, +100 over 23 days");
 });
 
 test("load fetches once and returns a normalized map", async () => {
@@ -249,4 +249,55 @@ test("shipped star-history.json conforms to v2 schema and fits under 60 KB", asy
   assert.deepEqual(Object.keys(value), ["version", "generatedAt", "repositories"]);
   assert.equal(value.version, 2);
   assert.doesNotThrow(() => StarHistory.normalizeCache(value));
+});
+
+test("compactSparklineHtml renders empty baseline SVG and populated trend SVG", () => {
+  const en = trFor("en");
+  const emptySvg = StarHistory.compactSparklineHtml(null, {}, 52, 20, en);
+  assert.match(emptySvg, /class="spark-svg spark-svg-empty"/);
+  assert.match(emptySvg, /width="52" height="20" viewBox="0 0 52 20"/);
+  assert.match(emptySvg, /class="hist-baseline"/);
+
+  const singleSvg = StarHistory.compactSparklineHtml({ anchors: [], observed: [observed("2026-09-02T14:31:02Z", 100)] }, {}, 96, 28, en);
+  assert.match(singleSvg, /spark-svg-empty/);
+
+  const populatedSvg = StarHistory.compactSparklineHtml(validRepository(), {}, 96, 28, en);
+  assert.match(populatedSvg, /class="spark-svg" width="96" height="28" viewBox="0 0 96 28"/);
+  assert.match(populatedSvg, /role="img" aria-label="Star trend: 1\.3k total stars, \+10 over 1 day"/);
+  assert.match(populatedSvg, /class="hist-observed"/);
+});
+
+test("inspectorTrajectoryHtml renders empty, single-observation, and full trajectory cards with escaping", () => {
+  const en = trFor("en");
+
+  const emptyCard = StarHistory.inspectorTrajectoryHtml("a/one", null, {}, "all", en);
+  assert.match(emptyCard, /class="trajectory-card trajectory-card-empty"/);
+  assert.match(emptyCard, /TRAJECTORY/);
+  assert.match(emptyCard, /Waiting for the first observation/);
+  assert.match(emptyCard, /class="hist-baseline"/);
+
+  const singleCard = StarHistory.inspectorTrajectoryHtml(
+    "a/one",
+    { anchors: [], observed: [observed("2026-09-02T14:31:02Z", 1500)] },
+    {},
+    "daily",
+    en,
+  );
+  assert.match(singleCard, /trajectory-card-empty/);
+  assert.match(singleCard, /1 observation · 2026-09-02/);
+  assert.match(singleCard, /<span>1\.5k<\/span>/);
+
+  const fullCard = StarHistory.inspectorTrajectoryHtml(
+    'a/one" onclick="alert(1)',
+    validRepository(),
+    {},
+    "weekly",
+    en,
+  );
+  assert.match(fullCard, /class="trajectory-card" data-slug="a\/one&quot; onclick=&quot;alert\(1\)"/);
+  assert.match(fullCard, /Peak 1\.3k/);
+  assert.match(fullCard, /Avg \+41\/d/);
+  assert.match(fullCard, /30d window/);
+  assert.match(fullCard, /class="trajectory-svg"/);
+  assert.match(fullCard, /<span>2026-08-04<\/span><span>2026-08-18<\/span><span>2026-09-02<\/span>/);
 });
