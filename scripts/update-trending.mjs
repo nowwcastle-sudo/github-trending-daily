@@ -40,6 +40,7 @@ const GITHUB_REQUESTS_PER_REPOSITORY = 11;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_MAX_REQUESTS = 75 * GITHUB_REQUESTS_PER_REPOSITORY * DEFAULT_MAX_ATTEMPTS;
 const FACT_CONCURRENCY = 6;
+const ENRICHMENT_CONCURRENCY = 4;
 
 const DATE_START = "<!-- GENERATED:TRENDING-DATE:START -->";
 const DATE_END = "<!-- GENERATED:TRENDING-DATE:END -->";
@@ -1186,24 +1187,33 @@ export async function runTrendingUpdate({
     concurrency: FACT_CONCURRENCY,
   });
 
-  const nextCache = { ...existingCache };
-  const summaryResults = new Map();
-  for (const fact of facts) {
+  const enrichedPairs = await mapWithConcurrency(facts, ENRICHMENT_CONCURRENCY, async fact => {
     const key = fact.slug.toLowerCase();
     const enriched = await enrichRepositorySummary({
       fact,
       readmeMarkdown: fact.readme_markdown ?? "",
-      cache: nextCache,
+      cache: existingCache,
       env,
       fetchImpl,
       sleep,
       now: () => context.observedAtUtc,
     });
+    return { key, slug: fact.slug, enriched };
+  });
+
+  const nextCache = { ...existingCache };
+  const summaryResults = new Map();
+  const statusCounts = { verified: 0, retained: 0, degraded: 0 };
+  for (const { key, slug, enriched } of enrichedPairs) {
     summaryResults.set(key, enriched);
+    statusCounts[enriched.status] = (statusCounts[enriched.status] ?? 0) + 1;
     if (enriched.cacheEntry) {
       nextCache[key] = enriched.cacheEntry;
     } else {
       delete nextCache[key];
+    }
+    if (enriched.status === "degraded" && enriched.fallbackReason && env?.ANTHROPIC_API_KEY?.trim()) {
+      process.stderr.write(`::warning::Summary degraded for ${slug}: ${enriched.fallbackReason}\n`);
     }
   }
 
@@ -1249,6 +1259,7 @@ export async function runTrendingUpdate({
     requestCount: facts.requestCount,
     statsDate: context.statsDateKst,
     snapshotId: context.snapshotId,
+    summaryCounts: statusCounts,
   };
 }
 
@@ -1264,5 +1275,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     env: process.env,
     context: readRunContext(process.env),
   });
-  console.log(`${check ? "Validated" : "Updated"}: ${result.repos.length} repositories for ${result.statsDate} (Asia/Seoul)`);
+  const counts = result.summaryCounts;
+  console.log(`${check ? "Validated" : "Updated"}: ${result.repos.length} repositories for ${result.statsDate} (Asia/Seoul) [verified=${counts.verified} retained=${counts.retained} degraded=${counts.degraded}]`);
 }
