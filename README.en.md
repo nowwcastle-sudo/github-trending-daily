@@ -4,7 +4,7 @@
 
 A static dashboard for exploring GitHub Trending through README-based summaries, repository activity, and star history. Browsing needs no account. Optional Google sign-in synchronizes favorites.
 
-The canonical English documentation lives in [README.md](README.md); this file mirrors its V2 contract for direct English links.
+The canonical English documentation is now [README.md](README.md); this file mirrors its V2 contract for direct English links.
 
 ## Explore repositories
 
