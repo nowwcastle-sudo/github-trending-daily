@@ -1,10 +1,10 @@
 # GITHUB INSIGHT
 
-[한국어](README.ko.md) · [Open the dashboard](https://nowwcastle-sudo.github.io/github-trending-daily/) · [English](README.en.md)
+[한국어](README.ko.md) · [Open the dashboard](https://nowwcastle-sudo.github.io/github-trending-daily/) · [Canonical README](README.md)
 
 A static dashboard for exploring GitHub Trending through README-based summaries, repository activity, and star history. Browsing needs no account. Optional Google sign-in synchronizes favorites.
 
-The canonical English documentation is now [README.md](README.md). It covers the Blueprint Workbench UI, resizable split-pane, OpenAI API enrichment pipeline, SEO/GEO assets (`robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`, `og-image.png`), and the $0 GitHub Pages + portable Cloudflare Workers Static Assets architecture.
+The canonical English documentation is now [README.md](README.md); this file mirrors its V2 contract for direct English links.
 
 ## Explore repositories
 
@@ -64,38 +64,39 @@ GH Archive / OSS Insight event-derived historical estimates were discontinued on
 
 Membership history distinguishes baseline presence, first appearance after baseline, and re-entry after absence. The “new since your last visit” signal compares with this browser's previous visit and is separate from shared membership history.
 
-## Navigation, favorites, and export
+## Navigation, workbench controls, favorites, and export
 
-| Rail group | Controls |
+| Control / Group | Capabilities |
 | --- | --- |
-| Login | Google sign-in and favorites synchronization |
-| Explore | Filters, sorting, saved presets |
-| History | Hidden-repository recovery and membership changes |
-| Export | Current-view CSV/JSON and shareable discovery URL |
+| Resizable split-pane | Drag the vertical divider (or use `ArrowLeft`/`ArrowRight`) between list and inspector (`30%–68%`, double-click to reset) |
+| Sync (`Login` / `a`) | Google sign-in and favorites synchronization |
+| Filters & Presets (`Explore` / `e`) | Search clear button, saved filter presets, field/form facets, compact list mode toggle |
+| Hidden & Exits (`History` / `h`) | Hidden-repository recovery and recent exits ledger |
+| Export (`Export` / `x`) | Current-view CSV/JSON and shareable discovery URL |
 
-Desktop hover opens a passive sidebar; clicking or keyboard activation opens a focus-trapped panel. Mobile supports edge swipes. Light/dark themes, compact list mode, reduced motion, and reduced transparency are supported.
+Desktop renders the Blueprint Workbench split-pane with `Goal`, `Fit`, `Cons & Risks`, and `Install CLI` lenses plus side-by-side comparison of up to 3 pinned repositories. Mobile presents a single-column list with a slide-up inspector sheet. Light/dark themes, compact list mode, reduced motion, and reduced transparency are supported.
 
-Favorites work locally when signed out. **Not interested** hides a repository in this browser, supports undo/recovery, and does not remove its favorite. Up to 20 named, saved filter presets are stored locally.
+Favorites work locally when signed out. **Hide** (**Not interested**) hides a repository in this browser, supports undo/recovery, and does not remove its favorite. Up to 20 named, saved filter presets are stored locally.
 
 | Shortcut | Action |
 | --- | --- |
 | `/`, `?`, `Escape` | Search, shortcut help, close |
-| `a`, `e`, `h`, `x` | Login, Explore, History, Export |
+| `j` / `↓`, `k` / `↑` | Next / previous repository |
+| `p`, `f`, `r`, `c` | Pin for compare, favorite, README tab, copy repository slug |
+| `a`, `e`, `h`, `x` | Legacy panel aliases (Login, Explore, History, Export) |
 | `Delete` | Hide the currently selected repository |
 
 `?` opens a keyboard-shortcut dialog that can disable single-letter shortcuts. Public discovery URLs omit private favorites and hidden lists. CSV/JSON exports contain the current view's public fields. CSV includes a UTF-8 BOM, quotes special characters, and prefixes formula-like values with an apostrophe.
 
-Atom feeds cover [current repositories](https://nowwcastle-sudo.github.io/github-trending-daily/feed.xml) and [new/re-entered repositories](https://nowwcastle-sudo.github.io/github-trending-daily/changes.xml).
+Atom feeds cover [current repositories](https://nowwcastle-sudo.github.io/github-trending-daily/feed.xml) and [new/re-entered repositories](https://nowwcastle-sudo.github.io/github-trending-daily/changes.xml). For search engines and AI answer engines, the build also publishes [robots.txt](robots.txt), [sitemap.xml](sitemap.xml), [llms.txt](llms.txt), [llms-full.txt](llms-full.txt), [og-image.png](og-image.png), and `WebSite` + `Dataset` + `SoftwareSourceCode` JSON-LD.
 
-## Full refresh and publication
+## Full refresh, OpenAI enrichment, and deployment
 
-Full refresh slots are **00:07, 06:07, 12:07, 18:07 Asia/Seoul**, corresponding respectively to **15:07, 21:07, 03:07, 09:07 UTC**. GitHub Actions scheduling is best effort. Summary generation requires the dedicated Windows runner to be online.
+Full refresh slots are **00:07, 06:07, 12:07, 18:07 Asia/Seoul**, corresponding respectively to **15:07, 21:07, 03:07, 09:07 UTC**. GitHub Actions scheduling is best effort and runs fully unattended on `ubuntu-latest`.
 
-The pipeline freezes repository/README facts, collects events, generates or reuses summaries, records a snapshot, derives feeds/history, validates the candidate, and builds a bound Pages artifact. It then commits, deploys, and probes production. A failed deployed-candidate probe triggers an attempt to recover the verified prior artifact. Recovery success does not turn the failed refresh into a success.
+The pipeline freezes repository/README facts, classifies field/form tags via TypeSafe Jev with deterministic AI-signal boundaries, generates or reuses five-locale summaries via the **OpenAI API** (`OPENAI_API_KEY`, default `gpt-4.1-mini`, with systemic billing/auth circuit breaking), records rolling star observations, prunes orphan READMEs and stale cache entries, generates Atom feeds and SEO/GEO assets (`scripts/generate-seo-assets.mjs`), builds a bound artifact (`scripts/build-pages-artifact.mjs`), probes it (`scripts/probe-production.mjs`), commits, and deploys. On failure, the workflow opens or updates a single deduplicated `[Ops] Daily refresh failed` issue and closes it automatically on the next successful run.
 
-A rejected pre-publication candidate does not replace the live page. Rolling star observations are recorded and derived atomically inside each 6-hour refresh run before Pages deployment.
-
-The runner wrapper must call the official `run.cmd` so automatic updates can restart it. See [runner recovery](docs/enrichment-runner.md). Queue deadlines, a qualifying infrastructure retry, and an offline-runner issue provide diagnostics.
+**Hosting architecture ($0 free tier):** Primary production remains **GitHub Actions + GitHub Pages** (`https://nowwcastle-sudo.github.io/github-trending-daily/`), preserving Firebase Auth domain authorization, search equity, and Atom subscribers at zero cost. A portable **$0 Cloudflare Workers Static Assets** target (`wrangler.jsonc` serving `./dist-pages` with `_headers` cache/security rules and optional gated `deploy-cloudflare` workflow job) is included alongside the [GitHub Pages vs Cloudflare comparison](docs/deployment-comparison.md).
 
 ## Local development and verification
 
@@ -105,44 +106,12 @@ Use Node.js 24, matching CI (zero runtime dependencies). Run from the repository
 npm test
 ```
 
-`npm test` runs the full Node test suite. Some tests are platform-specific or require Firestore Emulator Suite; read skip reasons before comparing totals.
-
 For Firestore rules, install `devDependencies` (`npm ci`) and a Java runtime supported by Firebase Emulator Suite:
 
 ```powershell
 npm run test:rules
 ```
 
-`npm run test:all` combines both checks. To serve the static UI, run any static HTTP server from the repository root on port 8000 (for example `npx serve -l 8000`):
-
-Open [localhost:8000](http://localhost:8000/). Optional Google authentication needs the project's Firebase configuration and an authorized host. Local file serving alone does not verify account synchronization.
-
-Build-time credentials stay in GitHub Actions and the runner user's existing storage. Never put them in frontend files. The browser reads public data/README sources; optional account features contact Firebase/Google.
-
-## Project layout
-
-| Path | Responsibility |
-| --- | --- |
-| `index.html`, root JavaScript modules | UI, filters, summaries, README viewer, favorites, history, export |
-| `scripts/` | Collection, enrichment, recording, derivation, validation, production probes |
-| `data/latest.json` | Current snapshot identity, timestamp, repository data |
-| `data/` | Summary cache, provenance, membership, observation ledgers, database pointer |
-| `.github/workflows/` | Tests, CodeQL, refresh, recovery, runner alerts |
-
-These screenshots illustrate the UI; they do not prove the current production snapshot.
-
-![Desktop interface](docs/screenshots/desktop-1440.png)
-
-<img src="docs/screenshots/mobile-sidebar-390.png" width="390" alt="Mobile sidebar example">
-
-## 🗺️ Planned features
-
-Open issues track proposals and known limitations. A listed request does not promise implementation.
-
-## 📝 Requesting a feature
-
-Use the [structured feature request](https://github.com/nowwcastle-sudo/github-trending-daily/issues/new/choose). Existing issues record known limitations; this README does not imply every open issue is resolved.
-
 ## License
 
-Project code, workflows, and generated pages use the [MIT License](LICENSE). Upstream repositories and GitHub retain their respective rights.
+Project code, workflows, and generated pages use the [MIT Non-Commercial License (`MIT-NC`)](LICENSE). Commercial use, paid hosting, or commercial redistribution requires prior written permission. Upstream repositories and GitHub retain their respective rights.

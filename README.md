@@ -148,4 +148,4 @@ Use the [structured feature request](https://github.com/nowwcastle-sudo/github-t
 
 ## License
 
-Project code, workflows, and generated pages use the [MIT License](LICENSE). Upstream repositories and GitHub retain their respective rights.
+Project code, workflows, and generated pages use the [MIT Non-Commercial License (`MIT-NC`)](LICENSE). Commercial use, paid hosting, or commercial redistribution requires prior written permission. Upstream repositories and GitHub retain their respective rights.
